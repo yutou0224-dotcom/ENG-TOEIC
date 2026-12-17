@@ -289,6 +289,8 @@
           lastSyncAt: null,
           paused: false,
           dailyLimit: 20,
+          speechAccent: 'en-US',
+          speechRate: 0.95,
           spaces: {
             en: {
               id: 'en',
@@ -442,17 +444,96 @@
         document.getElementById('modal-box').innerHTML = '';
       }
 
-      function speak(text) {
+      let cachedVoices = [];
+      function refreshVoices() {
+        try {
+          if ('speechSynthesis' in window) {
+            cachedVoices = window.speechSynthesis.getVoices() || [];
+          }
+        } catch (e) {}
+      }
+      if ('speechSynthesis' in window) {
+        refreshVoices();
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = refreshVoices;
+        }
+      }
+
+      function pickBestVoice(langCode, strict) {
+        refreshVoices();
+        if (!cachedVoices.length) return null;
+        const target = (langCode || 'en-US').toLowerCase();
+        const base = target.split('-')[0];
+        let candidates = cachedVoices.filter(v => {
+          const vl = (v.lang || '').toLowerCase().replace('_', '-');
+          const vn = (v.name || '').toLowerCase();
+          if (vl === target || vl.startsWith(target + '-')) return true;
+          if (target === 'en-gb' && (vn.includes('british') || vn.includes('uk english') || vn.includes('united kingdom') || vn.includes('sonia') || vn.includes('libby') || vn.includes('daniel'))) return true;
+          return false;
+        });
+        if (!candidates.length && !strict) {
+          candidates = cachedVoices.filter(v => (v.lang || '').toLowerCase().startsWith(base));
+        }
+        if (!candidates.length) return null;
+        const scoreVoice = (v) => {
+          const n = ((v.name || '') + ' ' + (v.voiceURI || '')).toLowerCase();
+          let sc = 0;
+          if (n.includes('natural')) sc += 50;
+          if (n.includes('neural')) sc += 45;
+          if (n.includes('online')) sc += 30;
+          if (n.includes('enhanced') || n.includes('premium')) sc += 35;
+          if (n.includes('google')) sc += 25;
+          if (/aria|jenny|guy|sonia|libby|ryan|natasha|william|samantha|daniel|karen|ava|allison/.test(n)) sc += 20;
+          if (n.includes('desktop') || n.includes('espeak')) sc -= 15;
+          return sc;
+        };
+        candidates.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+        return candidates[0];
+      }
+
+      function getActiveSpeechLang(overrideLang) {
+        if (overrideLang) return overrideLang;
+        const sp = getSpace();
+        if (sp.id === 'en') return state.speechAccent === 'en-GB' ? 'en-GB' : 'en-US';
+        return sp.speechLang || 'en-US';
+      }
+
+      function speak(text, overrideLang) {
         if (!('speechSynthesis' in window)) {
           showToast('此瀏覽器不支援語音朗讀');
           return;
         }
         try {
           window.speechSynthesis.cancel();
+          const langCode = getActiveSpeechLang(overrideLang);
           const u = new SpeechSynthesisUtterance(text);
-          u.lang = getSpace().speechLang || 'en-US';
-          u.rate = 0.94;
+          u.lang = langCode;
+          u.rate = Number(state.speechRate) || 0.95;
+          const strictVoice = pickBestVoice(langCode, true);
+          const best = strictVoice || pickBestVoice(langCode, false);
+          if (best) u.voice = best;
           window.speechSynthesis.speak(u);
+        } catch (e) {
+          showToast('語音播放失敗');
+        }
+      }
+
+      function speakBothAccents(text) {
+        if (!('speechSynthesis' in window)) {
+          showToast('此瀏覽器不支援語音朗讀');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          ['en-US', 'en-GB'].forEach(code => {
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = code;
+            u.rate = Number(state.speechRate) || 0.95;
+            const best = pickBestVoice(code);
+            if (best) u.voice = best;
+            window.speechSynthesis.speak(u);
+          });
+          showToast('依序播放：美音 → 英音');
         } catch (e) {
           showToast('語音播放失敗');
         }
@@ -1000,7 +1081,11 @@
                       <div class="flip-face card p-6 flex flex-col justify-between">
                         <div class="flex items-center justify-between">
                           <span class="text-xs font-bold px-2.5 py-1 rounded-lg accent" style="background: rgba(86,194,168,0.14);">${esc(item.pos)}</span>
-                          <button type="button" id="vocab-speak-btn" class="btn-ghost px-3 py-1.5 text-xs font-semibold">🔊 發音 (R)</button>
+                          <div class="flex items-center gap-1">
+                            <button type="button" data-vspeak-lang="en-US" class="btn-ghost px-2 py-1 text-[11px] font-bold">美</button>
+                            <button type="button" data-vspeak-lang="en-GB" class="btn-ghost px-2 py-1 text-[11px] font-bold">英</button>
+                            <button type="button" id="vocab-speak-all" class="btn-ghost px-2 py-1 text-[11px] font-bold accent" title="依序聽美音與英音">雙音</button>
+                          </div>
                         </div>
                         <div class="text-center my-6">
                           <div class="text-3xl sm:text-4xl font-black tracking-wide">${esc(item.word)}</div>
@@ -1183,8 +1268,9 @@
             renderVocab();
           });
         }
-        const speakBtn = document.getElementById('vocab-speak-btn');
-        if (speakBtn) speakBtn.addEventListener('click', () => speak(list[vocabUI.index].word));
+        document.querySelectorAll('[data-vspeak-lang]').forEach(b => b.addEventListener('click', () => speak(list[vocabUI.index].word, b.dataset.vspeakLang)));
+        const speakAllBtn = document.getElementById('vocab-speak-all');
+        if (speakAllBtn) speakAllBtn.addEventListener('click', () => speakBothAccents(list[vocabUI.index].word));
         const archBtn = document.getElementById('vocab-archive-btn');
         if (archBtn) archBtn.addEventListener('click', () => {
           const id = list[vocabUI.index].id;
@@ -1563,9 +1649,13 @@
                 <h2 class="text-lg sm:text-xl font-bold">🎧 聽力高頻同義替換（開放 ${part.active.length} 組）</h2>
                 <p class="text-xs muted mt-0.5">點擊左側英文即可發音，開啟右側遮蔽可自我抽考。${part.locked.length ? `另有 ${part.locked.length} 組進階項目已鎖定。` : ''}</p>
               </div>
-              <button id="listen-mask-btn" class="btn-ghost px-3.5 py-2 text-xs font-bold accent">
-                ${listeningUI.masked ? '👁️ 顯示右側答案' : '👁️ 遮蔽右側測驗'}
-              </button>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button data-laccent="en-US" class="btn-ghost px-2.5 py-1.5 text-xs font-bold ${(state.speechAccent || 'en-US') === 'en-US' ? 'nav-active' : ''}">美</button>
+                <button data-laccent="en-GB" class="btn-ghost px-2.5 py-1.5 text-xs font-bold ${state.speechAccent === 'en-GB' ? 'nav-active' : ''}">英</button>
+                <button id="listen-mask-btn" class="btn-ghost px-3 py-1.5 text-xs font-bold accent">
+                  ${listeningUI.masked ? '👁️ 顯示答案' : '👁️ 遮蔽測驗'}
+                </button>
+              </div>
             </div>
             <input id="listen-search-input" value="${esc(listeningUI.search)}" placeholder="搜尋聽力替換（例：postpone, stock, 免費...）" class="w-full card-2 px-3.5 py-2.5 text-sm outline-none" />
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -1589,6 +1679,12 @@
           listeningUI.masked = !listeningUI.masked;
           renderListening();
         });
+        document.querySelectorAll('[data-laccent]').forEach(b => b.addEventListener('click', () => {
+          state.speechAccent = b.dataset.laccent;
+          saveState();
+          renderListening();
+          showToast(b.dataset.laccent === 'en-US' ? '已切換：美式發音' : '已切換：英式發音');
+        }));
         document.getElementById('listen-search-input').addEventListener('input', (e) => {
           listeningUI.search = e.target.value;
           renderListening();
@@ -1707,6 +1803,23 @@
                   <span>每日複習上限</span>
                   <input id="daily-limit-input" type="number" min="5" max="200" value="${state.dailyLimit}" class="w-20 card-2 px-2 py-1 text-center outline-none" />
                 </div>
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                  <span>英文預設口音</span>
+                  <select id="accent-select" class="card-2 px-2 py-1 text-xs outline-none">
+                    <option value="en-US" ${(state.speechAccent || 'en-US') === 'en-US' ? 'selected' : ''}>美國 (US)</option>
+                    <option value="en-GB" ${state.speechAccent === 'en-GB' ? 'selected' : ''}>英國 (UK)</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                  <span>發音語速</span>
+                  <select id="rate-select" class="card-2 px-2 py-1 text-xs outline-none">
+                    <option value="0.82" ${Number(state.speechRate) === 0.82 ? 'selected' : ''}>慢速 0.82x</option>
+                    <option value="0.95" ${!state.speechRate || Number(state.speechRate) === 0.95 ? 'selected' : ''}>自然 0.95x</option>
+                    <option value="1.1" ${Number(state.speechRate) === 1.1 ? 'selected' : ''}>考場 1.1x</option>
+                  </select>
+                </div>
+                <button id="test-3-accents" class="btn-ghost w-full py-2 text-xs font-semibold accent">🔊 試聽：美 → 英 自然發音</button>
+                <div id="voice-status-box" class="text-[11px] muted card-2 p-2.5 space-y-1"></div>
                 <div class="grid grid-cols-2 gap-2">
                   <button id="export-backup-btn" class="btn-ghost py-2.5 text-xs font-semibold">下載完整備份 (.json)</button>
                   <button id="copy-report-btn-2" class="btn-ghost py-2.5 text-xs font-semibold accent">複製學習回報</button>
@@ -1785,6 +1898,28 @@
           state.dailyLimit = Math.max(5, Math.min(200, Number(e.target.value) || 20));
           saveState();
           showToast(`每日複習上限已設為 ${state.dailyLimit} 題`);
+        });
+        document.getElementById('accent-select').addEventListener('change', (e) => {
+          state.speechAccent = e.target.value;
+          saveState();
+          speak('Welcome to your language practice', e.target.value);
+          showToast('已更新預設發音口音');
+        });
+        document.getElementById('rate-select').addEventListener('change', (e) => {
+          state.speechRate = Number(e.target.value) || 0.95;
+          saveState();
+          showToast(`語速已設為 ${state.speechRate}x`);
+        });
+        const vBox = document.getElementById('voice-status-box');
+        if (vBox) {
+          const fmt = (code, label) => {
+            const v = pickBestVoice(code, true);
+            return `<div>${label}：${v ? `<strong style="color: var(--ok);">${esc(v.name)}</strong>` : '<span style="color: var(--warn);">此瀏覽器未偵測到（建議改用 Edge）</span>'}</div>`;
+          };
+          vBox.innerHTML = fmt('en-US', '🇺🇸 美音') + fmt('en-GB', '🇬🇧 英音');
+        }
+        document.getElementById('test-3-accents').addEventListener('click', () => {
+          speakBothAccents('Please confirm your reservation before departure.');
         });
         document.getElementById('export-backup-btn').addEventListener('click', () => {
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
