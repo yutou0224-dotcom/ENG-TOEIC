@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>個人語言學習系統</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#56c2a8',
+              dark: '#3da88f',
+              soft: 'rgba(86, 194, 168, 0.14)'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #0c1415;
+      --surface: #131e20;
+      --surface-2: #192729;
+      --border: #26383b;
+      --text: #eaf3f2;
+      --muted: #93aba8;
+      --accent: #56c2a8;
+      --danger: #e26d6d;
+      --warn: #e5b85c;
+      --ok: #5bc98b;
+    }
+    html.warm {
+      --bg: #f6f1e7;
+      --surface: #fffdf8;
+      --surface-2: #efe7d8;
+      --border: #dfd3bd;
+      --text: #2a241d;
+      --muted: #6c6050;
+      --accent: #227c68;
+      --danger: #c03939;
+      --warn: #b87c14;
+      --ok: #257a4a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      margin: 0;
+      min-height: 100vh;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+    .card-2 {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0b1414;
+      font-weight: 700;
+      border-radius: 12px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    html.warm .btn-primary { color: #ffffff; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-ghost:hover { border-color: var(--accent); }
+    .muted { color: var(--muted); }
+    .accent { color: var(--accent); }
+    .nav-active {
+      color: var(--accent);
+      background: rgba(86, 194, 168, 0.12);
+      border-color: rgba(86, 194, 168, 0.45);
+    }
+    .flip-scene { perspective: 1200px; }
+    .flip-card {
+      transition: transform 0.42s cubic-bezier(0.2, 0.75, 0.2, 1);
+      transform-style: preserve-3d;
+      position: relative;
+      min-height: 290px;
+    }
+    .flip-card.is-flipped { transform: rotateY(180deg); }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      position: absolute;
+      inset: 0;
+    }
+    .flip-back { transform: rotateY(180deg); }
+    .clue-pill {
+      background: rgba(229, 184, 92, 0.2);
+      border: 1px solid rgba(229, 184, 92, 0.55);
+      color: var(--warn);
+      border-radius: 8px;
+      padding: 1px 7px;
+      font-weight: 700;
+    }
+    .blank-pill {
+      background: rgba(86, 194, 168, 0.16);
+      border-bottom: 2px solid var(--accent);
+      color: var(--accent);
+      padding: 0 14px;
+      margin: 0 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .toast-enter {
+      animation: toastIn 0.2s ease-out;
+    }
+    @keyframes toastIn {
+      from { transform: translate(-50%, 14px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    @media (max-width: 767px) {
+      main { padding-bottom: 88px; }
+    }
+    .bar-bg { background: rgba(147, 171, 168, 0.18); border-radius: 999px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 border-b" style="background: var(--bg); border-color: var(--border);">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-bold truncate">個人語言學習系統</h1>
+              <span id="target-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(86,194,168,0.16); color: var(--accent);">目標 550</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] muted">
+              <span id="sync-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="sync-label" class="truncate">本機快取模式</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <select id="lang-switcher" aria-label="切換語言空間" class="btn-ghost text-xs sm:text-sm px-2.5 py-1.5 outline-none max-w-[130px] sm:max-w-none"></select>
+          <button id="theme-toggle" class="btn-ghost text-xs px-2.5 py-1.5" title="切換深色／護眼模式">護眼</button>
+        </div>
+      </div>
+
+      <!-- Desktop / Tablet Top Nav -->
+      <nav class="hidden md:block max-w-6xl mx-auto px-4 pb-2.5">
+        <div id="desktop-nav" class="flex items-center gap-2"></div>
+      </nav>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:py-6">
+      <div id="view-home" class="space-y-4"></div>
+      <div id="view-vocab" class="hidden space-y-4"></div>
+      <div id="view-quiz" class="hidden space-y-4"></div>
+      <div id="view-notes" class="hidden space-y-4"></div>
+      <div id="view-sync" class="hidden space-y-4"></div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 border-t px-2 py-1.5" style="background: var(--surface); border-color: var(--border);">
+      <div id="mobile-nav" class="grid grid-cols-5 gap-1"></div>
+    </nav>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.65);">
+    <div id="modal-box" class="card w-full max-w-lg max-h-[88vh] overflow-y-auto p-5 space-y-4"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-xl toast-enter" style="background: var(--text); color: var(--bg);"></div>
+
+  <!-- Firebase Compat SDK (lazy & graceful fallback if offline or blocked) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. Firebase Config (User's ENG TOEIC project)
+      // ============================================================
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyCldW_ZYKpK_mOpHfpC5Avqz2AKsNTV57s",
+        authDomain: "eng-toeic.firebaseapp.com",
+        projectId: "eng-toeic",
+        storageBucket: "eng-toeic.firebasestorage.app",
+        messagingSenderId: "770857335019",
+        appId: "1:770857335019:web:108d6bd6b0d1ebd9c466ae",
+        measurementId: "G-07S58D3P57"
+      };
+
+      const STORAGE_KEY = 'personal_lang_loop_v1';
+      const SCORE_LEVELS = [350, 450, 500, 550, 600, 650, 750, 850, 990];
+      const TABS = [
+        { id: 'home', label: '首頁', icon: '🏠' },
+        { id: 'vocab', label: '單字庫', icon: '📘' },
+        { id: 'quiz', label: '測驗', icon: '📝' },
+        { id: 'notes', label: '公式卡', icon: '⚡' },
+        { id: 'sync', label: '匯入/同步', icon: '☁️' }
+      ];
+
+      // ============================================================
+      // 2. Starter Seed Data (TOEIC 300–800 to demonstrate dynamic filtering)
+      // ============================================================
+      const SEED_ITEMS_EN = [
+        // --- Vocab ---
+        {
+          id: 'en_vocab_receipt',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 400,
+          word: 'receipt',
+          pos: 'n. 名詞',
+          meaning: '收據、發票',
+          word_family: ['receive (v.) 收到', 'receipt (n.) 收據', 'receiver (n.) 收件人'],
+          collocations: ['keep your receipt (保留收據)', 'proof of payment (付款證明)', 'issue a receipt (開立收據)'],
+          confusables: ['recipe (食譜)', 'accept (接受)'],
+          before_after: '前面常接 your / the / a；後面常接 for + 項目 或 as proof of payment。',
+          exam_sentence: 'Please keep your receipt as proof of payment.',
+          daily_sentence: 'Do you need a receipt for your coffee?',
+          memory_method: '語塊記憶法 ＋ 對比記憶法',
+          memory_tip: '整組背 keep your receipt；注意 p 不發音。易混淆對比：receipt（收據，有 -pt 像 payment）vs. recipe（食譜）。'
+        },
+        {
+          id: 'en_vocab_satisfy',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 500,
+          word: 'satisfy',
+          pos: 'v. 動詞（常考家族）',
+          meaning: '使滿意、符合要求',
+          word_family: ['satisfy (v.) 使滿意', 'satisfaction (n.) 滿意度', 'satisfied (adj.) 感到滿意的(人)', 'satisfactory (adj.) 令人滿意的(事)', 'satisfactorily (adv.) 令人滿意地'],
+          collocations: ['be satisfied with (對……滿意)', 'customer satisfaction (顧客滿意度)', 'satisfy the requirement (符合要求)'],
+          confusables: ['satisfied (形容人的感受)', 'satisfying (形容事物讓人滿意)'],
+          before_after: '前面若是 be 動詞＋主詞是人 → 填 satisfied；若後面是 with → 幾乎必選 satisfied。',
+          exam_sentence: 'Customers can return the product if they are not satisfied with it.',
+          daily_sentence: 'I am really satisfied with my new tablet.',
+          memory_method: '字尾拆解 ＋ 語塊記憶法',
+          memory_tip: '記住黃金搭配 be satisfied with。-tion 名詞、-ed 形容人感受、-ory 形容事物結果、-ly 副詞。'
+        },
+        {
+          id: 'en_vocab_postpone',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 500,
+          word: 'postpone',
+          pos: 'v. 動詞',
+          meaning: '延期、延後',
+          word_family: ['postpone (v.) 延期', 'postponement (n.) 延期'],
+          collocations: ['postpone the meeting (延後會議)', 'postpone until next week (延到下週)'],
+          confusables: ['cancel (取消＝不辦了)', 'reschedule (改期)', 'advance (提前)'],
+          before_after: '後面常接活動名詞（meeting / launch / trip）＋ until / to + 新時間。',
+          exam_sentence: 'The manager asked us to postpone the meeting until next week.',
+          daily_sentence: 'We had to postpone our trip because of the typhoon.',
+          memory_method: '字首拆解 ＋ 雙重編碼',
+          memory_tip: '字首 post- 是「在……之後」（像 post-war 戰後）＋ pone（放置）→ 放到之後＝延期。看到 until next week 先找 postpone！'
+        },
+        {
+          id: 'en_vocab_prepare',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 350,
+          word: 'prepare',
+          pos: 'v. 動詞',
+          meaning: '準備、製作（報表/資料）',
+          word_family: ['prepare (v.) 準備', 'preparation (n.) 準備工作', 'prepared (adj.) 有準備的'],
+          collocations: ['prepare a report (製作報告)', 'prepare for the exam (準備考試)', 'be prepared to (準備好要)'],
+          confusables: ['repair (修理)', 'prefer (偏好)'],
+          before_after: '主詞是單數（he/she/Ms. Yang）且有 every Monday → 動詞要加 -s（prepares）。',
+          exam_sentence: 'Ms. Yang prepares the sales report every Monday.',
+          daily_sentence: 'I am preparing dinner right now.',
+          memory_method: '字首拆解 ＋ 語塊記憶法',
+          memory_tip: 'pre-（預先）＋ pare（準備好）。看到 sales report 常搭配 prepare。'
+        },
+        {
+          id: 'en_vocab_confirm',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 500,
+          word: 'confirm',
+          pos: 'v. 動詞',
+          meaning: '確認、證實',
+          word_family: ['confirm (v.) 確認', 'confirmation (n.) 確認信/確認函', 'confirmed (adj.) 已確認的'],
+          collocations: ['confirm a reservation (確認訂位)', 'confirmation email (確認信)', 'please confirm (請確認)'],
+          confusables: ['inform (通知)', 'conform (遵守/符合)'],
+          before_after: '前面常接 please / would like to；後面常接 booking / order / attendance。',
+          exam_sentence: 'Please confirm your attendance by Friday.',
+          daily_sentence: 'I got a confirmation email for my hotel.',
+          memory_method: '字根拆解 ＋ 對比記憶法',
+          memory_tip: 'firm（穩固的）→ con-（一起弄穩）＝確認。對比：in-form 給資訊（通知）vs. con-firm 敲定（確認）。'
+        },
+        {
+          id: 'en_vocab_efficient',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 550,
+          word: 'efficient',
+          pos: 'adj. 形容詞',
+          meaning: '有效率的（省時省力）',
+          word_family: ['efficient (adj.) 有效率的', 'efficiency (n.) 效率', 'efficiently (adv.) 有效率地'],
+          collocations: ['work efficiently (有效率工作)', 'efficient system (高效率系統)', 'energy-efficient (省電的)'],
+          confusables: ['effective (有效果的＝有達成目的)', 'affect (影響，動詞)'],
+          before_after: '修飾名詞（system / method）用 efficient；修飾動詞（work / run）用 efficiently。',
+          exam_sentence: 'The new software allows staff to process orders more efficiently.',
+          daily_sentence: 'Taking the MRT is the most efficient way to get there.',
+          memory_method: '對比記憶法 ＋ 字尾認詞性',
+          memory_tip: '對比：efficient（省時省錢＝過程快）vs. effective（有效＝結果好）。字尾 -cy 名詞、-t 形容詞、-ly 副詞。'
+        },
+        {
+          id: 'en_vocab_accommodate',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 650,
+          word: 'accommodate',
+          pos: 'v. 動詞',
+          meaning: '容納；配合、提供住宿',
+          word_family: ['accommodate (v.) 容納/配合', 'accommodation (n.) 住宿設施'],
+          collocations: ['accommodate 200 guests (容納 200 位客人)', 'accommodate your schedule (配合你的行程)'],
+          confusables: ['recommend (推薦)', 'accomplish (完成)'],
+          before_after: '後面常接人數（guests / people）或需求（needs / requests / schedule）。',
+          exam_sentence: 'The conference room can accommodate up to 120 people.',
+          daily_sentence: 'Can this hotel accommodate an early check-in?',
+          memory_method: '雙重編碼 ＋ 語塊記憶法',
+          memory_tip: '記住「雙 c 雙 m」拼法。把它想成給客人「多出空間（容納）」或「調整空間（配合）」。'
+        },
+        {
+          id: 'en_vocab_stringent',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 800,
+          word: 'stringent',
+          pos: 'adj. 形容詞（進階字）',
+          meaning: '嚴格的、嚴苛的（法規/標準）',
+          word_family: ['stringent (adj.) 嚴格的', 'stringently (adv.) 嚴格地'],
+          collocations: ['stringent regulations (嚴格法規)', 'stringent requirements (嚴格要求)'],
+          confusables: ['strict (基礎常用：嚴格的)', 'urgent (緊急的)'],
+          before_after: '多益高分題常放在 rules / regulations / guidelines / standards 前面。',
+          exam_sentence: 'All factories must comply with stringent safety regulations.',
+          daily_sentence: 'The company has stringent rules on data privacy.',
+          memory_method: '雙重編碼 ＋ 對比記憶法',
+          memory_tip: '裡面有 string（繩子）→ 把繩子綁得很緊＝嚴格的。這是 800 分進階字，目標設 550 時會先鎖定不干擾你。'
+        },
+        {
+          id: 'en_vocab_reimburse',
+          lang: 'en',
+          type: 'vocab',
+          level_score: 750,
+          word: 'reimburse',
+          pos: 'v. 動詞（進階字）',
+          meaning: '報銷、償還費用',
+          word_family: ['reimburse (v.) 報銷', 'reimbursement (n.) 報銷款'],
+          collocations: ['reimburse travel expenses (報銷差旅費)', 'submit a reimbursement form (送出報銷單)'],
+          confusables: ['refund (退款給顧客)', 'remind (提醒)'],
+          before_after: '常用在公司「還員工墊付的錢」：reimburse 人 for 費用。',
+          exam_sentence: 'The company will reimburse employees for approved travel expenses.',
+          daily_sentence: 'I need to keep my taxi receipt so work can reimburse me.',
+          memory_method: '字首拆解 ＋ 對比記憶法',
+          memory_tip: 're-（回）＋ purse 錢包音近 → 錢回到員工錢包＝報銷。對比 refund 是店家退錢給客人。'
+        },
+
+        // --- Quizzes ---
+        {
+          id: 'en_quiz_prep_01',
+          lang: 'en',
+          type: 'quiz',
+          category: '介系詞',
+          level_score: 350,
+          question: 'The meeting will begin _____ 9:30 tomorrow morning.',
+          options: ['at', 'on', 'in', 'from'],
+          answer: 0,
+          clue_before: 'begin',
+          clue_after: '9:30',
+          brief_explanation: '看到明確的「時間點 9:30」，介系詞直接選 at。',
+          detail_explanation: '時間介系詞口訣：at 點（9:30 / noon）、on 天（Monday / May 5）、in 大範圍（months / years / morning）。這題後面緊接 9:30，無視後面的 tomorrow morning，直接配 9:30 用 at。',
+          option_breakdown: ['A. at — 精準時間點 ✅', 'B. on — 特定某一天／星期 ❌', 'C. in — 月份、年份、早午晚時段 ❌', 'D. from — 從……開始（常要配 to） ❌'],
+          translation: '會議將於明天早上 9 點 30 分開始。',
+          memory_method: '對比記憶法',
+          memory_tip: '三層大小口訣：at 精準幾點 → on 特定某天 → in 月季年大範圍。'
+        },
+        {
+          id: 'en_quiz_pos_01',
+          lang: 'en',
+          type: 'quiz',
+          category: '詞性位置',
+          level_score: 500,
+          question: 'Customers can return the product if they are not _____ with it.',
+          options: ['satisfy', 'satisfaction', 'satisfied', 'satisfactorily'],
+          answer: 2,
+          clue_before: 'are not',
+          clue_after: 'with',
+          brief_explanation: '前面有 be 動詞（are not），後面有 with，這格要放形容「人感到滿意」的形容詞 satisfied。',
+          detail_explanation: '空格在 be 動詞後，需要形容詞描述主詞 they（customers 人）。四個選項是同一個字根的不同詞性，只有 C 是描述人感受的形容詞，且固定搭配 be satisfied with。',
+          option_breakdown: ['A. satisfy (v.) — 動詞，不能直接放 are not 後面 ❌', 'B. satisfaction (n.) — 名詞，-tion 結尾 ❌', 'C. satisfied (adj.) — 形容詞，固定搭配 be satisfied with ✅', 'D. satisfactorily (adv.) — 副詞，-ly 結尾，前面缺形容詞 ❌'],
+          translation: '如果顧客對產品不滿意，可以退貨。',
+          memory_method: '語塊記憶法 ＋ 字尾認詞性',
+          memory_tip: '看到 be ___ with 幾乎反射選 -ed 形容詞（be satisfied with / be pleased with）。'
+        },
+        {
+          id: 'en_quiz_vocab_01',
+          lang: 'en',
+          type: 'quiz',
+          category: '單字語意',
+          level_score: 400,
+          question: 'Please keep your _____ as proof of payment.',
+          options: ['schedule', 'address', 'uniform', 'receipt'],
+          answer: 3,
+          clue_before: 'keep your',
+          clue_after: 'proof of payment',
+          brief_explanation: '看到 proof of payment（付款證明），答案直接選 receipt（收據）。',
+          detail_explanation: '題意需要一個可以當作「付款證明」的文件名詞。四個選項都是名詞，只能靠關鍵字 proof of payment 判斷是收據 receipt。',
+          option_breakdown: ['A. schedule (n.) — 行程表 ❌', 'B. address (n.) — 地址 ❌', 'C. uniform (n.) — 制服 ❌', 'D. receipt (n.) — 收據，可作付款證明 ✅'],
+          translation: '請保留您的收據作為付款證明。',
+          memory_method: '語塊記憶法',
+          memory_tip: '整組記憶 keep your receipt as proof of payment。'
+        },
+        {
+          id: 'en_quiz_tense_01',
+          lang: 'en',
+          type: 'quiz',
+          category: '動詞時態',
+          level_score: 350,
+          question: 'Ms. Yang _____ the sales report every Monday.',
+          options: ['prepare', 'prepares', 'preparing', 'to prepare'],
+          answer: 1,
+          clue_before: 'Ms. Yang',
+          clue_after: 'every Monday',
+          brief_explanation: '主詞 Ms. Yang 是單數，加上 every Monday（固定習慣），動詞選現在式加 s → prepares。',
+          detail_explanation: '一個完整的句子不能沒有真正的動詞（所以先刪去 preparing 和 to prepare）。再看主詞是第三人稱單數 Ms. Yang，時間副詞 every Monday 代表每週固定例行公事，用一般現在式 prepares。',
+          option_breakdown: ['A. prepare — 原形動詞，單數主詞要加 s ❌', 'B. prepares — 單數現在式 ✅', 'C. preparing — 少了 be 動詞不能單獨當動詞 ❌', 'D. to prepare — 不定詞不能單獨當主要動詞 ❌'],
+          translation: '楊小姐每個星期一都會準備銷售報告。',
+          memory_method: '交錯練習 ＋ 結構提示',
+          memory_tip: '看到 every + 時間 → 找一般現在式，單數主詞記得尾巴加 -s。'
+        },
+        {
+          id: 'en_quiz_vocab_02',
+          lang: 'en',
+          type: 'quiz',
+          category: '單字語意',
+          level_score: 500,
+          question: 'The manager asked us to _____ the meeting until next week because two team members were away.',
+          options: ['attend', 'postpone', 'record', 'join'],
+          answer: 1,
+          clue_before: 'to',
+          clue_after: 'until next week',
+          brief_explanation: '後面有 until next week（直到下週）＋有人不在，代表要把會議「延期」，選 postpone。',
+          detail_explanation: '四個選項都是原形動詞，都能接 the meeting，但後面提示「until next week」以及原因「two team members were away」，只有 postpone（延後／延期）邏輯完全合理。',
+          option_breakdown: ['A. attend — 出席（不搭配 until next week） ❌', 'B. postpone — 延期、延後 ✅', 'C. record — 記錄、錄音 ❌', 'D. join — 加入 ❌'],
+          translation: '經理要求我們將會議延後到下週，因為有兩位團隊成員不在。',
+          memory_method: '字首拆解 ＋ 語塊記憶法',
+          memory_tip: 'post-（在之後）→ postpone until next week（延到下週）。'
+        },
+        {
+          id: 'en_quiz_tense_02',
+          lang: 'en',
+          type: 'quiz',
+          category: '動詞時態',
+          level_score: 500,
+          question: 'All applications must _____ by Friday to be considered.',
+          options: ['receive', 'receiving', 'have received', 'be received'],
+          answer: 3,
+          clue_before: 'All applications must',
+          clue_after: 'by Friday',
+          brief_explanation: '申請件是「被收到」的（被動語態），助動詞 must 後面接 be + p.p. → be received。',
+          detail_explanation: '先看主詞 All applications（所有申請件）是物品不會自己「收」，是「被收到」。助動詞 must 後面一定要接原形動詞，所以被動語態公式固定為 must be + 過去分詞（received）。',
+          option_breakdown: ['A. receive — 主動語態（申請件不會自己收東西） ❌', 'B. receiving — must 後面不能直接接 -ing ❌', 'C. have received — 主動完成式，語意錯誤 ❌', 'D. be received — must + be + p.p. 被動語態 ✅'],
+          translation: '所有申請件必須在星期五前送達（被收到）才會納入審核。',
+          memory_method: '雙重編碼 ＋ 結構提示',
+          memory_tip: '東西＋助動詞（must / should / will）＋空格 → 先檢查是不是「被動（be + p.p.）」。'
+        },
+        {
+          id: 'en_quiz_pos_02',
+          lang: 'en',
+          type: 'quiz',
+          category: '字尾認詞性',
+          level_score: 550,
+          question: 'The new software allows staff to process orders more _____.',
+          options: ['efficient', 'efficiency', 'efficiently', 'efficiencies'],
+          answer: 2,
+          clue_before: 'process orders more',
+          clue_after: '句尾句號',
+          brief_explanation: '前面已有完整動作 process orders，句尾要修飾動詞「怎麼處理」→ 選 -ly 副詞 efficiently。',
+          detail_explanation: '空格前是 staff to process orders（員工處理訂單），句子結構已經完整，空格在 more 後面且位於句尾，用來修飾動詞 process（更有效率地處理），因此必選副詞 efficiently。',
+          option_breakdown: ['A. efficient (adj.) — 形容詞，前面沒有名詞給它修飾 ❌', 'B. efficiency (n.) — 名詞，句子不缺名詞 ❌', 'C. efficiently (adv.) — 副詞，修飾動詞 process ✅', 'D. efficiencies (n.) — 複數名詞 ❌'],
+          translation: '這套新軟體讓員工能夠更有效率地處理訂單。',
+          memory_method: '字尾認詞性 ＋ 結構提示',
+          memory_tip: '動詞＋受詞都齊全了，句尾的空格 90% 是副詞（-ly）。'
+        },
+        {
+          id: 'en_quiz_pos_03',
+          lang: 'en',
+          type: 'quiz',
+          category: '詞性位置',
+          level_score: 550,
+          question: 'Thank you for your prompt _____ of the hotel booking.',
+          options: ['confirm', 'confirmation', 'confirmed', 'confirming'],
+          answer: 1,
+          clue_before: 'your prompt',
+          clue_after: 'of',
+          brief_explanation: '前面有「所有格 your ＋ 形容詞 prompt」，後面有 of → 中間只能放名詞 confirmation。',
+          detail_explanation: '多益最經典的夾心餅乾公式：所有格（your / the / a）＋形容詞（prompt）＋【名詞】＋of。只有 -tion 結尾的 confirmation 是名詞。',
+          option_breakdown: ['A. confirm (v.) — 動詞 ❌', 'B. confirmation (n.) — 名詞（-tion 結尾） ✅', 'C. confirmed (adj./p.p.) — 形容詞或過去分詞 ❌', 'D. confirming (v-ing) — 動名詞／分詞 ❌'],
+          translation: '感謝您迅速確認這筆飯店預訂。',
+          memory_method: '字尾認詞性 ＋ 結構提示',
+          memory_tip: '夾心秒殺公式：a / the / 所有格 ＋ (形容詞) ＋【空格填名詞】＋ 介系詞(of/in/for)。'
+        },
+        {
+          id: 'en_quiz_prep_02',
+          lang: 'en',
+          type: 'quiz',
+          category: '介系詞',
+          level_score: 600,
+          question: 'The workshop was canceled _____ the heavy rain.',
+          options: ['because', 'because of', 'although', 'unless'],
+          answer: 1,
+          clue_before: 'canceled',
+          clue_after: 'the heavy rain',
+          brief_explanation: '後面只有名詞片語「the heavy rain」（沒有動詞），要選介系詞片語 because of。',
+          detail_explanation: '這是最常考的「連接詞 vs. 介系詞」題！because / although / unless 後面必須接「完整句子（主詞＋動詞）」；只有 because of 後面接「名詞」。',
+          option_breakdown: ['A. because — 連接詞，後面必須有動詞 ❌', 'B. because of — 介系詞，後面直接接名詞 ✅', 'C. although — 連接詞（雖然），語意與結構皆錯 ❌', 'D. unless — 連接詞（除非），語意與結構皆錯 ❌'],
+          translation: '工作坊因為大雨而取消了。',
+          memory_method: '對比記憶法',
+          memory_tip: '數動詞秒殺：後面沒有動詞＝選介系詞（because of / despite / during）；後面有動詞＝選連接詞（because / although / while）。'
+        },
+        {
+          id: 'en_quiz_vocab_03',
+          lang: 'en',
+          type: 'quiz',
+          category: '單字語意',
+          level_score: 650,
+          question: 'The main hall can _____ up to 300 guests for the annual ceremony.',
+          options: ['accommodate', 'recommend', 'negotiate', 'transfer'],
+          answer: 0,
+          clue_before: 'hall can',
+          clue_after: 'up to 300 guests',
+          brief_explanation: '看到場地（hall）＋ up to 300 guests（多達 300 位賓客），選表示「容納」的 accommodate。',
+          detail_explanation: '主詞是 main hall（大廳），受詞是 up to 300 guests（最多 300 位客人）。只有 accommodate 能表達場地「容納人數」。',
+          option_breakdown: ['A. accommodate — 容納、配合 ✅', 'B. recommend — 推薦 ❌', 'C. negotiate — 協商、談判 ❌', 'D. transfer — 轉帳、調職、轉乘 ❌'],
+          translation: '主大廳最多可容納 300 位賓客參加年度典禮。',
+          memory_method: '雙重編碼 ＋ 語塊記憶法',
+          memory_tip: '場地 ＋ accommodate ＋ 人數，是 600–650 分高頻必背搭配。'
+        },
+        {
+          id: 'en_quiz_adv_01',
+          lang: 'en',
+          type: 'quiz',
+          category: '單字語意',
+          level_score: 800,
+          question: 'All suppliers must comply with the _____ safety guidelines issued last month.',
+          options: ['stringent', 'urgent', 'casual', 'partial'],
+          answer: 0,
+          clue_before: 'comply with the',
+          clue_after: 'safety guidelines',
+          brief_explanation: '配合 comply with（遵守）與 safety guidelines（安全規範），選「嚴格的」stringent。',
+          detail_explanation: '此題屬於 800 分進階詞彙題。comply with（遵守）常搭配 strict / stringent regulations/guidelines。',
+          option_breakdown: ['A. stringent — 嚴格的、嚴苛的 ✅', 'B. urgent — 緊急的 ❌', 'C. casual — 隨意的、非正式的 ❌', 'D. partial — 部分的 ❌'],
+          translation: '所有供應商都必須遵守上個月發布的嚴格安全規範。',
+          memory_method: '雙重編碼',
+          memory_tip: 'string（繩子）綁緊 → 嚴格的（進階 800 分題，調高目標時才會自動加入練習）。'
+        }
+      ];
+
+      const SEED_FORMULAS_EN = [
+        {
+          id: 'en_formula_01',
+          title: '1. 字尾認詞性速查',
+          level_score: 450,
+          summary: '不用翻譯整句，直接靠尾巴分出四大詞性：',
+          bullets: [
+            '名詞 (n.)：-tion / -sion / -ment / -ness / -ty / -ance / -ence',
+            '形容詞 (adj.)：-ful / -less / -able / -ible / -ive / -ous / -al / -ed / -ing',
+            '副詞 (adv.)：形容詞 + -ly（注意：friendly / timely 是形容詞例外）',
+            '動詞 (v.)：-ize / -ate / -ify / -en 或字根原型'
+          ]
+        },
+        {
+          id: 'en_formula_02',
+          title: '2. 四大詞性位置（前後看 2 字）',
+          level_score: 500,
+          summary: '遮住句子前半段，直接看空格前後 1–2 個字決定填什麼：',
+          bullets: [
+            'a / the / 所有格 ＋【名詞】＋ of / in / for',
+            'be 動詞 / 感官動詞 ＋【形容詞】（例：are satisfied）',
+            '助動詞 (will / must / can) ＋【原形動詞】或【be + p.p. 被動】',
+            '完整句（主＋動＋受都有了）的句尾，或夾在動詞左右 → 【副詞 -ly】'
+          ]
+        },
+        {
+          id: 'en_formula_03',
+          title: '3. 介系詞 vs. 連接詞秒殺',
+          level_score: 550,
+          summary: '數空格後面有沒有「動詞」就好：',
+          bullets: [
+            '後面只有名詞（沒動詞）→ 介系詞：because of / despite / during',
+            '後面有完整句子（有動詞）→ 連接詞：because / although / while',
+            '時間介系詞：at 幾點 ／ on 某一天 ／ in 月季年大範圍'
+          ]
+        },
+        {
+          id: 'en_formula_04',
+          title: '4. 動詞五步判斷法',
+          level_score: 550,
+          summary: '遇到同一動詞變化題（prepare / prepares / preparing / to prepare）：',
+          bullets: [
+            '① 先看句子有沒有缺「主要動詞」（缺動詞就先刪 V-ing / to V）',
+            '② 看單複數（單數主詞配 -s / is / was / has）',
+            '③ 看主動或被動（物品當主詞常考 be + p.p.）',
+            '④ 看時間關鍵字（every → 現在式；last/yesterday → 過去式；next/by Friday → 未來式）'
+          ]
+        }
+      ];
+
+      // ============================================================
+      // 3. State Management
+      // ============================================================
+      function defaultState() {
+        return {
+          schema_version: '1.0',
+          theme: 'dark',
+          activeLang: 'en',
+          activeTab: 'home',
+          syncKey: '',
+          lastSyncAt: null,
+          paused: false,
+          dailyLimit: 20,
+          spaces: {
+            en: {
+              id: 'en',
+              name: '英文 TOEIC',
+              speechLang: 'en-US',
+              targetScore: 550,
+              maxScore: 990,
+              scoreLevels: SCORE_LEVELS,
+              items: JSON.parse(JSON.stringify(SEED_ITEMS_EN)),
+              formulas: JSON.parse(JSON.stringify(SEED_FORMULAS_EN)),
+              progress: {}, // itemId -> { reps, interval, ease, dueAt, archived, wrongCount, correctCount, fastCount, lastSeen }
+              stats: {
+                todayCount: 0,
+                todayDate: new Date().toISOString().slice(0, 10),
+                totalAnswered: 0,
+                totalCorrect: 0,
+                byCategory: {} // cat -> { correct, total }
+              },
+              wrongQueue: []
+            }
+          }
+        };
+      }
+
+      let state = loadState();
+      let db = null;
+      let unsubscribeSync = null;
+      let isRemoteApplying = false;
+
+      // Transient UI state
+      let vocabUI = {
+        mode: 'flashcard', // 'flashcard' | 'blind' | 'list'
+        index: 0,
+        flipped: false,
+        filter: 'active', // 'active' | 'due' | 'locked' | 'archived'
+        search: '',
+        blindItem: null,
+        blindOptions: [],
+        blindSelected: null,
+        startedAt: 0
+      };
+
+      let quizUI = {
+        stage: 'setup', // 'setup' | 'running' | 'result'
+        count: 5,
+        category: 'all',
+        onlyWrong: false,
+        questions: [],
+        index: 0,
+        selected: null,
+        showClue: false,
+        showDetail: false,
+        startedAt: 0,
+        answers: [] // { id, category, correct, timeMs, selected }
+      };
+
+      let importPreview = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.spaces || !parsed.spaces.en) return defaultState();
+          // Ensure today reset
+          const today = new Date().toISOString().slice(0, 10);
+          Object.values(parsed.spaces).forEach(sp => {
+            if (!sp.stats) sp.stats = { todayCount: 0, todayDate: today, totalAnswered: 0, totalCorrect: 0, byCategory: {} };
+            if (sp.stats.todayDate !== today) {
+              sp.stats.todayDate = today;
+              sp.stats.todayCount = 0;
+            }
+            if (!sp.progress) sp.progress = {};
+            if (!sp.wrongQueue) sp.wrongQueue = [];
+            if (!sp.formulas) sp.formulas = [];
+          });
+          return parsed;
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      function saveState(skipCloud) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // ignore storage quota errors
+        }
+        if (!skipCloud && !isRemoteApplying && state.syncKey && db) {
+          pushToCloud(true);
+        }
+      }
+
+      function getSpace() {
+        return state.spaces[state.activeLang] || state.spaces.en;
+      }
+
+      function getProgress(itemId) {
+        const sp = getSpace();
+        if (!sp.progress[itemId]) {
+          sp.progress[itemId] = {
+            reps: 0,
+            interval: 0,
+            ease: 2.5,
+            dueAt: 0,
+            archived: false,
+            wrongCount: 0,
+            correctCount: 0,
+            fastCount: 0,
+            lastSeen: 0
+          };
+        }
+        return sp.progress[itemId];
+      }
+
+      // ============================================================
+      // 4. Utilities (Toast, Modal, Speech, Copy, Escape)
+      // ============================================================
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function openModal(html) {
+        document.getElementById('modal-box').innerHTML = html;
+        document.getElementById('modal-root').classList.remove('hidden');
+      }
+      function closeModal() {
+        document.getElementById('modal-root').classList.add('hidden');
+        document.getElementById('modal-box').innerHTML = '';
+      }
+
+      function speak(text) {
+        if (!('speechSynthesis' in window)) {
+          showToast('此瀏覽器不支援語音朗讀');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = getSpace().speechLang || 'en-US';
+          u.rate = 0.94;
+          window.speechSynthesis.speak(u);
+        } catch (e) {
+          showToast('語音播放失敗');
+        }
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+      function fallbackCopy(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg);
+        } catch (e) {
+          showToast('請手動全選複製');
+        }
+      }
+
+      // ============================================================
+      // 5. Firebase Realtime Sync (graceful offline fallback)
+      // ============================================================
+      function updateSyncIndicator(status, label) {
+        const dot = document.getElementById('sync-dot');
+        const txt = document.getElementById('sync-label');
+        const colors = {
+          synced: 'bg-emerald-400',
+          syncing: 'bg-sky-400',
+          local: 'bg-amber-400',
+          error: 'bg-rose-400'
+        };
+        dot.className = 'inline-block w-2 h-2 rounded-full ' + (colors[status] || 'bg-amber-400');
+        txt.textContent = label;
+      }
+
+      function initFirebase() {
+        try {
+          if (typeof firebase === 'undefined' || !firebase.initializeApp) {
+            updateSyncIndicator('local', '本機快取（離線）');
+            return;
+          }
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          db = firebase.firestore();
+          if (state.syncKey) {
+            attachSyncListener();
+          } else {
+            updateSyncIndicator('local', '尚未設定同步金鑰');
+          }
+        } catch (e) {
+          db = null;
+          updateSyncIndicator('local', '本機快取模式');
+        }
+      }
+
+      function sanitizeKey(k) {
+        return String(k || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      }
+
+      function attachSyncListener() {
+        if (!db || !state.syncKey) return;
+        if (unsubscribeSync) {
+          unsubscribeSync();
+          unsubscribeSync = null;
+        }
+        const key = sanitizeKey(state.syncKey);
+        if (!key) {
+          updateSyncIndicator('local', '金鑰格式不正確');
+          return;
+        }
+        updateSyncIndicator('syncing', '連線同步中...');
+        try {
+          unsubscribeSync = db.collection('lang_sync').doc(key).onSnapshot(
+            (doc) => {
+              if (!doc.exists) {
+                // First time using this key -> push current state
+                pushToCloud(true);
+                return;
+              }
+              const remote = doc.data();
+              if (!remote || !remote.payload) return;
+              const remoteTs = remote.updatedAt || 0;
+              const localTs = state.lastSyncAt || 0;
+              if (remoteTs > localTs) {
+                try {
+                  const parsed = JSON.parse(remote.payload);
+                  if (parsed && parsed.spaces) {
+                    isRemoteApplying = true;
+                    const keepTab = state.activeTab;
+                    const keepKey = state.syncKey;
+                    state = parsed;
+                    state.activeTab = keepTab;
+                    state.syncKey = keepKey;
+                    state.lastSyncAt = remoteTs;
+                    saveState(true);
+                    applyTheme();
+                    renderAll();
+                    isRemoteApplying = false;
+                  }
+                } catch (err) {
+                  isRemoteApplying = false;
+                }
+              }
+              updateSyncIndicator('synced', `已同步 · ${key}`);
+            },
+            (err) => {
+              updateSyncIndicator('error', '雲端連線失敗（改存本機）');
+            }
+          );
+        } catch (e) {
+          updateSyncIndicator('error', '雲端同步暫不可用');
+        }
+      }
+
+      function pushToCloud(silent) {
+        if (!db || !state.syncKey) {
+          if (!silent) showToast('請先設定同步金鑰');
+          return;
+        }
+        const key = sanitizeKey(state.syncKey);
+        if (!key) {
+          if (!silent) showToast('同步金鑰只接受英文與數字');
+          return;
+        }
+        const now = Date.now();
+        state.lastSyncAt = now;
+        const copy = JSON.parse(JSON.stringify(state));
+        updateSyncIndicator('syncing', '上傳中...');
+        db.collection('lang_sync').doc(key).set({
+          payload: JSON.stringify(copy),
+          updatedAt: now
+        }).then(() => {
+          updateSyncIndicator('synced', `已同步 · ${key}`);
+          if (!silent) showToast('已成功同步至雲端');
+        }).catch(() => {
+          updateSyncIndicator('error', '上傳失敗（已存本機）');
+          if (!silent) showToast('雲端上傳失敗，資料已安全保存在本機');
+        });
+      }
+
+      function pullFromCloud() {
+        if (!db || !state.syncKey) {
+          showToast('請先設定同步金鑰');
+          return;
+        }
+        const key = sanitizeKey(state.syncKey);
+        updateSyncIndicator('syncing', '下載中...');
+        db.collection('lang_sync').doc(key).get().then(doc => {
+          if (!doc.exists) {
+            showToast('雲端尚無此金鑰的資料，已先保留本機資料');
+            updateSyncIndicator('synced', `已同步 · ${key}`);
+            return;
+          }
+          const remote = doc.data();
+          const parsed = JSON.parse(remote.payload);
+          if (parsed && parsed.spaces) {
+            isRemoteApplying = true;
+            const keepTab = state.activeTab;
+            const keepKey = state.syncKey;
+            state = parsed;
+            state.activeTab = keepTab;
+            state.syncKey = keepKey;
+            state.lastSyncAt = remote.updatedAt || Date.now();
+            saveState(true);
+            applyTheme();
+            renderAll();
+            isRemoteApplying = false;
+            updateSyncIndicator('synced', `已同步 · ${key}`);
+            showToast('已從雲端拉取最新進度');
+          }
+        }).catch(() => {
+          updateSyncIndicator('error', '讀取失敗');
+          showToast('無法讀取雲端資料，請確認網路或 Firestore 規則');
+        });
+      }
+
+      // ============================================================
+      // 6. SM-2 Spaced Repetition & Dynamic Filtering Logic
+      // ============================================================
+      function updateSM2(itemId, rating, elapsedMs) {
+        // rating: 'again' (0), 'hard' (1), 'good' (2)
+        const p = getProgress(itemId);
+        const now = Date.now();
+        p.lastSeen = now;
+        const slow = elapsedMs && elapsedMs > 10000;
+        const fast = elapsedMs && elapsedMs <= 5000;
+
+        if (rating === 'again') {
+          p.reps = 0;
+          p.interval = 0;
+          p.ease = Math.max(1.3, p.ease - 0.2);
+          p.dueAt = now + 5 * 60 * 1000; // 5 min later
+          p.wrongCount = (p.wrongCount || 0) + 1;
+        } else if (rating === 'hard' || (rating === 'good' && slow)) {
+          p.reps = Math.max(1, p.reps);
+          p.interval = p.interval <= 1 ? 1 : Math.round(p.interval * 1.2);
+          p.dueAt = now + p.interval * 24 * 3600 * 1000;
+          p.correctCount = (p.correctCount || 0) + 1;
+        } else {
+          if (p.reps === 0) p.interval = 1;
+          else if (p.reps === 1) p.interval = 3;
+          else p.interval = Math.round(p.interval * p.ease * (fast ? 1.15 : 1));
+          p.reps += 1;
+          p.ease = Math.min(3.0, p.ease + (fast ? 0.12 : 0.05));
+          p.dueAt = now + p.interval * 24 * 3600 * 1000;
+          p.correctCount = (p.correctCount || 0) + 1;
+          if (fast) p.fastCount = (p.fastCount || 0) + 1;
+        }
+        const sp = getSpace();
+        sp.stats.todayCount = (sp.stats.todayCount || 0) + 1;
+        saveState();
+      }
+
+      function partitionByTarget(type) {
+        const sp = getSpace();
+        const target = sp.targetScore;
+        const all = sp.items.filter(x => x.type === type);
+        const active = all.filter(x => (x.level_score || 500) <= target && !getProgress(x.id).archived);
+        const locked = all.filter(x => (x.level_score || 500) > target);
+        const archived = all.filter(x => getProgress(x.id).archived);
+        const due = active.filter(x => getProgress(x.id).dueAt <= Date.now());
+        return { all, active, locked, archived, due };
+      }
+
+      function pickWeightedQuizzes(pool, count) {
+        const sp = getSpace();
+        const target = sp.targetScore;
+        if (pool.length <= count) return shuffle(pool.slice());
+
+        const scored = pool.map(q => {
+          const catStat = sp.stats.byCategory[q.category] || { correct: 0, total: 0 };
+          const acc = catStat.total >= 2 ? catStat.correct / catStat.total : 0.5;
+          const isTargetZone = q.level_score >= target - 100;
+          const isWrong = sp.wrongQueue.includes(q.id);
+          // Weighting: ~80% target zone, ~20% lower review, boost weak categories
+          let weight = isTargetZone ? 4.0 : 1.0;
+          if (acc < 0.6) weight += 2.5;
+          if (isWrong) weight += 2.0;
+          const p = getProgress(q.id);
+          if (p.lastSeen === 0) weight += 1.5;
+          return { q, score: Math.random() * weight };
+        });
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, count).map(x => x.q);
+      }
+
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      // ============================================================
+      // 7. Theme & Navigation
+      // ============================================================
+      function applyTheme() {
+        const root = document.documentElement;
+        const btn = document.getElementById('theme-toggle');
+        if (state.theme === 'warm') {
+          root.classList.remove('dark');
+          root.classList.add('warm');
+          if (btn) btn.textContent = '深色';
+        } else {
+          root.classList.remove('warm');
+          root.classList.add('dark');
+          if (btn) btn.textContent = '護眼';
+        }
+      }
+
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        saveState(true);
+        TABS.forEach(t => {
+          const el = document.getElementById('view-' + t.id);
+          if (el) el.classList.toggle('hidden', t.id !== tabId);
+        });
+        renderNav();
+        renderActiveView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderNav() {
+        const desktop = document.getElementById('desktop-nav');
+        const mobile = document.getElementById('mobile-nav');
+        desktop.innerHTML = TABS.map(t => `
+          <button data-tab="${t.id}" class="btn-ghost px-3.5 py-1.5 text-sm font-semibold flex items-center gap-1.5 ${state.activeTab === t.id ? 'nav-active' : ''}">
+            <span>${t.icon}</span><span>${t.label}</span>
+          </button>
+        `).join('');
+        mobile.innerHTML = TABS.map(t => `
+          <button data-tab="${t.id}" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition ${state.activeTab === t.id ? 'nav-active' : 'muted'}">
+            <span class="text-base leading-none mb-0.5">${t.icon}</span>
+            <span>${t.label}</span>
+          </button>
+        `).join('');
+
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        const sp = getSpace();
+        document.getElementById('target-badge').textContent = `目標 ${sp.targetScore}`;
+        const switcher = document.getElementById('lang-switcher');
+        switcher.innerHTML = Object.values(state.spaces).map(s =>
+          `<option value="${esc(s.id)}" ${s.id === state.activeLang ? 'selected' : ''}>${esc(s.name)}</option>`
+        ).join('') + `<option value="__new__">＋ 新增語言空間</option>`;
+      }
+
+      // ============================================================
+      // 8. View: HOME
+      // ============================================================
+      function renderHome() {
+        const sp = getSpace();
+        const vPart = partitionByTarget('vocab');
+        const qPart = partitionByTarget('quiz');
+        const acc = sp.stats.totalAnswered > 0 ? Math.round((sp.stats.totalCorrect / sp.stats.totalAnswered) * 100) : 0;
+
+        const categories = ['詞性位置', '字尾認詞性', '動詞時態', '介系詞', '單字語意'];
+        const catRows = categories.map(cat => {
+          const s = sp.stats.byCategory[cat] || { correct: 0, total: 0 };
+          const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : null;
+          const color = pct === null ? 'var(--muted)' : pct >= 80 ? 'var(--ok)' : pct >= 60 ? 'var(--warn)' : 'var(--danger)';
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs sm:text-sm">
+                <span class="font-medium">${esc(cat)}</span>
+                <span class="muted">${s.total > 0 ? `${s.correct}/${s.total} (${pct}%)` : '尚未作答'}</span>
+              </div>
+              <div class="h-2 bar-bg">
+                <div class="h-full rounded-full transition-all" style="width: ${pct === null ? 0 : Math.max(4, pct)}%; background: ${color};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Find weakest category
+        let weakest = null;
+        categories.forEach(cat => {
+          const s = sp.stats.byCategory[cat];
+          if (s && s.total > 0) {
+            const p = s.correct / s.total;
+            if (!weakest || p < weakest.p) weakest = { cat, p: p, pct: Math.round(p * 100) };
+          }
+        });
+
+        const totalLocked = vPart.locked.length + qPart.locked.length;
+
+        document.getElementById('view-home').innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left Primary Column -->
+            <div class="lg:col-span-7 space-y-4">
+              <!-- Quick Start Card -->
+              <div class="card p-5 space-y-4" style="border-color: rgba(86,194,168,0.4);">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-bold uppercase tracking-wider accent">今日閉環節奏</div>
+                    <h2 class="text-xl sm:text-2xl font-bold mt-1">準備好衝刺 ${sp.targetScore} 分了嗎？</h2>
+                    <p class="text-sm muted mt-1">系統只會抽出 <strong>1–${sp.targetScore} 分</strong> 的內容（約 20% 基礎保溫＋80% 核心衝刺），超綱項目已自動鎖定。</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-2xl font-black accent">${sp.stats.todayCount}<span class="text-sm muted font-normal"> / ${state.dailyLimit}</span></div>
+                    <div class="text-[11px] muted">今日完成</div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2.5">
+                  <button id="home-quick-quiz" class="btn-primary px-5 py-3 text-sm sm:text-base flex-1 min-w-[180px]">⚡ 今日 5 題快速開刷</button>
+                  <button id="home-quick-vocab" class="btn-ghost px-4 py-3 text-sm font-semibold">📘 複習到期單字 (${vPart.due.length})</button>
+                </div>
+
+                <div class="flex items-center justify-between text-xs muted pt-2 border-t" style="border-color: var(--border);">
+                  <span>排程狀態：${state.paused ? '⏸ 已暫停（不累計過期）' : '🟢 正常運作中'}</span>
+                  <button id="toggle-pause" class="underline accent font-semibold">${state.paused ? '恢復排程' : '暫停模式'}</button>
+                </div>
+              </div>
+
+              <!-- Target Score Selector -->
+              <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-bold text-base">動態目標分數設定</h3>
+                  <span class="text-xs muted">切換後立即重排題庫</span>
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  ${(sp.scoreLevels || SCORE_LEVELS).map(lv => `
+                    <button data-target-score="${lv}" class="py-2 rounded-xl text-sm font-bold border transition ${sp.targetScore === lv ? 'nav-active' : 'btn-ghost'}">
+                      ${lv} 分
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 pt-2 text-center">
+                  <div class="card-2 p-2.5">
+                    <div class="text-lg font-black">${vPart.active.length}</div>
+                    <div class="text-[11px] muted">開放單字</div>
+                  </div>
+                  <div class="card-2 p-2.5">
+                    <div class="text-lg font-black">${qPart.active.length}</div>
+                    <div class="text-[11px] muted">開放題庫</div>
+                  </div>
+                  <div class="card-2 p-2.5">
+                    <div class="text-lg font-black" style="color: var(--warn);">${totalLocked}</div>
+                    <div class="text-[11px] muted">進階未解鎖</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Secondary Column: Weakness Radar -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-bold text-base">📊 5 大文法弱點診斷</h3>
+                  <span class="text-xs muted">總正確率 ${sp.stats.totalAnswered ? acc + '%' : '--'}</span>
+                </div>
+
+                ${weakest ? `
+                  <div class="p-3 rounded-xl text-xs sm:text-sm" style="background: rgba(226,109,109,0.12); border: 1px solid rgba(226,109,109,0.35);">
+                    🎯 最需優先補強：<strong>${esc(weakest.cat)}</strong>（目前正確率 ${weakest.pct}%），下次出題已自動提高出現比重。
+                  </div>
+                ` : `
+                  <div class="p-3 rounded-xl text-xs sm:text-sm muted" style="background: var(--surface-2);">
+                    完成一次 5 題測驗後，這裡會自動顯示你的弱點分析條與補強建議。
+                  </div>
+                `}
+
+                <div class="space-y-3">${catRows}</div>
+
+                <div class="flex gap-2 pt-2">
+                  <button id="home-wrong-btn" class="btn-ghost flex-1 py-2.5 text-xs sm:text-sm font-semibold">錯題急救 (${sp.wrongQueue.length})</button>
+                  <button id="home-copy-report" class="btn-ghost flex-1 py-2.5 text-xs sm:text-sm font-semibold accent">複製學習回報</button>
+                </div>
+              </div>
+
+              <div class="card p-4 text-xs muted space-y-1.5">
+                <div class="font-bold text-sm" style="color: var(--text);">閉環小提示</div>
+                <div>① 在這裡刷完題按「複製學習回報」→ ② 貼給你的 Gemini（v2.2 指令）→ ③ 把它吐出的 JSON 貼到「匯入/同步」，系統就會自動針對弱點進化。</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('home-quick-quiz').addEventListener('click', () => {
+          quizUI.count = 5;
+          quizUI.category = 'all';
+          quizUI.onlyWrong = false;
+          startQuizSession();
+          switchTab('quiz');
+        });
+        document.getElementById('home-quick-vocab').addEventListener('click', () => {
+          vocabUI.filter = vPart.due.length ? 'due' : 'active';
+          vocabUI.mode = 'flashcard';
+          vocabUI.index = 0;
+          vocabUI.flipped = false;
+          switchTab('vocab');
+        });
+        document.getElementById('toggle-pause').addEventListener('click', () => {
+          state.paused = !state.paused;
+          saveState();
+          renderHome();
+          showToast(state.paused ? '已開啟暫停模式' : '已恢復學習排程');
+        });
+        document.querySelectorAll('[data-target-score]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sp.targetScore = Number(btn.dataset.targetScore);
+            saveState();
+            renderNav();
+            renderHome();
+            showToast(`已將目標分數調整為 ${sp.targetScore} 分`);
+          });
+        });
+        document.getElementById('home-wrong-btn').addEventListener('click', () => {
+          if (!sp.wrongQueue.length) {
+            showToast('目前沒有待複習的錯題！');
+            return;
+          }
+          quizUI.onlyWrong = true;
+          quizUI.count = Math.min(10, sp.wrongQueue.length);
+          startQuizSession();
+          switchTab('quiz');
+        });
+        document.getElementById('home-copy-report').addEventListener('click', () => copyReport());
+      }
+
+      // ============================================================
+      // 9. View: VOCAB (Flashcard / Blind 4-Choice / List)
+      // ============================================================
+      function getFilteredVocab() {
+        const part = partitionByTarget('vocab');
+        let list = part[vocabUI.filter] || part.active;
+        const q = vocabUI.search.trim().toLowerCase();
+        if (q) {
+          list = list.filter(item =>
+            (item.word || '').toLowerCase().includes(q) ||
+            (item.meaning || '').toLowerCase().includes(q)
+          );
+        }
+        return { list, part };
+      }
+
+      function setupBlindQuestion(list) {
+        if (!list.length) return;
+        const item = list[vocabUI.index % list.length];
+        const allVocab = getSpace().items.filter(x => x.type === 'vocab');
+        const distractors = shuffle(allVocab.filter(x => x.id !== item.id)).slice(0, 3);
+        vocabUI.blindItem = item;
+        vocabUI.blindOptions = shuffle([item, ...distractors]);
+        vocabUI.blindSelected = null;
+        vocabUI.startedAt = Date.now();
+      }
+
+      function renderVocab() {
+        const sp = getSpace();
+        const { list, part } = getFilteredVocab();
+        if (vocabUI.index >= list.length) vocabUI.index = 0;
+
+        let bodyHtml = '';
+        if (vocabUI.mode === 'flashcard') {
+          if (!list.length) {
+            bodyHtml = `<div class="card p-8 text-center muted">這個篩選條件下目前沒有單字。</div>`;
+          } else {
+            const item = list[vocabUI.index];
+            const p = getProgress(item.id);
+            bodyHtml = `
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-7 space-y-3">
+                  <div class="flex items-center justify-between text-xs muted">
+                    <span>第 ${vocabUI.index + 1} / ${list.length} 字</span>
+                    <span class="font-semibold px-2 py-0.5 rounded-full" style="background: var(--surface-2);">難度 ${item.level_score} 分</span>
+                  </div>
+
+                  <div class="flip-scene cursor-pointer" id="flashcard-area">
+                    <div class="flip-card ${vocabUI.flipped ? 'is-flipped' : ''}">
+                      <!-- Front -->
+                      <div class="flip-face card p-6 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                          <span class="text-xs font-bold px-2.5 py-1 rounded-lg accent" style="background: rgba(86,194,168,0.14);">${esc(item.pos)}</span>
+                          <button type="button" id="vocab-speak-btn" class="btn-ghost px-3 py-1.5 text-xs font-semibold">🔊 發音 (R)</button>
+                        </div>
+                        <div class="text-center my-6">
+                          <div class="text-3xl sm:text-4xl font-black tracking-wide">${esc(item.word)}</div>
+                          <div class="text-xs muted mt-3">先在腦中回想意思與搭配，再點卡片翻面（空白鍵）</div>
+                        </div>
+                        <div class="text-center text-[11px] muted">科學方法：${esc(item.memory_method || '主動回想')}</div>
+                      </div>
+                      <!-- Back -->
+                      <div class="flip-face flip-back card p-5 overflow-y-auto space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                          <div>
+                            <div class="text-2xl font-black accent">${esc(item.word)}</div>
+                            <div class="text-base font-bold mt-0.5">${esc(item.meaning)}</div>
+                          </div>
+                          <button type="button" id="vocab-archive-btn" class="btn-ghost px-2.5 py-1 text-xs">${p.archived ? '解除封存' : '已熟練封存'}</button>
+                        </div>
+                        ${item.memory_tip ? `<div class="p-2.5 rounded-xl text-xs" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.35);"><strong>🧠 ${esc(item.memory_method || '記憶法')}：</strong>${esc(item.memory_tip)}</div>` : ''}
+                        <div class="text-xs space-y-1">
+                          <div><span class="font-bold">前後搭配：</span>${esc(item.before_after || '—')}</div>
+                          <div><span class="font-bold">考試例句：</span>${esc(item.exam_sentence || '—')}</div>
+                          <div><span class="font-bold">日常例句：</span>${esc(item.daily_sentence || '—')}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2">
+                    <button data-srs="again" class="py-3 rounded-xl font-bold text-sm border" style="background: rgba(226,109,109,0.14); border-color: rgba(226,109,109,0.4); color: var(--danger);">還不熟 (5分後)</button>
+                    <button data-srs="hard" class="py-3 rounded-xl font-bold text-sm border" style="background: rgba(229,184,92,0.14); border-color: rgba(229,184,92,0.4); color: var(--warn);">有點熟 (明天)</button>
+                    <button data-srs="good" class="py-3 rounded-xl font-bold text-sm border" style="background: rgba(91,201,139,0.14); border-color: rgba(91,201,139,0.4); color: var(--ok);">秒殺記住</button>
+                  </div>
+                </div>
+
+                <!-- Right Detail Panel (visible cleanly on Pad/PC & stacked on mobile) -->
+                <div class="lg:col-span-5 card p-5 space-y-3">
+                  <h3 class="font-bold text-sm">同字根家族 ＆ 易混淆對照</h3>
+                  <div>
+                    <div class="text-xs font-semibold muted mb-1.5">同家族不同詞性</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${(item.word_family || []).map(w => `<span class="text-xs px-2.5 py-1 rounded-lg card-2">${esc(w)}</span>`).join('') || '<span class="text-xs muted">無</span>'}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs font-semibold muted mb-1.5">常考語塊（整組背）</div>
+                    <ul class="space-y-1 text-xs">
+                      ${(item.collocations || []).map(c => `<li class="p-2 rounded-lg card-2">• ${esc(c)}</li>`).join('') || '<li class="muted">無</li>'}
+                    </ul>
+                  </div>
+                  <div>
+                    <div class="text-xs font-semibold muted mb-1.5">易混淆提醒</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${(item.confusables || []).map(c => `<span class="text-xs px-2.5 py-1 rounded-lg" style="background: rgba(229,184,92,0.14); color: var(--warn);">${esc(c)}</span>`).join('') || '<span class="text-xs muted">無</span>'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+        } else if (vocabUI.mode === 'blind') {
+          if (!list.length) {
+            bodyHtml = `<div class="card p-8 text-center muted">目前沒有可測驗的單字。</div>`;
+          } else {
+            if (!vocabUI.blindItem || !list.some(x => x.id === vocabUI.blindItem.id)) {
+              setupBlindQuestion(list);
+            }
+            const item = vocabUI.blindItem;
+            bodyHtml = `
+              <div class="card p-5 max-w-2xl mx-auto space-y-4">
+                <div class="flex items-center justify-between text-xs muted">
+                  <span>四選一主動回想盲測</span>
+                  <button id="blind-speak-btn" class="btn-ghost px-3 py-1 text-xs font-semibold">🔊 聽發音</button>
+                </div>
+                <div class="text-center py-4">
+                  <div class="text-3xl sm:text-4xl font-black">${esc(item.word)}</div>
+                  <div class="text-xs muted mt-1">${esc(item.pos)} · 難度 ${item.level_score} 分</div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${vocabUI.blindOptions.map((opt, idx) => {
+                    const chosen = vocabUI.blindSelected !== null;
+                    const isCorrect = opt.id === item.id;
+                    const isPick = vocabUI.blindSelected === opt.id;
+                    let cls = 'btn-ghost';
+                    if (chosen) {
+                      if (isCorrect) cls = 'border bg-emerald-500/20 border-emerald-400';
+                      else if (isPick) cls = 'border bg-rose-500/20 border-rose-400';
+                    }
+                    return `<button data-blind-opt="${esc(opt.id)}" ${chosen ? 'disabled' : ''} class="${cls} p-3.5 text-left rounded-xl text-sm font-semibold">
+                      <span class="muted mr-1.5">${idx + 1}.</span>${esc(opt.meaning)}
+                    </button>`;
+                  }).join('')}
+                </div>
+                ${vocabUI.blindSelected !== null ? `
+                  <div class="p-3 rounded-xl text-xs space-y-1" style="background: var(--surface-2);">
+                    <div><strong>記憶提示：</strong>${esc(item.memory_tip || '—')}</div>
+                    <div><strong>考試例句：</strong>${esc(item.exam_sentence || '—')}</div>
+                  </div>
+                  <button id="blind-next-btn" class="btn-primary w-full py-3 text-sm">下一個單字 →</button>
+                ` : ''}
+              </div>
+            `;
+          }
+        } else {
+          // List mode
+          bodyHtml = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${list.map(item => {
+                const p = getProgress(item.id);
+                return `
+                  <div class="card p-4 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <span class="text-lg font-black">${esc(item.word)}</span>
+                        <span class="text-xs muted ml-1.5">${esc(item.pos)}</span>
+                      </div>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full card-2">${item.level_score} 分</span>
+                    </div>
+                    <div class="text-sm font-semibold accent">${esc(item.meaning)}</div>
+                    <div class="text-xs muted">${esc(item.memory_tip || '')}</div>
+                    <div class="flex items-center justify-between pt-1 text-[11px] muted">
+                      <span>${vocabUI.filter === 'locked' ? `🔒 目標調高至 ${item.level_score} 分後解鎖` : `答對 ${p.correctCount} / 錯 ${p.wrongCount}`}</span>
+                      <div class="flex gap-1.5">
+                        <button data-list-speak="${esc(item.word)}" class="btn-ghost px-2 py-1">🔊</button>
+                        <button data-list-archive="${esc(item.id)}" class="btn-ghost px-2 py-1">${p.archived ? '解除' : '封存'}</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('') || `<div class="card p-6 text-center muted col-span-full">目前無資料。</div>`}
+            </div>
+          `;
+        }
+
+        document.getElementById('view-vocab').innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5">
+              <button data-vmode="flashcard" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'flashcard' ? 'nav-active' : ''}">翻卡</button>
+              <button data-vmode="blind" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'blind' ? 'nav-active' : ''}">四選一盲測</button>
+              <button data-vmode="list" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'list' ? 'nav-active' : ''}">列表</button>
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto">
+              <button data-vfilter="active" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'active' ? 'nav-active' : ''}">開放 (${part.active.length})</button>
+              <button data-vfilter="due" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'due' ? 'nav-active' : ''}">待複習 (${part.due.length})</button>
+              <button data-vfilter="locked" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'locked' ? 'nav-active' : ''}">🔒 進階 (${part.locked.length})</button>
+              <button data-vfilter="archived" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'archived' ? 'nav-active' : ''}">封存 (${part.archived.length})</button>
+            </div>
+          </div>
+
+          <input id="vocab-search" value="${esc(vocabUI.search)}" placeholder="搜尋單字或中文..." class="w-full card-2 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400" />
+          ${bodyHtml}
+        `;
+
+        // Event bindings
+        document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
+          vocabUI.mode = b.dataset.vmode;
+          vocabUI.flipped = false;
+          if (vocabUI.mode === 'blind') setupBlindQuestion(list);
+          renderVocab();
+        }));
+        document.querySelectorAll('[data-vfilter]').forEach(b => b.addEventListener('click', () => {
+          vocabUI.filter = b.dataset.vfilter;
+          vocabUI.index = 0;
+          vocabUI.flipped = false;
+          vocabUI.blindItem = null;
+          renderVocab();
+        }));
+        document.getElementById('vocab-search').addEventListener('input', (e) => {
+          vocabUI.search = e.target.value;
+          vocabUI.index = 0;
+          renderVocab();
+          const inp = document.getElementById('vocab-search');
+          inp.focus();
+          inp.setSelectionRange(inp.value.length, inp.value.length);
+        });
+
+        const cardArea = document.getElementById('flashcard-area');
+        if (cardArea) {
+          cardArea.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            vocabUI.flipped = !vocabUI.flipped;
+            renderVocab();
+          });
+        }
+        const speakBtn = document.getElementById('vocab-speak-btn');
+        if (speakBtn) speakBtn.addEventListener('click', () => speak(list[vocabUI.index].word));
+        const archBtn = document.getElementById('vocab-archive-btn');
+        if (archBtn) archBtn.addEventListener('click', () => {
+          const id = list[vocabUI.index].id;
+          const p = getProgress(id);
+          p.archived = !p.archived;
+          saveState();
+          showToast(p.archived ? '已標記封存，不再佔用複習額度' : '已解除封存');
+          vocabUI.flipped = false;
+          renderVocab();
+        });
+        document.querySelectorAll('[data-srs]').forEach(b => b.addEventListener('click', () => {
+          if (!list.length) return;
+          const item = list[vocabUI.index];
+          updateSM2(item.id, b.dataset.srs, Date.now() - (vocabUI.startedAt || Date.now()));
+          vocabUI.index = (vocabUI.index + 1) % list.length;
+          vocabUI.flipped = false;
+          vocabUI.startedAt = Date.now();
+          showToast(b.dataset.srs === 'good' ? '已拉長複習間隔' : b.dataset.srs === 'hard' ? '明天再複習一次' : '5 分鐘後重新考你');
+          renderVocab();
+        }));
+
+        const blindSpeak = document.getElementById('blind-speak-btn');
+        if (blindSpeak) blindSpeak.addEventListener('click', () => speak(vocabUI.blindItem.word));
+        document.querySelectorAll('[data-blind-opt]').forEach(b => b.addEventListener('click', () => {
+          const pick = b.dataset.blindOpt;
+          vocabUI.blindSelected = pick;
+          const elapsed = Date.now() - vocabUI.startedAt;
+          updateSM2(vocabUI.blindItem.id, pick === vocabUI.blindItem.id ? 'good' : 'again', elapsed);
+          renderVocab();
+        }));
+        const blindNext = document.getElementById('blind-next-btn');
+        if (blindNext) blindNext.addEventListener('click', () => {
+          vocabUI.index = (vocabUI.index + 1) % list.length;
+          setupBlindQuestion(list);
+          renderVocab();
+        });
+
+        document.querySelectorAll('[data-list-speak]').forEach(b => b.addEventListener('click', () => speak(b.dataset.listSpeak)));
+        document.querySelectorAll('[data-list-archive]').forEach(b => b.addEventListener('click', () => {
+          const p = getProgress(b.dataset.listArchive);
+          p.archived = !p.archived;
+          saveState();
+          renderVocab();
+        }));
+      }
+
+      // ============================================================
+      // 10. View: QUIZ (With Before/After Clue Scaffolding & 2-Tier Explanation)
+      // ============================================================
+      function startQuizSession() {
+        const sp = getSpace();
+        const part = partitionByTarget('quiz');
+        let pool = part.active;
+        if (quizUI.onlyWrong) {
+          pool = sp.items.filter(x => x.type === 'quiz' && sp.wrongQueue.includes(x.id));
+        } else if (quizUI.category !== 'all') {
+          pool = pool.filter(x => x.category === quizUI.category);
+        }
+        if (!pool.length) {
+          showToast('此條件下目前沒有符合目標分數的題目');
+          return;
+        }
+        quizUI.questions = pickWeightedQuizzes(pool, quizUI.count);
+        quizUI.stage = 'running';
+        quizUI.index = 0;
+        quizUI.selected = null;
+        quizUI.showClue = false;
+        quizUI.showDetail = false;
+        quizUI.startedAt = Date.now();
+        quizUI.answers = [];
+      }
+
+      function highlightQuestion(q, showClue) {
+        let html = esc(q.question).replace('_____', `<span class="blank-pill">_____</span>`);
+        if (showClue) {
+          if (q.clue_before) {
+            const eb = esc(q.clue_before);
+            html = html.replace(eb, `<span class="clue-pill">${eb}</span>`);
+          }
+          if (q.clue_after && q.clue_after !== '句尾句號') {
+            const ea = esc(q.clue_after);
+            html = html.replace(ea, `<span class="clue-pill">${ea}</span>`);
+          }
+        }
+        return html;
+      }
+
+      function renderQuiz() {
+        const sp = getSpace();
+        const part = partitionByTarget('quiz');
+
+        if (quizUI.stage === 'setup') {
+          const cats = ['all', '詞性位置', '字尾認詞性', '動詞時態', '介系詞', '單字語意'];
+          document.getElementById('view-quiz').innerHTML = `
+            <div class="card p-5 max-w-2xl mx-auto space-y-5">
+              <div>
+                <h2 class="text-xl font-bold">分級實戰測驗（目標 ≤ ${sp.targetScore} 分）</h2>
+                <p class="text-sm muted mt-1">目前開放 ${part.active.length} 題，另有 ${part.locked.length} 題高於目標分數已自動鎖定。</p>
+              </div>
+              <div class="space-y-2">
+                <div class="text-xs font-bold muted">選擇題型分類</div>
+                <div class="flex flex-wrap gap-2">
+                  ${cats.map(c => `<button data-qcat="${esc(c)}" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${quizUI.category === c ? 'nav-active' : ''}">${c === 'all' ? '綜合弱點加權' : esc(c)}</button>`).join('')}
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div class="text-xs font-bold muted">每次練習題數</div>
+                <div class="grid grid-cols-3 gap-2">
+                  ${[5, 10, 20].map(n => `<button data-qcount="${n}" class="btn-ghost py-2.5 text-sm font-bold ${quizUI.count === n ? 'nav-active' : ''}">${n} 題</button>`).join('')}
+                </div>
+              </div>
+              <button id="start-quiz-btn" class="btn-primary w-full py-3.5 text-base">開始測驗</button>
+            </div>
+          `;
+          document.querySelectorAll('[data-qcat]').forEach(b => b.addEventListener('click', () => {
+            quizUI.category = b.dataset.qcat;
+            renderQuiz();
+          }));
+          document.querySelectorAll('[data-qcount]').forEach(b => b.addEventListener('click', () => {
+            quizUI.count = Number(b.dataset.qcount);
+            renderQuiz();
+          }));
+          document.getElementById('start-quiz-btn').addEventListener('click', () => {
+            quizUI.onlyWrong = false;
+            startQuizSession();
+            renderQuiz();
+          });
+          return;
+        }
+
+        if (quizUI.stage === 'result') {
+          const correctCount = quizUI.answers.filter(a => a.correct).length;
+          const total = quizUI.answers.length;
+          const pct = total ? Math.round((correctCount / total) * 100) : 0;
+          const avgSec = total ? (quizUI.answers.reduce((s, a) => s + a.timeMs, 0) / total / 1000).toFixed(1) : '0.0';
+          document.getElementById('view-quiz').innerHTML = `
+            <div class="card p-5 max-w-2xl mx-auto space-y-4">
+              <div class="p-5 rounded-2xl text-center space-y-1" style="background: var(--surface-2);">
+                <div class="text-xs muted">本輪測驗完成</div>
+                <div class="text-3xl font-black accent">答對 ${correctCount} / ${total} 題（${pct}%）</div>
+                <div class="text-xs muted">平均反應時間 ${avgSec} 秒／題</div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button id="res-copy-report" class="btn-primary py-3 text-sm">複製學習回報（貼給 AI 進化）</button>
+                <button id="res-back-setup" class="btn-ghost py-3 text-sm font-semibold">再測一輪</button>
+              </div>
+              <div class="space-y-2 pt-2 border-t" style="border-color: var(--border);">
+                <div class="text-xs font-bold muted">本輪逐題總覽</div>
+                ${quizUI.answers.map((a, i) => {
+                  const q = quizUI.questions.find(x => x.id === a.id);
+                  return `<div class="p-3 rounded-xl card-2 text-xs flex justify-between gap-2">
+                    <span class="truncate">${i + 1}. ${esc(q ? q.question : '')}</span>
+                    <span class="shrink-0 font-bold" style="color: ${a.correct ? 'var(--ok)' : 'var(--danger)'};">${a.correct ? '答對' : '答錯'} · ${(a.timeMs / 1000).toFixed(1)}s</span>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+          document.getElementById('res-copy-report').addEventListener('click', () => copyReport());
+          document.getElementById('res-back-setup').addEventListener('click', () => {
+            quizUI.stage = 'setup';
+            renderQuiz();
+          });
+          return;
+        }
+
+        // Running stage
+        const q = quizUI.questions[quizUI.index];
+        const answered = quizUI.selected !== null;
+        const isCorrect = answered && quizUI.selected === q.answer;
+        const letters = ['A', 'B', 'C', 'D'];
+
+        document.getElementById('view-quiz').innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 card p-5 space-y-4">
+              <div class="flex items-center justify-between text-xs muted">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold accent">${esc(q.category)}</span>
+                  <span class="px-2 py-0.5 rounded-full card-2">${q.level_score} 分</span>
+                </div>
+                <span>第 ${quizUI.index + 1} / ${quizUI.questions.length} 題</span>
+              </div>
+
+              <div class="text-lg sm:text-xl font-bold leading-relaxed py-2">
+                ${highlightQuestion(q, quizUI.showClue || answered)}
+              </div>
+
+              ${!answered ? `
+                <button id="toggle-clue-btn" class="btn-ghost px-3 py-1.5 text-xs font-semibold" style="color: var(--warn);">
+                  ${quizUI.showClue ? '隱藏前後線索' : '💡 提示：亮出空格前後關鍵字'}
+                </button>
+              ` : ''}
+
+              <div class="space-y-2.5">
+                ${q.options.map((opt, idx) => {
+                  let cls = 'btn-ghost';
+                  if (answered) {
+                    if (idx === q.answer) cls = 'border bg-emerald-500/20 border-emerald-400';
+                    else if (idx === quizUI.selected) cls = 'border bg-rose-500/20 border-rose-400';
+                  }
+                  return `
+                    <button data-qopt="${idx}" ${answered ? 'disabled' : ''} class="${cls} w-full p-3.5 rounded-xl text-left text-sm sm:text-base font-semibold flex items-center gap-3">
+                      <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black card-2 shrink-0">${letters[idx]}</span>
+                      <span>${esc(opt)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${answered ? `
+                <button id="quiz-next-btn" class="btn-primary w-full py-3.5 text-sm sm:text-base">
+                  ${quizUI.index + 1 < quizUI.questions.length ? '下一題 (Enter) →' : '看本輪成績單 →'}
+                </button>
+              ` : ''}
+            </div>
+
+            <!-- Right Panel: Two-Tier Explanation -->
+            <div class="lg:col-span-5">
+              ${answered ? `
+                <div class="card p-5 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="font-black text-base" style="color: ${isCorrect ? 'var(--ok)' : 'var(--danger)'};">
+                      ${isCorrect ? '✅ 答對！' : `❌ 答錯，正解是 ${letters[q.answer]}`}
+                    </span>
+                    <button id="toggle-detail-btn" class="btn-ghost px-2.5 py-1 text-xs font-semibold accent">
+                      ${quizUI.showDetail ? '收合詳細解析' : '展開詳細解析'}
+                    </button>
+                  </div>
+
+                  <!-- Tier 1: Brief -->
+                  <div class="p-3 rounded-xl space-y-1.5 text-sm" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.35);">
+                    <div class="text-xs font-bold accent">簡潔版（3 秒判斷）</div>
+                    <div><strong>前後線索：</strong>${esc(q.clue_before || '—')} ＋ [空格] ＋ ${esc(q.clue_after || '—')}</div>
+                    <div>${esc(q.brief_explanation)}</div>
+                  </div>
+
+                  <!-- Tier 2: Detail -->
+                  ${quizUI.showDetail ? `
+                    <div class="space-y-3 text-xs sm:text-sm pt-1">
+                      <div>
+                        <div class="font-bold muted mb-1">四選項字尾與詞性拆解</div>
+                        <ul class="space-y-1">
+                          ${(q.option_breakdown || []).map(line => `<li class="p-2 rounded-lg card-2">${esc(line)}</li>`).join('')}
+                        </ul>
+                      </div>
+                      <div class="p-3 rounded-xl card-2 space-y-1">
+                        <div><strong>詳細觀念：</strong>${esc(q.detail_explanation || '—')}</div>
+                        <div><strong>中文翻譯：</strong>${esc(q.translation || '—')}</div>
+                      </div>
+                      <div class="p-3 rounded-xl" style="background: rgba(229,184,92,0.12); border: 1px solid rgba(229,184,92,0.35);">
+                        <strong>🧠 ${esc(q.memory_method || '記憶口訣')}：</strong>${esc(q.memory_tip || '—')}
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <div class="flex gap-2 pt-1">
+                    <button id="quiz-save-vocab" class="btn-ghost flex-1 py-2 text-xs font-semibold">＋ 加入單字複習</button>
+                    <button id="quiz-quit-btn" class="btn-ghost px-3 py-2 text-xs muted">結束</button>
+                  </div>
+                </div>
+              ` : `
+                <div class="card p-5 space-y-2 text-sm muted">
+                  <div class="font-bold" style="color: var(--text);">作答小提醒</div>
+                  <p>先不要急著翻譯整句，試著看空格前後 1–2 個字判斷詞性。卡關時可以點左邊的「亮出空格前後關鍵字」。</p>
+                  <p class="text-xs">電腦／平板快捷鍵：按 <code>1–4</code> 選答案、<code>Enter</code> 下一題。</p>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+
+        const clueBtn = document.getElementById('toggle-clue-btn');
+        if (clueBtn) clueBtn.addEventListener('click', () => {
+          quizUI.showClue = !quizUI.showClue;
+          renderQuiz();
+        });
+        document.querySelectorAll('[data-qopt]').forEach(b => b.addEventListener('click', () => {
+          selectQuizOption(Number(b.dataset.qopt));
+        }));
+        const nextBtn = document.getElementById('quiz-next-btn');
+        if (nextBtn) nextBtn.addEventListener('click', () => nextQuizQuestion());
+        const detBtn = document.getElementById('toggle-detail-btn');
+        if (detBtn) detBtn.addEventListener('click', () => {
+          quizUI.showDetail = !quizUI.showDetail;
+          renderQuiz();
+        });
+        const quitBtn = document.getElementById('quiz-quit-btn');
+        if (quitBtn) quitBtn.addEventListener('click', () => {
+          quizUI.stage = 'setup';
+          renderQuiz();
+        });
+        const saveVocabBtn = document.getElementById('quiz-save-vocab');
+        if (saveVocabBtn) saveVocabBtn.addEventListener('click', () => {
+          const wordText = q.options[q.answer];
+          const newId = `${sp.id}_vocab_${sanitizeKey(wordText) || Date.now()}`;
+          if (sp.items.some(x => x.id === newId)) {
+            showToast('單字庫裡已經有這個字了！');
+            return;
+          }
+          sp.items.push({
+            id: newId,
+            lang: sp.id,
+            type: 'vocab',
+            level_score: q.level_score,
+            word: wordText,
+            pos: q.category,
+            meaning: q.brief_explanation,
+            word_family: q.option_breakdown || [],
+            collocations: [],
+            confusables: [],
+            before_after: `${q.clue_before || ''} ___ ${q.clue_after || ''}`,
+            exam_sentence: q.question.replace('_____', wordText),
+            daily_sentence: q.translation || '',
+            memory_method: q.memory_method || '語塊記憶法',
+            memory_tip: q.memory_tip || q.brief_explanation
+          });
+          saveState();
+          showToast(`已收錄「${wordText}」進單字庫`);
+        });
+      }
+
+      function selectQuizOption(idx) {
+        if (quizUI.selected !== null) return;
+        const q = quizUI.questions[quizUI.index];
+        const elapsed = Date.now() - quizUI.startedAt;
+        const correct = idx === q.answer;
+        quizUI.selected = idx;
+        quizUI.showDetail = !correct; // Auto-expand details when wrong!
+        quizUI.answers.push({ id: q.id, category: q.category, correct, timeMs: elapsed, selected: idx });
+
+        const sp = getSpace();
+        sp.stats.totalAnswered = (sp.stats.totalAnswered || 0) + 1;
+        if (correct) sp.stats.totalCorrect = (sp.stats.totalCorrect || 0) + 1;
+        if (!sp.stats.byCategory[q.category]) sp.stats.byCategory[q.category] = { correct: 0, total: 0 };
+        sp.stats.byCategory[q.category].total += 1;
+        if (correct) sp.stats.byCategory[q.category].correct += 1;
+
+        if (!correct) {
+          if (!sp.wrongQueue.includes(q.id)) sp.wrongQueue.push(q.id);
+        } else {
+          sp.wrongQueue = sp.wrongQueue.filter(id => id !== q.id);
+        }
+        updateSM2(q.id, correct ? 'good' : 'again', elapsed);
+        renderQuiz();
+      }
+
+      function nextQuizQuestion() {
+        if (quizUI.index + 1 < quizUI.questions.length) {
+          quizUI.index += 1;
+          quizUI.selected = null;
+          quizUI.showClue = false;
+          quizUI.showDetail = false;
+          quizUI.startedAt = Date.now();
+        } else {
+          quizUI.stage = 'result';
+        }
+        renderQuiz();
+      }
+
+      // ============================================================
+      // 11. View: NOTES (Grammar Shortcut Cards)
+      // ============================================================
+      function renderNotes() {
+        const sp = getSpace();
+        const formulas = sp.formulas || [];
+        document.getElementById('view-notes').innerHTML = `
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg sm:text-xl font-bold">⚡ 解題公式速查卡</h2>
+            <button id="add-formula-btn" class="btn-primary px-3.5 py-2 text-xs sm:text-sm">＋ 新增公式卡</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${formulas.map(f => `
+              <div class="card p-5 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-base accent">${esc(f.title)}</h3>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full card-2 shrink-0">${f.level_score || 500} 分</span>
+                </div>
+                <p class="text-xs sm:text-sm muted">${esc(f.summary)}</p>
+                <ul class="space-y-1.5 text-xs sm:text-sm">
+                  ${(f.bullets || []).map(b => `<li class="p-2 rounded-lg card-2">${esc(b)}</li>`).join('')}
+                </ul>
+              </div>
+            `).join('') || `<div class="card p-6 text-center muted col-span-full">目前還沒有公式卡，點右上角新增第一張！</div>`}
+          </div>
+        `;
+        document.getElementById('add-formula-btn').addEventListener('click', () => {
+          openModal(`
+            <h3 class="text-lg font-bold">新增公式速查卡</h3>
+            <div class="space-y-3 text-sm">
+              <input id="f-title" class="w-full card-2 px-3 py-2 outline-none" placeholder="標題（例如：5. 常見固定介系詞）" />
+              <input id="f-level" type="number" value="${sp.targetScore}" class="w-full card-2 px-3 py-2 outline-none" placeholder="難度分數" />
+              <input id="f-summary" class="w-full card-2 px-3 py-2 outline-none" placeholder="一句話說明" />
+              <textarea id="f-bullets" rows="4" class="w-full card-2 px-3 py-2 outline-none" placeholder="每行一條重點公式..."></textarea>
+              <div class="flex gap-2 justify-end">
+                <button id="f-cancel" class="btn-ghost px-4 py-2">取消</button>
+                <button id="f-save" class="btn-primary px-4 py-2">儲存</button>
+              </div>
+            </div>
+          `);
+          document.getElementById('f-cancel').addEventListener('click', closeModal);
+          document.getElementById('f-save').addEventListener('click', () => {
+            const title = document.getElementById('f-title').value.trim();
+            if (!title) { showToast('請輸入標題'); return; }
+            sp.formulas.push({
+              id: `${sp.id}_formula_${Date.now()}`,
+              title,
+              level_score: Number(document.getElementById('f-level').value) || sp.targetScore,
+              summary: document.getElementById('f-summary').value.trim(),
+              bullets: document.getElementById('f-bullets').value.split('\n').map(x => x.trim()).filter(Boolean)
+            });
+            saveState();
+            closeModal();
+            renderNotes();
+            showToast('已新增公式速查卡');
+          });
+        });
+      }
+
+      // ============================================================
+      // 12. View: IMPORT & SYNC (JSON Gatekeeper + Firebase + Backup)
+      // ============================================================
+      function renderSync() {
+        const sp = getSpace();
+        document.getElementById('view-sync').innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left: JSON Import Gatekeeper -->
+            <div class="lg:col-span-7 card p-5 space-y-4">
+              <div>
+                <h2 class="text-lg font-bold">📥 JSON 資料匯入（安檢門）</h2>
+                <p class="text-xs muted mt-1">把 Gemini 依照 v2.2 指令產出的 JSON 整段貼在下面，系統會先檢查格式、比對重複 ID（保留原本的複習進度），確認後才寫入。</p>
+              </div>
+              <textarea id="json-import-input" rows="7" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='{"schema_version":"1.0","lang":"en","items":[ ... ]}'></textarea>
+              <div class="flex flex-wrap gap-2">
+                <button id="check-import-btn" class="btn-primary px-4 py-2.5 text-sm">① 檢查並預覽</button>
+                ${importPreview ? `<button id="confirm-import-btn" class="btn-ghost px-4 py-2.5 text-sm font-bold accent" style="border-color: var(--accent);">② 確認入庫並同步</button>` : ''}
+              </div>
+              ${importPreview ? `
+                <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.4);">
+                  <div class="font-bold accent">✅ 格式檢查通過：共 ${importPreview.items.length} 筆</div>
+                  <div>• 新增項目：<strong>${importPreview.newCount}</strong> 筆</div>
+                  <div>• 合併更新（保留進度）：<strong>${importPreview.mergeCount}</strong> 筆</div>
+                  <div>• 超過目前目標（${sp.targetScore} 分）將自動鎖入進階庫：<strong>${importPreview.lockedCount}</strong> 筆</div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Right: Cloud Sync & Backup -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="card p-5 space-y-3">
+                <h3 class="text-base font-bold">☁️ 三裝置即時同步（Firebase）</h3>
+                <p class="text-xs muted">手機、電腦、小米 Pad 8 Pro 都輸入<strong>同一組個人同步金鑰</strong>（英文＋數字），進度與題庫就會自動即時同步。</p>
+                <input id="sync-key-input" value="${esc(state.syncKey)}" placeholder="輸入你的同步金鑰（例：yuteng2026）" class="w-full card-2 px-3 py-2.5 text-sm outline-none" />
+                <div class="grid grid-cols-3 gap-2">
+                  <button id="save-sync-key" class="btn-primary py-2 text-xs">啟用同步</button>
+                  <button id="push-sync-btn" class="btn-ghost py-2 text-xs font-semibold">立即上傳</button>
+                  <button id="pull-sync-btn" class="btn-ghost py-2 text-xs font-semibold">立即下載</button>
+                </div>
+              </div>
+
+              <div class="card p-5 space-y-3">
+                <h3 class="text-base font-bold">🛠️ 學習設定與本機備份</h3>
+                <div class="flex items-center justify-between text-xs sm:text-sm">
+                  <span>每日複習上限</span>
+                  <input id="daily-limit-input" type="number" min="5" max="200" value="${state.dailyLimit}" class="w-20 card-2 px-2 py-1 text-center outline-none" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="export-backup-btn" class="btn-ghost py-2.5 text-xs font-semibold">下載完整備份 (.json)</button>
+                  <button id="copy-report-btn-2" class="btn-ghost py-2.5 text-xs font-semibold accent">複製學習回報</button>
+                </div>
+                <label class="block btn-ghost py-2.5 text-xs font-semibold text-center cursor-pointer">
+                  從備份檔還原
+                  <input id="restore-backup-input" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('check-import-btn').addEventListener('click', () => {
+          const raw = document.getElementById('json-import-input').value.trim();
+          if (!raw) { showToast('請先貼上 JSON 資料'); return; }
+          try {
+            const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+            const parsed = JSON.parse(cleaned);
+            const items = Array.isArray(parsed) ? parsed : parsed.items;
+            if (!Array.isArray(items) || !items.length) {
+              showToast('JSON 中找不到 items 陣列');
+              return;
+            }
+            let newCount = 0, mergeCount = 0, lockedCount = 0;
+            items.forEach(it => {
+              if (!it.id) it.id = `${sp.id}_${it.type || 'vocab'}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+              if (sp.items.some(ex => ex.id === it.id)) mergeCount++;
+              else newCount++;
+              if ((it.level_score || 500) > sp.targetScore) lockedCount++;
+            });
+            importPreview = { items, newCount, mergeCount, lockedCount };
+            renderSync();
+            showToast('檢查完成，請點「確認入庫並同步」');
+          } catch (e) {
+            importPreview = null;
+            showToast('JSON 語法有誤，請檢查是否缺漏逗號或引號');
+          }
+        });
+
+        const confirmBtn = document.getElementById('confirm-import-btn');
+        if (confirmBtn) {
+          confirmBtn.addEventListener('click', () => {
+            if (!importPreview) return;
+            importPreview.items.forEach(it => {
+              const idx = sp.items.findIndex(ex => ex.id === it.id);
+              if (idx >= 0) {
+                sp.items[idx] = { ...sp.items[idx], ...it };
+              } else {
+                sp.items.push(it);
+              }
+            });
+            const count = importPreview.items.length;
+            importPreview = null;
+            saveState();
+            renderSync();
+            renderNav();
+            showToast(`已成功入庫 ${count} 筆資料！`);
+          });
+        }
+
+        document.getElementById('save-sync-key').addEventListener('click', () => {
+          const val = sanitizeKey(document.getElementById('sync-key-input').value);
+          if (!val || val.length < 4) {
+            showToast('請輸入至少 4 碼英文或數字的同步金鑰');
+            return;
+          }
+          state.syncKey = val;
+          saveState(true);
+          attachSyncListener();
+          showToast(`已啟用同步金鑰：${val}`);
+        });
+        document.getElementById('push-sync-btn').addEventListener('click', () => pushToCloud(false));
+        document.getElementById('pull-sync-btn').addEventListener('click', () => pullFromCloud());
+        document.getElementById('daily-limit-input').addEventListener('change', (e) => {
+          state.dailyLimit = Math.max(5, Math.min(200, Number(e.target.value) || 20));
+          saveState();
+          showToast(`每日複習上限已設為 ${state.dailyLimit} 題`);
+        });
+        document.getElementById('export-backup-btn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `language-loop-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('已下載完整備份檔');
+        });
+        document.getElementById('copy-report-btn-2').addEventListener('click', () => copyReport());
+        document.getElementById('restore-backup-input').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (!parsed || !parsed.spaces) throw new Error('invalid');
+              state = parsed;
+              saveState();
+              applyTheme();
+              renderAll();
+              showToast('已成功還原備份資料');
+            } catch (err) {
+              showToast('備份檔格式不正確');
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      // ============================================================
+      // 13. Copy AI Report & Add Language Space
+      // ============================================================
+      function copyReport() {
+        const sp = getSpace();
+        const catLines = Object.entries(sp.stats.byCategory)
+          .map(([k, v]) => `${k}: ${v.correct}/${v.total}(${Math.round((v.correct / v.total) * 100)}%)`)
+          .join(' | ');
+        const wrongSample = sp.wrongQueue
+          .slice(0, 5)
+          .map(id => {
+            const it = sp.items.find(x => x.id === id);
+            return it ? `${it.category || it.type}(${it.level_score})` : id;
+          })
+          .join(', ');
+        const text = `分析回報 [空間: ${sp.name} | 目標分數: ${sp.targetScore} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 待加強錯題: ${wrongSample || '無'}] 請針對我的弱點提高比重，依照 v2.2 指令產出下一包 JSON 練習資料。`;
+        copyText(text, '已複製學習回報，直接貼給 Gemini 即可進化！');
+      }
+
+      function openAddLanguageModal() {
+        openModal(`
+          <h3 class="text-lg font-bold">新增獨立語言空間</h3>
+          <p class="text-xs muted">所有進度與分數體系完全獨立，不會覆蓋原本的英文多益紀錄。</p>
+          <div class="space-y-3 text-sm">
+            <input id="nl-id" class="w-full card-2 px-3 py-2 outline-none" placeholder="代碼（英文小寫，例：ja）" />
+            <input id="nl-name" class="w-full card-2 px-3 py-2 outline-none" placeholder="顯示名稱（例：日文 JLPT）" />
+            <input id="nl-speech" value="ja-JP" class="w-full card-2 px-3 py-2 outline-none" placeholder="發音語系（例：ja-JP / ko-KR）" />
+            <input id="nl-target" type="number" value="300" class="w-full card-2 px-3 py-2 outline-none" placeholder="初始目標分（例：N3=300）" />
+            <div class="flex gap-2 justify-end">
+              <button id="nl-cancel" class="btn-ghost px-4 py-2">取消</button>
+              <button id="nl-create" class="btn-primary px-4 py-2">建立空間</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('nl-cancel').addEventListener('click', () => {
+          closeModal();
+          renderNav();
+        });
+        document.getElementById('nl-create').addEventListener('click', () => {
+          const id = sanitizeKey(document.getElementById('nl-id').value);
+          const name = document.getElementById('nl-name').value.trim();
+          if (!id || !name) { showToast('請填寫代碼與名稱'); return; }
+          if (state.spaces[id]) { showToast('此空間代碼已存在'); return; }
+          state.spaces[id] = {
+            id,
+            name,
+            speechLang: document.getElementById('nl-speech').value.trim() || 'en-US',
+            targetScore: Number(document.getElementById('nl-target').value) || 500,
+            maxScore: 990,
+            scoreLevels: [100, 200, 300, 400, 500, 600, 700, 800, 990],
+            items: [],
+            formulas: [],
+            progress: {},
+            stats: { todayCount: 0, todayDate: new Date().toISOString().slice(0, 10), totalAnswered: 0, totalCorrect: 0, byCategory: {} },
+            wrongQueue: []
+          };
+          state.activeLang = id;
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(`已建立新空間「${name}」`);
+        });
+      }
+
+      // ============================================================
+      // 14. Render & Global Events
+      // ============================================================
+      function renderActiveView() {
+        const t = state.activeTab;
+        if (t === 'home') renderHome();
+        else if (t === 'vocab') renderVocab();
+        else if (t === 'quiz') renderQuiz();
+        else if (t === 'notes') renderNotes();
+        else if (t === 'sync') renderSync();
+      }
+
+      function renderAll() {
+        renderNav();
+        renderActiveView();
+      }
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'warm' : 'dark';
+        applyTheme();
+        saveState();
+      });
+
+      document.getElementById('lang-switcher').addEventListener('change', (e) => {
+        if (e.target.value === '__new__') {
+          openAddLanguageModal();
+          return;
+        }
+        state.activeLang = e.target.value;
+        vocabUI.index = 0;
+        vocabUI.flipped = false;
+        quizUI.stage = 'setup';
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('modal-root').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-root') closeModal();
+      });
+
+      // Keyboard shortcuts for PC & Xiaomi Pad 8 Pro
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (state.activeTab === 'vocab' && vocabUI.mode === 'flashcard') {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            vocabUI.flipped = !vocabUI.flipped;
+            renderVocab();
+          } else if (e.key.toLowerCase() === 'r') {
+            const { list } = getFilteredVocab();
+            if (list.length) speak(list[vocabUI.index].word);
+          }
+        } else if (state.activeTab === 'quiz' && quizUI.stage === 'running') {
+          if (['1', '2', '3', '4'].includes(e.key) && quizUI.selected === null) {
+            selectQuizOption(Number(e.key) - 1);
+          } else if (e.key === 'Enter' && quizUI.selected !== null) {
+            nextQuizQuestion();
+          }
+        }
+      });
+
+      // Init
+      applyTheme();
+      switchTab(state.activeTab || 'home');
+      initFirebase();
+    })();
+  </script>
+</body>
+</html>
