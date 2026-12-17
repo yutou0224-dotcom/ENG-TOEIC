@@ -170,13 +170,14 @@
       <div id="view-home" class="space-y-4"></div>
       <div id="view-vocab" class="hidden space-y-4"></div>
       <div id="view-quiz" class="hidden space-y-4"></div>
+      <div id="view-listening" class="hidden space-y-4"></div>
       <div id="view-notes" class="hidden space-y-4"></div>
       <div id="view-sync" class="hidden space-y-4"></div>
     </main>
 
     <!-- Mobile Bottom Navigation -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 border-t px-2 py-1.5" style="background: var(--surface); border-color: var(--border);">
-      <div id="mobile-nav" class="grid grid-cols-5 gap-1"></div>
+      <div id="mobile-nav" class="grid grid-cols-6 gap-0.5"></div>
     </nav>
   </div>
 
@@ -213,371 +214,17 @@
       const SCORE_LEVELS = [350, 450, 500, 550, 600, 650, 750, 850, 990];
       const TABS = [
         { id: 'home', label: '首頁', icon: '🏠' },
-        { id: 'vocab', label: '單字庫', icon: '📘' },
+        { id: 'vocab', label: '單字', icon: '📘' },
         { id: 'quiz', label: '測驗', icon: '📝' },
-        { id: 'notes', label: '公式卡', icon: '⚡' },
-        { id: 'sync', label: '匯入/同步', icon: '☁️' }
+        { id: 'listening', label: '聽力', icon: '🎧' },
+        { id: 'notes', label: '公式', icon: '⚡' },
+        { id: 'sync', label: '同步', icon: '☁️' }
       ];
 
       // ============================================================
       // 2. Starter Seed Data (TOEIC 300–800 to demonstrate dynamic filtering)
       // ============================================================
-      const SEED_ITEMS_EN = [
-        // --- Vocab ---
-        {
-          id: 'en_vocab_receipt',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 400,
-          word: 'receipt',
-          pos: 'n. 名詞',
-          meaning: '收據、發票',
-          word_family: ['receive (v.) 收到', 'receipt (n.) 收據', 'receiver (n.) 收件人'],
-          collocations: ['keep your receipt (保留收據)', 'proof of payment (付款證明)', 'issue a receipt (開立收據)'],
-          confusables: ['recipe (食譜)', 'accept (接受)'],
-          before_after: '前面常接 your / the / a；後面常接 for + 項目 或 as proof of payment。',
-          exam_sentence: 'Please keep your receipt as proof of payment.',
-          daily_sentence: 'Do you need a receipt for your coffee?',
-          memory_method: '語塊記憶法 ＋ 對比記憶法',
-          memory_tip: '整組背 keep your receipt；注意 p 不發音。易混淆對比：receipt（收據，有 -pt 像 payment）vs. recipe（食譜）。'
-        },
-        {
-          id: 'en_vocab_satisfy',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 500,
-          word: 'satisfy',
-          pos: 'v. 動詞（常考家族）',
-          meaning: '使滿意、符合要求',
-          word_family: ['satisfy (v.) 使滿意', 'satisfaction (n.) 滿意度', 'satisfied (adj.) 感到滿意的(人)', 'satisfactory (adj.) 令人滿意的(事)', 'satisfactorily (adv.) 令人滿意地'],
-          collocations: ['be satisfied with (對……滿意)', 'customer satisfaction (顧客滿意度)', 'satisfy the requirement (符合要求)'],
-          confusables: ['satisfied (形容人的感受)', 'satisfying (形容事物讓人滿意)'],
-          before_after: '前面若是 be 動詞＋主詞是人 → 填 satisfied；若後面是 with → 幾乎必選 satisfied。',
-          exam_sentence: 'Customers can return the product if they are not satisfied with it.',
-          daily_sentence: 'I am really satisfied with my new tablet.',
-          memory_method: '字尾拆解 ＋ 語塊記憶法',
-          memory_tip: '記住黃金搭配 be satisfied with。-tion 名詞、-ed 形容人感受、-ory 形容事物結果、-ly 副詞。'
-        },
-        {
-          id: 'en_vocab_postpone',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 500,
-          word: 'postpone',
-          pos: 'v. 動詞',
-          meaning: '延期、延後',
-          word_family: ['postpone (v.) 延期', 'postponement (n.) 延期'],
-          collocations: ['postpone the meeting (延後會議)', 'postpone until next week (延到下週)'],
-          confusables: ['cancel (取消＝不辦了)', 'reschedule (改期)', 'advance (提前)'],
-          before_after: '後面常接活動名詞（meeting / launch / trip）＋ until / to + 新時間。',
-          exam_sentence: 'The manager asked us to postpone the meeting until next week.',
-          daily_sentence: 'We had to postpone our trip because of the typhoon.',
-          memory_method: '字首拆解 ＋ 雙重編碼',
-          memory_tip: '字首 post- 是「在……之後」（像 post-war 戰後）＋ pone（放置）→ 放到之後＝延期。看到 until next week 先找 postpone！'
-        },
-        {
-          id: 'en_vocab_prepare',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 350,
-          word: 'prepare',
-          pos: 'v. 動詞',
-          meaning: '準備、製作（報表/資料）',
-          word_family: ['prepare (v.) 準備', 'preparation (n.) 準備工作', 'prepared (adj.) 有準備的'],
-          collocations: ['prepare a report (製作報告)', 'prepare for the exam (準備考試)', 'be prepared to (準備好要)'],
-          confusables: ['repair (修理)', 'prefer (偏好)'],
-          before_after: '主詞是單數（he/she/Ms. Yang）且有 every Monday → 動詞要加 -s（prepares）。',
-          exam_sentence: 'Ms. Yang prepares the sales report every Monday.',
-          daily_sentence: 'I am preparing dinner right now.',
-          memory_method: '字首拆解 ＋ 語塊記憶法',
-          memory_tip: 'pre-（預先）＋ pare（準備好）。看到 sales report 常搭配 prepare。'
-        },
-        {
-          id: 'en_vocab_confirm',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 500,
-          word: 'confirm',
-          pos: 'v. 動詞',
-          meaning: '確認、證實',
-          word_family: ['confirm (v.) 確認', 'confirmation (n.) 確認信/確認函', 'confirmed (adj.) 已確認的'],
-          collocations: ['confirm a reservation (確認訂位)', 'confirmation email (確認信)', 'please confirm (請確認)'],
-          confusables: ['inform (通知)', 'conform (遵守/符合)'],
-          before_after: '前面常接 please / would like to；後面常接 booking / order / attendance。',
-          exam_sentence: 'Please confirm your attendance by Friday.',
-          daily_sentence: 'I got a confirmation email for my hotel.',
-          memory_method: '字根拆解 ＋ 對比記憶法',
-          memory_tip: 'firm（穩固的）→ con-（一起弄穩）＝確認。對比：in-form 給資訊（通知）vs. con-firm 敲定（確認）。'
-        },
-        {
-          id: 'en_vocab_efficient',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 550,
-          word: 'efficient',
-          pos: 'adj. 形容詞',
-          meaning: '有效率的（省時省力）',
-          word_family: ['efficient (adj.) 有效率的', 'efficiency (n.) 效率', 'efficiently (adv.) 有效率地'],
-          collocations: ['work efficiently (有效率工作)', 'efficient system (高效率系統)', 'energy-efficient (省電的)'],
-          confusables: ['effective (有效果的＝有達成目的)', 'affect (影響，動詞)'],
-          before_after: '修飾名詞（system / method）用 efficient；修飾動詞（work / run）用 efficiently。',
-          exam_sentence: 'The new software allows staff to process orders more efficiently.',
-          daily_sentence: 'Taking the MRT is the most efficient way to get there.',
-          memory_method: '對比記憶法 ＋ 字尾認詞性',
-          memory_tip: '對比：efficient（省時省錢＝過程快）vs. effective（有效＝結果好）。字尾 -cy 名詞、-t 形容詞、-ly 副詞。'
-        },
-        {
-          id: 'en_vocab_accommodate',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 650,
-          word: 'accommodate',
-          pos: 'v. 動詞',
-          meaning: '容納；配合、提供住宿',
-          word_family: ['accommodate (v.) 容納/配合', 'accommodation (n.) 住宿設施'],
-          collocations: ['accommodate 200 guests (容納 200 位客人)', 'accommodate your schedule (配合你的行程)'],
-          confusables: ['recommend (推薦)', 'accomplish (完成)'],
-          before_after: '後面常接人數（guests / people）或需求（needs / requests / schedule）。',
-          exam_sentence: 'The conference room can accommodate up to 120 people.',
-          daily_sentence: 'Can this hotel accommodate an early check-in?',
-          memory_method: '雙重編碼 ＋ 語塊記憶法',
-          memory_tip: '記住「雙 c 雙 m」拼法。把它想成給客人「多出空間（容納）」或「調整空間（配合）」。'
-        },
-        {
-          id: 'en_vocab_stringent',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 800,
-          word: 'stringent',
-          pos: 'adj. 形容詞（進階字）',
-          meaning: '嚴格的、嚴苛的（法規/標準）',
-          word_family: ['stringent (adj.) 嚴格的', 'stringently (adv.) 嚴格地'],
-          collocations: ['stringent regulations (嚴格法規)', 'stringent requirements (嚴格要求)'],
-          confusables: ['strict (基礎常用：嚴格的)', 'urgent (緊急的)'],
-          before_after: '多益高分題常放在 rules / regulations / guidelines / standards 前面。',
-          exam_sentence: 'All factories must comply with stringent safety regulations.',
-          daily_sentence: 'The company has stringent rules on data privacy.',
-          memory_method: '雙重編碼 ＋ 對比記憶法',
-          memory_tip: '裡面有 string（繩子）→ 把繩子綁得很緊＝嚴格的。這是 800 分進階字，目標設 550 時會先鎖定不干擾你。'
-        },
-        {
-          id: 'en_vocab_reimburse',
-          lang: 'en',
-          type: 'vocab',
-          level_score: 750,
-          word: 'reimburse',
-          pos: 'v. 動詞（進階字）',
-          meaning: '報銷、償還費用',
-          word_family: ['reimburse (v.) 報銷', 'reimbursement (n.) 報銷款'],
-          collocations: ['reimburse travel expenses (報銷差旅費)', 'submit a reimbursement form (送出報銷單)'],
-          confusables: ['refund (退款給顧客)', 'remind (提醒)'],
-          before_after: '常用在公司「還員工墊付的錢」：reimburse 人 for 費用。',
-          exam_sentence: 'The company will reimburse employees for approved travel expenses.',
-          daily_sentence: 'I need to keep my taxi receipt so work can reimburse me.',
-          memory_method: '字首拆解 ＋ 對比記憶法',
-          memory_tip: 're-（回）＋ purse 錢包音近 → 錢回到員工錢包＝報銷。對比 refund 是店家退錢給客人。'
-        },
-
-        // --- Quizzes ---
-        {
-          id: 'en_quiz_prep_01',
-          lang: 'en',
-          type: 'quiz',
-          category: '介系詞',
-          level_score: 350,
-          question: 'The meeting will begin _____ 9:30 tomorrow morning.',
-          options: ['at', 'on', 'in', 'from'],
-          answer: 0,
-          clue_before: 'begin',
-          clue_after: '9:30',
-          brief_explanation: '看到明確的「時間點 9:30」，介系詞直接選 at。',
-          detail_explanation: '時間介系詞口訣：at 點（9:30 / noon）、on 天（Monday / May 5）、in 大範圍（months / years / morning）。這題後面緊接 9:30，無視後面的 tomorrow morning，直接配 9:30 用 at。',
-          option_breakdown: ['A. at — 精準時間點 ✅', 'B. on — 特定某一天／星期 ❌', 'C. in — 月份、年份、早午晚時段 ❌', 'D. from — 從……開始（常要配 to） ❌'],
-          translation: '會議將於明天早上 9 點 30 分開始。',
-          memory_method: '對比記憶法',
-          memory_tip: '三層大小口訣：at 精準幾點 → on 特定某天 → in 月季年大範圍。'
-        },
-        {
-          id: 'en_quiz_pos_01',
-          lang: 'en',
-          type: 'quiz',
-          category: '詞性位置',
-          level_score: 500,
-          question: 'Customers can return the product if they are not _____ with it.',
-          options: ['satisfy', 'satisfaction', 'satisfied', 'satisfactorily'],
-          answer: 2,
-          clue_before: 'are not',
-          clue_after: 'with',
-          brief_explanation: '前面有 be 動詞（are not），後面有 with，這格要放形容「人感到滿意」的形容詞 satisfied。',
-          detail_explanation: '空格在 be 動詞後，需要形容詞描述主詞 they（customers 人）。四個選項是同一個字根的不同詞性，只有 C 是描述人感受的形容詞，且固定搭配 be satisfied with。',
-          option_breakdown: ['A. satisfy (v.) — 動詞，不能直接放 are not 後面 ❌', 'B. satisfaction (n.) — 名詞，-tion 結尾 ❌', 'C. satisfied (adj.) — 形容詞，固定搭配 be satisfied with ✅', 'D. satisfactorily (adv.) — 副詞，-ly 結尾，前面缺形容詞 ❌'],
-          translation: '如果顧客對產品不滿意，可以退貨。',
-          memory_method: '語塊記憶法 ＋ 字尾認詞性',
-          memory_tip: '看到 be ___ with 幾乎反射選 -ed 形容詞（be satisfied with / be pleased with）。'
-        },
-        {
-          id: 'en_quiz_vocab_01',
-          lang: 'en',
-          type: 'quiz',
-          category: '單字語意',
-          level_score: 400,
-          question: 'Please keep your _____ as proof of payment.',
-          options: ['schedule', 'address', 'uniform', 'receipt'],
-          answer: 3,
-          clue_before: 'keep your',
-          clue_after: 'proof of payment',
-          brief_explanation: '看到 proof of payment（付款證明），答案直接選 receipt（收據）。',
-          detail_explanation: '題意需要一個可以當作「付款證明」的文件名詞。四個選項都是名詞，只能靠關鍵字 proof of payment 判斷是收據 receipt。',
-          option_breakdown: ['A. schedule (n.) — 行程表 ❌', 'B. address (n.) — 地址 ❌', 'C. uniform (n.) — 制服 ❌', 'D. receipt (n.) — 收據，可作付款證明 ✅'],
-          translation: '請保留您的收據作為付款證明。',
-          memory_method: '語塊記憶法',
-          memory_tip: '整組記憶 keep your receipt as proof of payment。'
-        },
-        {
-          id: 'en_quiz_tense_01',
-          lang: 'en',
-          type: 'quiz',
-          category: '動詞時態',
-          level_score: 350,
-          question: 'Ms. Yang _____ the sales report every Monday.',
-          options: ['prepare', 'prepares', 'preparing', 'to prepare'],
-          answer: 1,
-          clue_before: 'Ms. Yang',
-          clue_after: 'every Monday',
-          brief_explanation: '主詞 Ms. Yang 是單數，加上 every Monday（固定習慣），動詞選現在式加 s → prepares。',
-          detail_explanation: '一個完整的句子不能沒有真正的動詞（所以先刪去 preparing 和 to prepare）。再看主詞是第三人稱單數 Ms. Yang，時間副詞 every Monday 代表每週固定例行公事，用一般現在式 prepares。',
-          option_breakdown: ['A. prepare — 原形動詞，單數主詞要加 s ❌', 'B. prepares — 單數現在式 ✅', 'C. preparing — 少了 be 動詞不能單獨當動詞 ❌', 'D. to prepare — 不定詞不能單獨當主要動詞 ❌'],
-          translation: '楊小姐每個星期一都會準備銷售報告。',
-          memory_method: '交錯練習 ＋ 結構提示',
-          memory_tip: '看到 every + 時間 → 找一般現在式，單數主詞記得尾巴加 -s。'
-        },
-        {
-          id: 'en_quiz_vocab_02',
-          lang: 'en',
-          type: 'quiz',
-          category: '單字語意',
-          level_score: 500,
-          question: 'The manager asked us to _____ the meeting until next week because two team members were away.',
-          options: ['attend', 'postpone', 'record', 'join'],
-          answer: 1,
-          clue_before: 'to',
-          clue_after: 'until next week',
-          brief_explanation: '後面有 until next week（直到下週）＋有人不在，代表要把會議「延期」，選 postpone。',
-          detail_explanation: '四個選項都是原形動詞，都能接 the meeting，但後面提示「until next week」以及原因「two team members were away」，只有 postpone（延後／延期）邏輯完全合理。',
-          option_breakdown: ['A. attend — 出席（不搭配 until next week） ❌', 'B. postpone — 延期、延後 ✅', 'C. record — 記錄、錄音 ❌', 'D. join — 加入 ❌'],
-          translation: '經理要求我們將會議延後到下週，因為有兩位團隊成員不在。',
-          memory_method: '字首拆解 ＋ 語塊記憶法',
-          memory_tip: 'post-（在之後）→ postpone until next week（延到下週）。'
-        },
-        {
-          id: 'en_quiz_tense_02',
-          lang: 'en',
-          type: 'quiz',
-          category: '動詞時態',
-          level_score: 500,
-          question: 'All applications must _____ by Friday to be considered.',
-          options: ['receive', 'receiving', 'have received', 'be received'],
-          answer: 3,
-          clue_before: 'All applications must',
-          clue_after: 'by Friday',
-          brief_explanation: '申請件是「被收到」的（被動語態），助動詞 must 後面接 be + p.p. → be received。',
-          detail_explanation: '先看主詞 All applications（所有申請件）是物品不會自己「收」，是「被收到」。助動詞 must 後面一定要接原形動詞，所以被動語態公式固定為 must be + 過去分詞（received）。',
-          option_breakdown: ['A. receive — 主動語態（申請件不會自己收東西） ❌', 'B. receiving — must 後面不能直接接 -ing ❌', 'C. have received — 主動完成式，語意錯誤 ❌', 'D. be received — must + be + p.p. 被動語態 ✅'],
-          translation: '所有申請件必須在星期五前送達（被收到）才會納入審核。',
-          memory_method: '雙重編碼 ＋ 結構提示',
-          memory_tip: '東西＋助動詞（must / should / will）＋空格 → 先檢查是不是「被動（be + p.p.）」。'
-        },
-        {
-          id: 'en_quiz_pos_02',
-          lang: 'en',
-          type: 'quiz',
-          category: '字尾認詞性',
-          level_score: 550,
-          question: 'The new software allows staff to process orders more _____.',
-          options: ['efficient', 'efficiency', 'efficiently', 'efficiencies'],
-          answer: 2,
-          clue_before: 'process orders more',
-          clue_after: '句尾句號',
-          brief_explanation: '前面已有完整動作 process orders，句尾要修飾動詞「怎麼處理」→ 選 -ly 副詞 efficiently。',
-          detail_explanation: '空格前是 staff to process orders（員工處理訂單），句子結構已經完整，空格在 more 後面且位於句尾，用來修飾動詞 process（更有效率地處理），因此必選副詞 efficiently。',
-          option_breakdown: ['A. efficient (adj.) — 形容詞，前面沒有名詞給它修飾 ❌', 'B. efficiency (n.) — 名詞，句子不缺名詞 ❌', 'C. efficiently (adv.) — 副詞，修飾動詞 process ✅', 'D. efficiencies (n.) — 複數名詞 ❌'],
-          translation: '這套新軟體讓員工能夠更有效率地處理訂單。',
-          memory_method: '字尾認詞性 ＋ 結構提示',
-          memory_tip: '動詞＋受詞都齊全了，句尾的空格 90% 是副詞（-ly）。'
-        },
-        {
-          id: 'en_quiz_pos_03',
-          lang: 'en',
-          type: 'quiz',
-          category: '詞性位置',
-          level_score: 550,
-          question: 'Thank you for your prompt _____ of the hotel booking.',
-          options: ['confirm', 'confirmation', 'confirmed', 'confirming'],
-          answer: 1,
-          clue_before: 'your prompt',
-          clue_after: 'of',
-          brief_explanation: '前面有「所有格 your ＋ 形容詞 prompt」，後面有 of → 中間只能放名詞 confirmation。',
-          detail_explanation: '多益最經典的夾心餅乾公式：所有格（your / the / a）＋形容詞（prompt）＋【名詞】＋of。只有 -tion 結尾的 confirmation 是名詞。',
-          option_breakdown: ['A. confirm (v.) — 動詞 ❌', 'B. confirmation (n.) — 名詞（-tion 結尾） ✅', 'C. confirmed (adj./p.p.) — 形容詞或過去分詞 ❌', 'D. confirming (v-ing) — 動名詞／分詞 ❌'],
-          translation: '感謝您迅速確認這筆飯店預訂。',
-          memory_method: '字尾認詞性 ＋ 結構提示',
-          memory_tip: '夾心秒殺公式：a / the / 所有格 ＋ (形容詞) ＋【空格填名詞】＋ 介系詞(of/in/for)。'
-        },
-        {
-          id: 'en_quiz_prep_02',
-          lang: 'en',
-          type: 'quiz',
-          category: '介系詞',
-          level_score: 600,
-          question: 'The workshop was canceled _____ the heavy rain.',
-          options: ['because', 'because of', 'although', 'unless'],
-          answer: 1,
-          clue_before: 'canceled',
-          clue_after: 'the heavy rain',
-          brief_explanation: '後面只有名詞片語「the heavy rain」（沒有動詞），要選介系詞片語 because of。',
-          detail_explanation: '這是最常考的「連接詞 vs. 介系詞」題！because / although / unless 後面必須接「完整句子（主詞＋動詞）」；只有 because of 後面接「名詞」。',
-          option_breakdown: ['A. because — 連接詞，後面必須有動詞 ❌', 'B. because of — 介系詞，後面直接接名詞 ✅', 'C. although — 連接詞（雖然），語意與結構皆錯 ❌', 'D. unless — 連接詞（除非），語意與結構皆錯 ❌'],
-          translation: '工作坊因為大雨而取消了。',
-          memory_method: '對比記憶法',
-          memory_tip: '數動詞秒殺：後面沒有動詞＝選介系詞（because of / despite / during）；後面有動詞＝選連接詞（because / although / while）。'
-        },
-        {
-          id: 'en_quiz_vocab_03',
-          lang: 'en',
-          type: 'quiz',
-          category: '單字語意',
-          level_score: 650,
-          question: 'The main hall can _____ up to 300 guests for the annual ceremony.',
-          options: ['accommodate', 'recommend', 'negotiate', 'transfer'],
-          answer: 0,
-          clue_before: 'hall can',
-          clue_after: 'up to 300 guests',
-          brief_explanation: '看到場地（hall）＋ up to 300 guests（多達 300 位賓客），選表示「容納」的 accommodate。',
-          detail_explanation: '主詞是 main hall（大廳），受詞是 up to 300 guests（最多 300 位客人）。只有 accommodate 能表達場地「容納人數」。',
-          option_breakdown: ['A. accommodate — 容納、配合 ✅', 'B. recommend — 推薦 ❌', 'C. negotiate — 協商、談判 ❌', 'D. transfer — 轉帳、調職、轉乘 ❌'],
-          translation: '主大廳最多可容納 300 位賓客參加年度典禮。',
-          memory_method: '雙重編碼 ＋ 語塊記憶法',
-          memory_tip: '場地 ＋ accommodate ＋ 人數，是 600–650 分高頻必背搭配。'
-        },
-        {
-          id: 'en_quiz_adv_01',
-          lang: 'en',
-          type: 'quiz',
-          category: '單字語意',
-          level_score: 800,
-          question: 'All suppliers must comply with the _____ safety guidelines issued last month.',
-          options: ['stringent', 'urgent', 'casual', 'partial'],
-          answer: 0,
-          clue_before: 'comply with the',
-          clue_after: 'safety guidelines',
-          brief_explanation: '配合 comply with（遵守）與 safety guidelines（安全規範），選「嚴格的」stringent。',
-          detail_explanation: '此題屬於 800 分進階詞彙題。comply with（遵守）常搭配 strict / stringent regulations/guidelines。',
-          option_breakdown: ['A. stringent — 嚴格的、嚴苛的 ✅', 'B. urgent — 緊急的 ❌', 'C. casual — 隨意的、非正式的 ❌', 'D. partial — 部分的 ❌'],
-          translation: '所有供應商都必須遵守上個月發布的嚴格安全規範。',
-          memory_method: '雙重編碼',
-          memory_tip: 'string（繩子）綁緊 → 嚴格的（進階 800 分題，調高目標時才會自動加入練習）。'
-        }
-      ];
+      const SEED_ITEMS_EN = [{"id": "en_vocab_competition", "lang": "en", "type": "vocab", "category": "黃本 Day 7", "level_score": 450, "word": "competition", "ipa": "[ˌkɑmpəˈtɪʃən]", "pos": "n.", "meaning": "競爭", "word_family": ["compete v. 競爭(=contend)", "competitive adj. 有競爭力的", "competitor n. 競爭者(=rival)"], "collocations": ["compete for 為了～而競爭", "fierce competition 激烈競爭"], "confusables": [], "before_after": "【易混淆】請把與動詞 compete 連用的介系詞 for 一起記下來。", "exam_sentence": "Competition in the game software market has increased.", "daily_sentence": "遊戲軟體市場的競爭增加了。", "memory_method": "語塊記憶法 ＋ 黃本重點", "memory_tip": "【易混淆】請把與動詞 compete 連用的介系詞 for 一起記下來。"}, {"id": "en_vocab_consistently", "lang": "en", "type": "vocab", "category": "黃本 Day 7", "level_score": 550, "word": "consistently", "ipa": "[kənˈsɪstəntli]", "pos": "adv.", "meaning": "一貫地，始終如一地", "word_family": ["consistent adj. 一貫的"], "collocations": ["consistently + produce/provide 持續生產/提供"], "confusables": [], "before_after": "【常考語句】consistently 會和表示生產、提供的動詞搭配出題。", "exam_sentence": "The factory has consistently provided the highest grade products.", "daily_sentence": "這家工廠一貫提供最高等級的產品。", "memory_method": "語塊記憶法 ＋ 黃本重點", "memory_tip": "【常考語句】consistently 會和表示生產、提供的動詞搭配出題。"}, {"id": "en_vocab_demand", "lang": "en", "type": "vocab", "category": "黃本 Day 7", "level_score": 500, "word": "demand", "ipa": "[dɪˈmænd]", "pos": "n. / v.", "meaning": "需求；要求", "word_family": ["demanding adj. 苛求的", "反義：supply 供給"], "collocations": ["demand for 對～的需求", "demand that + 主詞 + 原形動詞"], "confusables": [], "before_after": "【必考文法】demand that 子句中動詞必須使用原形動詞（省略 should）。", "exam_sentence": "The company could not meet the increased demand for mobile devices. / Mr. Hawkesby demanded that the clause be removed.", "daily_sentence": "那家公司無法滿足行動裝置增長的需求。/ Hawkesby 先生要求刪除那項條款。", "memory_method": "語塊記憶法 ＋ 黃本重點", "memory_tip": "【必考文法】demand that 子句中動詞必須使用原形動詞（省略 should）。"}, {"id": "en_vocab_do_one_s_utmost", "lang": "en", "type": "vocab", "category": "黃本 Day 7", "level_score": 650, "word": "do one's utmost", "ipa": "[du wʌnz ˈʌtmoʊst]", "pos": "phr.", "meaning": "盡～的全力", "word_family": ["同義：do one’s best"], "collocations": ["do one's utmost to + V 盡全力去做～"], "confusables": [], "before_after": "【同義替換】等同 do one’s best，後面常接不定詞 to V。", "exam_sentence": "Sun Manufacturing does its utmost to ensure the quality of its products.", "daily_sentence": "Sun 製造盡全力確保它們的產品品質。", "memory_method": "語塊記憶法 ＋ 黃本重點", "memory_tip": "【同義替換】等同 do one’s best，後面常接不定詞 to V。"}, {"id": "en_vocab_expand", "lang": "en", "type": "vocab", "category": "黃本 Day 7", "level_score": 500, "word": "expand", "ipa": "[ɪkˈspænd]", "pos": "v.", "meaning": "擴張，擴大", "word_family": ["expansion n. 擴張，膨脹", "expansive adj. 廣闊的"], "collocations": ["expand + the market/the division 擴大市場/部門"], "confusables": [], "before_after": "【文法重點】expand 通常會和 market, division 等名詞搭配出題。", "exam_sentence": "Brahe Optics has expanded its marketing and sales division.", "daily_sentence": "Brahe Optics 擴大了行銷和銷售部門。", "memory_method": "語塊記憶法 ＋ 黃本重點", "memory_tip": "【文法重點】expand 通常會和 market, division 等名詞搭配出題。"}, {"id": "en_vocab_advanced", "lang": "en", "type": "vocab", "category": "黃本 Day 7", "level_score": 500, "word": "advanced", "ipa": "[ədˈvænst]", "pos": "adj.", "meaning": "高階的；先進的", "word_family": ["advance v. 進步，進展", "advancement n. 前進，進展"], "collocations": ["advanced technology 先進技術", "in the advanced stages 處於進階階段"], "confusables": [], "before_after": "注意與 in advance（事先）區分。", "exam_sentence": "Modern cell phones are very advanced compared to those from a decade ago.", "daily_sentence": "和十年前的相比，現在的行動電話非常先進。", "memory_method": "語塊記憶法 ＋ 黃本重點", "memory_tip": "注意與 in advance（事先）區分。"}, {"id": "en_vocab_postpone", "lang": "en", "type": "vocab", "category": "黃本 Day 7", "level_score": 500, "word": "postpone", "ipa": "[poʊstˈpoʊn]", "pos": "v.", "meaning": "使延期，延後", "word_family": ["postponement n. 延期"], "collocations": ["postpone a meeting/conference 延後會議"], "confusables": [], "before_after": "【聽力同義】postpone = put off = delay = reschedule。", "exam_sentence": "Organizers postponed the conference on management strategies because of bad weather.", "daily_sentence": "由於天氣不佳，主辦者延後了那場關於管理策略的會議。", "memory_method": "語塊記憶法 ＋ 黃本重點", "memory_tip": "【聽力同義】postpone = put off = delay = reschedule。"}, {"id": "en_vocab_launch", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 500, "word": "launch", "ipa": "[lɔntʃ]", "pos": "v. / n.", "meaning": "推出，上市；發表會", "word_family": ["同義：release, introduce"], "collocations": ["launch a new product 推出新產品", "product launch 新品發表會"], "confusables": [], "before_after": "行銷題超高頻動詞，等同 release / introduce。", "exam_sentence": "The company will launch its new electric car next spring.", "daily_sentence": "公司將於明年春天推出新款電動車。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "行銷題超高頻動詞，等同 release / introduce。"}, {"id": "en_vocab_promote", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 500, "word": "promote", "ipa": "[prəˈmoʊt]", "pos": "v.", "meaning": "促銷，推廣；升遷", "word_family": ["promotion n. 促銷；升遷", "promotional adj. 促銷的"], "collocations": ["promote a product 推廣產品", "be promoted to 升遷至"], "confusables": [], "before_after": "一字雙義：行銷是「促銷」，人事是「升職」。", "exam_sentence": "We are running a social media campaign to promote our summer line.", "daily_sentence": "我們正在進行社群媒體活動以推廣夏季系列。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "一字雙義：行銷是「促銷」，人事是「升職」。"}, {"id": "en_vocab_strategy", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 550, "word": "strategy", "ipa": "[ˈstrætədʒi]", "pos": "n.", "meaning": "策略，戰略", "word_family": ["strategic adj. 策略性的"], "collocations": ["marketing strategy 行銷策略", "develop a strategy 制定策略"], "confusables": [], "before_after": "常與 develop / implement / adopt 連用。", "exam_sentence": "Management revised its pricing strategy to attract younger buyers.", "daily_sentence": "管理層修訂了定價策略以吸引年輕買家。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "常與 develop / implement / adopt 連用。"}, {"id": "en_vocab_target", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 450, "word": "target", "ipa": "[ˈtɑrɡɪt]", "pos": "n. / v.", "meaning": "目標；鎖定", "word_family": ["targeted adj. 有針對性的"], "collocations": ["target audience 目標受眾", "target market 目標市場"], "confusables": [], "before_after": "商業簡報必考字，常搭配 reach / hit a target。", "exam_sentence": "The advertisement is specifically targeted at working professionals.", "daily_sentence": "這則廣告特別鎖定上班族。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "商業簡報必考字，常搭配 reach / hit a target。"}, {"id": "en_vocab_campaign", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 500, "word": "campaign", "ipa": "[kæmˈpeɪn]", "pos": "n.", "meaning": "宣傳活動，促銷活動", "word_family": ["同義：promotion, drive"], "collocations": ["advertising campaign 廣告活動", "launch a campaign 發起活動"], "confusables": [], "before_after": "多益中幾乎都指商業「宣傳活動」。", "exam_sentence": "The holiday marketing campaign boosted online sales by 30 percent.", "daily_sentence": "節日行銷活動讓線上銷售額提升了 30%。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "多益中幾乎都指商業「宣傳活動」。"}, {"id": "en_vocab_consumer", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 450, "word": "consumer", "ipa": "[kənˈsumər]", "pos": "n.", "meaning": "消費者", "word_family": ["consume v. 消費", "consumption n. 消耗量"], "collocations": ["consumer behavior 消費行為", "consumer goods 消費品"], "confusables": [], "before_after": "注意區分 customer（顧客）與 consumer（消費者）。", "exam_sentence": "Consumer demand for eco-friendly packaging is growing rapidly.", "daily_sentence": "消費者對環保包裝的需求正快速成長。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "注意區分 customer（顧客）與 consumer（消費者）。"}, {"id": "en_vocab_attract", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 450, "word": "attract", "ipa": "[əˈtrækt]", "pos": "v.", "meaning": "吸引", "word_family": ["attractive adj. 有吸引力的", "attraction n. 景點"], "collocations": ["attract customers 吸引顧客", "attract attention 引起注意"], "confusables": [], "before_after": "名詞 attraction 指「觀光景點／吸引力」。", "exam_sentence": "The store lowered prices to attract more foot traffic.", "daily_sentence": "這家店降價以吸引更多人潮。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "名詞 attraction 指「觀光景點／吸引力」。"}, {"id": "en_vocab_exclusive", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 600, "word": "exclusive", "ipa": "[ɪkˈsklusɪv]", "pos": "adj.", "meaning": "獨家的，專屬的", "word_family": ["exclusively adv. 專門地，僅僅"], "collocations": ["exclusive offer 獨家優惠", "exclusive rights 獨家代理權"], "confusables": [], "before_after": "會員信與促銷廣告必考字，副詞 exclusively（專門地）。", "exam_sentence": "Members receive exclusive access to pre-sale tickets.", "daily_sentence": "會員享有預售票的獨家購買權。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "會員信與促銷廣告必考字，副詞 exclusively（專門地）。"}, {"id": "en_vocab_survey", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 450, "word": "survey", "ipa": "[ˈsɜrveɪ]", "pos": "n. / v.", "meaning": "問卷調查；調查", "word_family": ["同義：poll n. 民調"], "collocations": ["conduct a survey 進行調查", "customer satisfaction survey 滿意度調查"], "confusables": [], "before_after": "固定搭配動詞 conduct / complete a survey。", "exam_sentence": "Please take five minutes to complete our online customer survey.", "daily_sentence": "請花五分鐘填寫我們的線上顧客調查。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "固定搭配動詞 conduct / complete a survey。"}, {"id": "en_vocab_quota", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 650, "word": "quota", "ipa": "[ˈkwoʊtə]", "pos": "n.", "meaning": "配額，業績指標", "word_family": ["同義：target, goal"], "collocations": ["meet a sales quota 達成銷售目標", "monthly quota 每月配額"], "confusables": [], "before_after": "業務部門超高頻字，常與 meet / exceed 連用。", "exam_sentence": "The sales representative exceeded her quarterly quota by 15 percent.", "daily_sentence": "這位業務代表超額完成了她 15% 的季度業績指標。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "業務部門超高頻字，常與 meet / exceed 連用。"}, {"id": "en_vocab_endorse", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 750, "word": "endorse", "ipa": "[ɪnˈdɔrs]", "pos": "v.", "meaning": "代言，背書，贊同", "word_family": ["endorsement n. 代言，認可"], "collocations": ["endorse a product 代言產品", "celebrity endorsement 名人代言"], "confusables": [], "before_after": "商業行銷指代言，文件上指背書簽名。", "exam_sentence": "A famous athlete was hired to endorse the new line of running shoes.", "daily_sentence": "一位知名運動員受聘為新款跑鞋代言。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "商業行銷指代言，文件上指背書簽名。"}, {"id": "en_vocab_merchandise", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 550, "word": "merchandise", "ipa": "[ˈmɜrtʃəndaɪs]", "pos": "n.", "meaning": "商品（不可數）", "word_family": ["同義：goods, products"], "collocations": ["defective merchandise 瑕疵商品", "return merchandise 退貨"], "confusables": [], "before_after": "【文法必考】不可數名詞，絕不可加 s！", "exam_sentence": "Customers may return damaged merchandise within 14 days for a full refund.", "daily_sentence": "顧客可在 14 天內退回受損商品以獲得全額退款。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【文法必考】不可數名詞，絕不可加 s！"}, {"id": "en_vocab_retail", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 500, "word": "retail", "ipa": "[ˈriteɪl]", "pos": "n. / v.", "meaning": "零售", "word_family": ["retailer n. 零售商", "反義：wholesale 批發"], "collocations": ["retail store 零售店", "retail price 零售價"], "confusables": [], "before_after": "【反義必考】retail（零售）↔ wholesale（批發）。", "exam_sentence": "The brand plans to open ten new retail outlets across the country.", "daily_sentence": "該品牌計畫在全國開設十家新零售門市。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【反義必考】retail（零售）↔ wholesale（批發）。"}, {"id": "en_vocab_demonstrate", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 550, "word": "demonstrate", "ipa": "[ˈdɛmənstreɪt]", "pos": "v.", "meaning": "示範，展示；證明", "word_family": ["demonstration n. 示範"], "collocations": ["demonstrate a product 示範產品", "live demonstration 現場展示"], "confusables": [], "before_after": "展場與簡報高頻字，名詞 demonstration。", "exam_sentence": "Our technician will demonstrate how to operate the new coffee machine.", "daily_sentence": "我們的技師將示範如何操作這台新咖啡機。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "展場與簡報高頻字，名詞 demonstration。"}, {"id": "en_vocab_brochure", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 550, "word": "brochure", "ipa": "[broʊˈʃʊr]", "pos": "n.", "meaning": "宣傳手冊，小冊子", "word_family": ["同義：pamphlet, catalog"], "collocations": ["travel brochure 旅遊手冊", "informative brochure 資訊手冊"], "confusables": [], "before_after": "聽力同義替換：brochure = pamphlet = booklet。", "exam_sentence": "Detailed pricing information is available in our latest brochure.", "daily_sentence": "詳細的定價資訊可在我們最新的宣傳手冊中找到。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "聽力同義替換：brochure = pamphlet = booklet。"}, {"id": "en_vocab_feedback", "lang": "en", "type": "vocab", "category": "行銷業務", "level_score": 500, "word": "feedback", "ipa": "[ˈfidbæk]", "pos": "n.", "meaning": "回饋意見（不可數）", "word_family": ["同義：comment, response"], "collocations": ["positive feedback 正面回饋", "customer feedback 顧客意見"], "confusables": [], "before_after": "不可數名詞！不可加 s，常與 provide / gather 連用。", "exam_sentence": "We greatly appreciate your feedback on our newly redesigned website.", "daily_sentence": "我們非常感謝您對我們全新改版網站的回饋意見。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "不可數名詞！不可加 s，常與 provide / gather 連用。"}, {"id": "en_vocab_implement", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 600, "word": "implement", "ipa": "[ˈɪmpləmənt]", "pos": "v.", "meaning": "實施，執行", "word_family": ["implementation n. 實施，執行"], "collocations": ["implement a policy 實施政策", "implement changes 執行變更"], "confusables": [], "before_after": "公司公告必考動詞，等同 carry out / execute。", "exam_sentence": "The firm will implement a new attendance policy next month.", "daily_sentence": "公司將於下個月實施新的出勤政策。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "公司公告必考動詞，等同 carry out / execute。"}, {"id": "en_vocab_schedule", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 400, "word": "schedule", "ipa": "[ˈskɛdʒul]", "pos": "n. / v.", "meaning": "行程表；排定", "word_family": ["reschedule v. 重新排程"], "collocations": ["ahead of schedule 提前", "behind schedule 落後", "on schedule 準時"], "confusables": [], "before_after": "【介系詞必考】ahead of / behind / on schedule。", "exam_sentence": "The construction project is currently two weeks ahead of schedule.", "daily_sentence": "這項建築工程目前比預定進度提前了兩週。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【介系詞必考】ahead of / behind / on schedule。"}, {"id": "en_vocab_notify", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 500, "word": "notify", "ipa": "[ˈnoʊtəfaɪ]", "pos": "v.", "meaning": "通知", "word_family": ["notification n. 通知", "notice n. 公告"], "collocations": ["notify + 人 + of + 事 通知某人某事"], "confusables": [], "before_after": "【文法必考】notify 後面一定要先接「人」，再接 of 或 that。", "exam_sentence": "Please notify the front desk of any changes to your reservation.", "daily_sentence": "若您的預訂有任何變更，請通知櫃檯。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【文法必考】notify 後面一定要先接「人」，再接 of 或 that。"}, {"id": "en_vocab_submit", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 500, "word": "submit", "ipa": "[səbˈmɪt]", "pos": "v.", "meaning": "提交，呈遞", "word_family": ["submission n. 提交物"], "collocations": ["submit a report 提交報告", "submit an application 遞交申請"], "confusables": [], "before_after": "多益最愛考被動語態 be submitted by + 截止時間。", "exam_sentence": "All expense reports must be submitted by Friday afternoon.", "daily_sentence": "所有費用報告必須在週五下午前提交。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "多益最愛考被動語態 be submitted by + 截止時間。"}, {"id": "en_vocab_agenda", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 550, "word": "agenda", "ipa": "[əˈdʒɛndə]", "pos": "n.", "meaning": "議程", "word_family": ["同義：schedule, program"], "collocations": ["on the agenda 在議程上", "meeting agenda 會議議程"], "confusables": [], "before_after": "開會通知信必考字，常搭配 item on the agenda。", "exam_sentence": "The first item on today’s agenda is the quarterly budget review.", "daily_sentence": "今天議程的第一項是季度預算審查。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "開會通知信必考字，常搭配 item on the agenda。"}, {"id": "en_vocab_revise", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 550, "word": "revise", "ipa": "[rɪˈvaɪz]", "pos": "v.", "meaning": "修訂，修改", "word_family": ["revision n. 修訂版"], "collocations": ["revise a document 修訂文件", "revised edition 修訂版"], "confusables": [], "before_after": "等同 modify / update / amend。", "exam_sentence": "Please review the revised contract before signing it.", "daily_sentence": "簽署前請先檢視修訂後的合約。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "等同 modify / update / amend。"}, {"id": "en_vocab_approve", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 500, "word": "approve", "ipa": "[əˈpruv]", "pos": "v.", "meaning": "批准，核准", "word_family": ["approval n. 核准，同意"], "collocations": ["approve a request 核准請求", "approval process 審批流程"], "confusables": [], "before_after": "不及物時搭配 of（approve of 贊成）；及物直接接名詞。", "exam_sentence": "The director approved the budget for the office renovation.", "daily_sentence": "總監核准了辦公室整修的預算。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "不及物時搭配 of（approve of 贊成）；及物直接接名詞。"}, {"id": "en_vocab_coordinate", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 600, "word": "coordinate", "ipa": "[koʊˈɔrdəneɪt]", "pos": "v.", "meaning": "協調，統籌", "word_family": ["coordination n. 協調", "coordinator n. 協調員"], "collocations": ["coordinate with 與～協調", "coordinate an event 統籌活動"], "confusables": [], "before_after": "行政人員職責描述必考字，coordinator（協調員）。", "exam_sentence": "Ms. Lin will coordinate the logistics for the upcoming trade show.", "daily_sentence": "林小姐將統籌即將舉行的貿易展物流事宜。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "行政人員職責描述必考字，coordinator（協調員）。"}, {"id": "en_vocab_mandatory", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 600, "word": "mandatory", "ipa": "[ˈmændətɔri]", "pos": "adj.", "meaning": "強制的，必須的", "word_family": ["反義：optional adj. 可選擇的"], "collocations": ["mandatory training 必修訓練", "mandatory attendance 強制出席"], "confusables": [], "before_after": "【反義必考】mandatory = required ↔ optional（選修的）。", "exam_sentence": "Attendance at the annual safety workshop is mandatory for all staff.", "daily_sentence": "所有員工都必須參加年度安全研討會。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【反義必考】mandatory = required ↔ optional（選修的）。"}, {"id": "en_vocab_tentative", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 650, "word": "tentative", "ipa": "[ˈtɛntətɪv]", "pos": "adj.", "meaning": "暫定的，試探性的", "word_family": ["tentatively adv. 暫定地"], "collocations": ["tentative schedule 暫定行程", "tentative agreement 初步協議"], "confusables": [], "before_after": "行程表與開會信件超高頻字，副詞 tentatively。", "exam_sentence": "Please review the tentative schedule for next week’s annual conference.", "daily_sentence": "請檢視下週年度會議的暫定行程表。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "行程表與開會信件超高頻字，副詞 tentatively。"}, {"id": "en_vocab_expedite", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 750, "word": "expedite", "ipa": "[ˈɛkspədaɪt]", "pos": "v.", "meaning": "加速，加急處理", "word_family": ["expedited adj. 加急的"], "collocations": ["expedite the process 加速流程", "expedited shipping 加急運送"], "confusables": [], "before_after": "同義字 speed up / accelerate，物流與審批極常出現。", "exam_sentence": "We paid an extra fee to expedite the delivery of the spare parts.", "daily_sentence": "我們支付了額外費用以加急運送備用零件。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "同義字 speed up / accelerate，物流與審批極常出現。"}, {"id": "en_vocab_confidential", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 650, "word": "confidential", "ipa": "[ˌkɑnfəˈdɛnʃəl]", "pos": "adj.", "meaning": "機密的，保密的", "word_family": ["confidentiality n. 保密性"], "collocations": ["confidential information 機密資訊", "strictly confidential 絕對機密"], "confusables": [], "before_after": "注意與 confident（有自信的）完全不同！", "exam_sentence": "All client financial records must be kept strictly confidential.", "daily_sentence": "所有客戶的財務紀錄都必須嚴格保密。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "注意與 confident（有自信的）完全不同！"}, {"id": "en_vocab_prioritize", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 600, "word": "prioritize", "ipa": "[praɪˈɔrətaɪz]", "pos": "v.", "meaning": "優先處理", "word_family": ["priority n. 優先事項", "prior to 在...之前"], "collocations": ["prioritize tasks 排出任務優先順序", "top priority 首要任務"], "confusables": [], "before_after": "名詞 priority 常搭配 top / high；prior to（在...之前）。", "exam_sentence": "Managers must prioritize urgent client requests over routine paperwork.", "daily_sentence": "主管必須優先處理緊急的客戶需求。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "名詞 priority 常搭配 top / high；prior to（在...之前）。"}, {"id": "en_vocab_streamline", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 750, "word": "streamline", "ipa": "[ˈstrimlaɪn]", "pos": "v.", "meaning": "簡化，使更有效率", "word_family": ["streamlined adj. 簡化高效率的"], "collocations": ["streamline operations 簡化營運流程", "streamline workflow 優化流程"], "confusables": [], "before_after": "導入新軟體或改組時最愛考的動詞。", "exam_sentence": "The new software will streamline our order processing system.", "daily_sentence": "這套新軟體將簡化我們的訂單處理系統。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "導入新軟體或改組時最愛考的動詞。"}, {"id": "en_vocab_facility", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 550, "word": "facility", "ipa": "[fəˈsɪləti]", "pos": "n.", "meaning": "設施，設備；場所", "word_family": ["facilitate v. 促進，使便利"], "collocations": ["manufacturing facility 製造廠房", "conference facilities 會議設施"], "confusables": [], "before_after": "單數常指「特定廠房／場所」，複數指「硬體設施」。", "exam_sentence": "The company built a state-of-the-art research facility outside the city.", "daily_sentence": "公司在市郊建造了一座最先進的研究設施。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "單數常指「特定廠房／場所」，複數指「硬體設施」。"}, {"id": "en_vocab_maintenance", "lang": "en", "type": "vocab", "category": "辦公行政", "level_score": 550, "word": "maintenance", "ipa": "[ˈmeɪntənəns]", "pos": "n.", "meaning": "維護，保養", "word_family": ["maintain v. 維持，保養"], "collocations": ["routine maintenance 例行保養", "under maintenance 維修中"], "confusables": [], "before_after": "固定片語 under maintenance（系統／電梯維修中）必考！", "exam_sentence": "The online portal will be unavailable tonight due to scheduled maintenance.", "daily_sentence": "由於排定的系統維護，線上入口網站今晚將暫停服務。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "固定片語 under maintenance（系統／電梯維修中）必考！"}, {"id": "en_vocab_recruit", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 550, "word": "recruit", "ipa": "[rɪˈkrut]", "pos": "v. / n.", "meaning": "招募；新進人員", "word_family": ["recruitment n. 招募"], "collocations": ["recruit employees 招募員工", "recruitment agency 人力仲介"], "confusables": [], "before_after": "人事招募第一高頻字，等同 hire / employ。", "exam_sentence": "We are looking to recruit experienced software engineers.", "daily_sentence": "我們正在尋找並招募有經驗的軟體工程師。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "人事招募第一高頻字，等同 hire / employ。"}, {"id": "en_vocab_applicant", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 500, "word": "applicant", "ipa": "[ˈæplɪkənt]", "pos": "n.", "meaning": "應徵者，申請人", "word_family": ["apply v. 申請", "application n. 申請書"], "collocations": ["job applicant 求職者", "qualified applicant 合格應徵者"], "confusables": [], "before_after": "區分 apply（動詞）、application（申請表）、applicant（人）。", "exam_sentence": "Over 200 applicants applied for the marketing director position.", "daily_sentence": "超過 200 位應徵者申請了行銷總監的職位。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "區分 apply（動詞）、application（申請表）、applicant（人）。"}, {"id": "en_vocab_eligible", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 600, "word": "eligible", "ipa": "[ˈɛlɪdʒəbəl]", "pos": "adj.", "meaning": "有資格的，符合條件的", "word_family": ["eligibility n. 資格"], "collocations": ["be eligible for + 名詞", "be eligible to + 原形動詞"], "confusables": [], "before_after": "【介系詞必考】固定搭配 for 或 to V，福利與折扣必考！", "exam_sentence": "Full-time employees are eligible for paid parental leave.", "daily_sentence": "全職員工符合享有帶薪育嬰假的資格。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【介系詞必考】固定搭配 for 或 to V，福利與折扣必考！"}, {"id": "en_vocab_qualification", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 550, "word": "qualification", "ipa": "[ˌkwɑləfəˈkeɪʃən]", "pos": "n.", "meaning": "資格，條件，學經歷", "word_family": ["qualify v. 使具資格", "qualified adj. 合格的"], "collocations": ["meet the qualifications 符合資格", "academic qualifications 學歷"], "confusables": [], "before_after": "招募啟事必考字，常與 qualified（合格的）交替出題。", "exam_sentence": "Candidates must possess the necessary qualifications for the role.", "daily_sentence": "候選人必須具備該職位所需的必要資格。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "招募啟事必考字，常與 qualified（合格的）交替出題。"}, {"id": "en_vocab_resume", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 500, "word": "resume", "ipa": "[ˈrɛzəmeɪ]", "pos": "n. / v.", "meaning": "履歷表；重新開始", "word_family": ["同義：CV (履歷) / restart (恢復)"], "collocations": ["submit a resume 遞交履歷", "resume operations 恢復營運"], "confusables": [], "before_after": "【一字雙義】名詞是「履歷表」，動詞是「中斷後重新開始」！", "exam_sentence": "Please attach your updated resume and cover letter to the email.", "daily_sentence": "請在電子郵件中附上您更新後的履歷表與求職信。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【一字雙義】名詞是「履歷表」，動詞是「中斷後重新開始」！"}, {"id": "en_vocab_supervise", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 550, "word": "supervise", "ipa": "[ˈsupərvaɪz]", "pos": "v.", "meaning": "監督，管理", "word_family": ["supervisor n. 主管", "supervision n. 監督"], "collocations": ["supervise a team 管理團隊", "under the supervision of 在～監督下"], "confusables": [], "before_after": "名詞 supervisor（主管）在聽力中極常出現。", "exam_sentence": "She will supervise a team of twelve customer service agents.", "daily_sentence": "她將管理一個由十二名客服人員組成的團隊。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "名詞 supervisor（主管）在聽力中極常出現。"}, {"id": "en_vocab_evaluate", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 550, "word": "evaluate", "ipa": "[ɪˈvæljueɪt]", "pos": "v.", "meaning": "評估，考核", "word_family": ["evaluation n. 評估，考核"], "collocations": ["performance evaluation 績效考核", "evaluate a proposal 評估提案"], "confusables": [], "before_after": "年度考核必考字，同義字為 assess / appraise。", "exam_sentence": "Managers evaluate employee performance twice a year.", "daily_sentence": "主管每年對員工績效進行兩次考核。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "年度考核必考字，同義字為 assess / appraise。"}, {"id": "en_vocab_resign", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 550, "word": "resign", "ipa": "[rɪˈzaɪn]", "pos": "v.", "meaning": "辭職", "word_family": ["resignation n. 辭職"], "collocations": ["resign from + 職位 辭去某職位", "letter of resignation 辭職信"], "confusables": [], "before_after": "注意與 retire（退休）區分。", "exam_sentence": "The chief financial officer announced his decision to resign next month.", "daily_sentence": "財務長宣布他決定於下個月辭職。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "注意與 retire（退休）區分。"}, {"id": "en_vocab_vacancy", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 600, "word": "vacancy", "ipa": "[ˈveɪkənsi]", "pos": "n.", "meaning": "職缺；空房", "word_family": ["vacant adj. 空著的，空缺的"], "collocations": ["job vacancy 職缺", "fill a vacancy 填補空缺"], "confusables": [], "before_after": "一字雙義：人事是「職缺(=opening)」，飯店是「空房」。", "exam_sentence": "There is currently a vacancy in the accounting department.", "daily_sentence": "會計部門目前有一個職缺。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "一字雙義：人事是「職缺(=opening)」，飯店是「空房」。"}, {"id": "en_vocab_candidate", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 550, "word": "candidate", "ipa": "[ˈkændədeɪt]", "pos": "n.", "meaning": "候選人，應徵者", "word_family": ["同義：applicant, nominee"], "collocations": ["ideal candidate 理想人選", "job candidate 求職候選人"], "confusables": [], "before_after": "與 applicant 同義，面試通知信幾乎每回必出現。", "exam_sentence": "We will interview five shortlisted candidates for the marketing role.", "daily_sentence": "我們將面試五位進入複選的行銷職位候選人。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "與 applicant 同義，面試通知信幾乎每回必出現。"}, {"id": "en_vocab_orientation", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 600, "word": "orientation", "ipa": "[ˌɔriənˈteɪʃən]", "pos": "n.", "meaning": "職前訓練，迎新說明會", "word_family": ["orient v. 使適應"], "collocations": ["new employee orientation 新進員工訓練", "orientation session 說明會"], "confusables": [], "before_after": "指新員工報到第一天的公司介紹與訓練。", "exam_sentence": "All newly hired staff must attend the orientation session on Monday morning.", "daily_sentence": "所有新進員工都必須參加週一早上的職前訓練。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "指新員工報到第一天的公司介紹與訓練。"}, {"id": "en_vocab_payroll", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 650, "word": "payroll", "ipa": "[ˈpeɪroʊl]", "pos": "n.", "meaning": "薪資名單，工資總額", "word_family": ["salary n. 月薪", "wage n. 時薪"], "collocations": ["on the payroll 在公司領薪", "payroll department 薪資部門"], "confusables": [], "before_after": "固定片語 on the payroll，人資與會計電郵高頻字。", "exam_sentence": "Please submit your bank details to the payroll department by Friday.", "daily_sentence": "請在週五前將您的銀行資料提交給薪資部門。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "固定片語 on the payroll，人資與會計電郵高頻字。"}, {"id": "en_vocab_probation", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 750, "word": "probation", "ipa": "[proʊˈbeɪʃən]", "pos": "n.", "meaning": "試用期", "word_family": ["probationary adj. 試用的"], "collocations": ["probationary period 試用期", "on probation 在試用期間"], "confusables": [], "before_after": "錄取通知書常考 90-day probationary period。", "exam_sentence": "New employees undergo a three-month probation period before receiving full benefits.", "daily_sentence": "新員工在享有完整福利前須經過三個月的試用期。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "錄取通知書常考 90-day probationary period。"}, {"id": "en_vocab_delegate", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 750, "word": "delegate", "ipa": "[ˈdɛləɡeɪt]", "pos": "v. / n.", "meaning": "委派，授權；代表", "word_family": ["delegation n. 代表團；授權"], "collocations": ["delegate tasks 委派任務", "conference delegate 會議代表"], "confusables": [], "before_after": "動詞指「交辦工作」，名詞指「會議代表」。", "exam_sentence": "Effective managers know how to delegate routine tasks to their team.", "daily_sentence": "有效率的主管懂得如何將例行任務委派給團隊。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "動詞指「交辦工作」，名詞指「會議代表」。"}, {"id": "en_vocab_compensation", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 650, "word": "compensation", "ipa": "[ˌkɑmpənˈseɪʃən]", "pos": "n.", "meaning": "薪酬，報酬；賠償金", "word_family": ["compensate v. 補償"], "collocations": ["compensation package 薪資福利方案", "receive compensation 獲得賠償"], "confusables": [], "before_after": "招募指「薪資待遇」，客訴延誤指「賠償金」。", "exam_sentence": "The firm offers a competitive compensation package including health insurance.", "daily_sentence": "這家公司提供具競爭力的薪資福利方案。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "招募指「薪資待遇」，客訴延誤指「賠償金」。"}, {"id": "en_vocab_credential", "lang": "en", "type": "vocab", "category": "人事招募", "level_score": 750, "word": "credential", "ipa": "[krəˈdɛnʃəl]", "pos": "n.", "meaning": "資歷，證書（常用複數）", "word_family": ["同義：qualification, certification"], "collocations": ["academic credentials 學歷", "verify credentials 核實資歷"], "confusables": [], "before_after": "幾乎總是用複數 credentials，等同 qualifications。", "exam_sentence": "Applicants must provide copies of their professional credentials.", "daily_sentence": "應徵者必須提供其專業證照的影本。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "幾乎總是用複數 credentials，等同 qualifications。"}, {"id": "en_vocab_revenue", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 550, "word": "revenue", "ipa": "[ˈrɛvənu]", "pos": "n.", "meaning": "營收，歲入", "word_family": ["同義：income, earnings"], "collocations": ["annual revenue 年營收", "generate revenue 創造營收"], "confusables": [], "before_after": "財報文章第一高頻字，常與 profit（利潤）一起出現。", "exam_sentence": "Total revenue increased by 18 percent in the fourth quarter.", "daily_sentence": "第四季總營收成長了 18%。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "財報文章第一高頻字，常與 profit（利潤）一起出現。"}, {"id": "en_vocab_budget", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 450, "word": "budget", "ipa": "[ˈbʌdʒɪt]", "pos": "n. / v.", "meaning": "預算；編列預算", "word_family": ["budgetary adj. 預算的"], "collocations": ["within budget 在預算內", "over budget 超出預算", "tight budget 緊縮預算"], "confusables": [], "before_after": "【介系詞必考】within / under / over budget。", "exam_sentence": "Despite rising costs, the team completed the project within budget.", "daily_sentence": "儘管成本上升，團隊仍在預算內完成了專案。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【介系詞必考】within / under / over budget。"}, {"id": "en_vocab_reimburse", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 750, "word": "reimburse", "ipa": "[ˌriɪmˈbɜrs]", "pos": "v.", "meaning": "報銷，償還（費用）", "word_family": ["reimbursement n. 報銷，償還"], "collocations": ["reimburse + 人 + for + 費用 報銷某人某項費用"], "confusables": [], "before_after": "【必考句型】出差報帳超高頻字，名詞 reimbursement。", "exam_sentence": "The company will reimburse employees for all travel expenses.", "daily_sentence": "公司將為員工報銷所有差旅費用。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【必考句型】出差報帳超高頻字，名詞 reimbursement。"}, {"id": "en_vocab_invoice", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 550, "word": "invoice", "ipa": "[ˈɪnvɔɪs]", "pos": "n. / v.", "meaning": "請款單，發票；開立發票", "word_family": ["同義：bill, statement"], "collocations": ["issue an invoice 開立請款單", "overdue invoice 逾期帳單"], "confusables": [], "before_after": "多益商業交易中的 invoice 通常指「請款單」。", "exam_sentence": "Please find attached the invoice for the consulting services rendered.", "daily_sentence": "附件為所提供顧問服務的請款單，請查收。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "多益商業交易中的 invoice 通常指「請款單」。"}, {"id": "en_vocab_profit", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 450, "word": "profit", "ipa": "[ˈprɑfɪt]", "pos": "n. / v.", "meaning": "利潤，獲利", "word_family": ["profitable adj. 有利可圖的"], "collocations": ["net profit 淨利", "make a profit 獲利", "profit margin 利潤率"], "confusables": [], "before_after": "形容詞 profitable（有利可圖的）也是 Part 5 常客。", "exam_sentence": "The new product line proved to be highly profitable.", "daily_sentence": "這條新產品線被證明獲利豐厚。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "形容詞 profitable（有利可圖的）也是 Part 5 常客。"}, {"id": "en_vocab_estimate", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 500, "word": "estimate", "ipa": "[ˈɛstəmət]", "pos": "n. / v.", "meaning": "估價單；估計", "word_family": ["estimated adj. 估計的"], "collocations": ["cost estimate 成本估價", "rough estimate 粗略估計"], "confusables": [], "before_after": "工程報價與採購必考，同義字為 quote / quotation。", "exam_sentence": "Could you send us a written estimate for repairing the roof?", "daily_sentence": "您可以寄給我們一份屋頂修繕的書面估價單嗎？", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "工程報價與採購必考，同義字為 quote / quotation。"}, {"id": "en_vocab_deficit", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 750, "word": "deficit", "ipa": "[ˈdɛfəsɪt]", "pos": "n.", "meaning": "赤字，虧損", "word_family": ["反義：surplus n. 盈餘"], "collocations": ["budget deficit 預算赤字", "trade deficit 貿易逆差"], "confusables": [], "before_after": "【反義必考】deficit（赤字）↔ surplus（盈餘）。", "exam_sentence": "The organization took measures to reduce its annual deficit.", "daily_sentence": "該組織採取措施以減少年度赤字。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【反義必考】deficit（赤字）↔ surplus（盈餘）。"}, {"id": "en_vocab_refund", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 500, "word": "refund", "ipa": "[ˈrifʌnd]", "pos": "n. / v.", "meaning": "退款", "word_family": ["refundable adj. 可退款的", "non-refundable 不可退"], "collocations": ["full refund 全額退款", "request a refund 要求退款"], "confusables": [], "before_after": "客訴與退換貨必考，常搭配 receipt（收據）。", "exam_sentence": "Customers are entitled to a full refund if the item is defective.", "daily_sentence": "如果商品有瑕疵，顧客有權獲得全額退款。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "客訴與退換貨必考，常搭配 receipt（收據）。"}, {"id": "en_vocab_expenditure", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 750, "word": "expenditure", "ipa": "[ɪkˈspɛndətʃər]", "pos": "n.", "meaning": "支出，開銷", "word_family": ["expend v. 花費", "expense n. 費用"], "collocations": ["public expenditure 公共支出", "cut expenditures 削減開支"], "confusables": [], "before_after": "等同 expense / spending，正式財報文章常出現。", "exam_sentence": "We need to monitor our monthly expenditures more closely.", "daily_sentence": "我們需要更密切地監控每月的開支。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "等同 expense / spending，正式財報文章常出現。"}, {"id": "en_vocab_discrepancy", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 800, "word": "discrepancy", "ipa": "[dɪˈskrɛpənsi]", "pos": "n.", "meaning": "差異，不符（帳目/數量）", "word_family": ["同義：difference, inconsistency"], "collocations": ["billing discrepancy 帳單不符", "discrepancy between A and B"], "confusables": [], "before_after": "財務客訴信超高頻字！發票與實際不符必考。", "exam_sentence": "Our accountant noticed a discrepancy between the invoice and the purchase order.", "daily_sentence": "我們的會計師發現發票與採購單之間有金額不符。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "財務客訴信超高頻字！發票與實際不符必考。"}, {"id": "en_vocab_fluctuate", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 750, "word": "fluctuate", "ipa": "[ˈflʌktʃueɪt]", "pos": "v.", "meaning": "波動，起伏不定", "word_family": ["fluctuation n. 波動"], "collocations": ["prices fluctuate 價格波動", "fluctuate wildly 劇烈波動"], "confusables": [], "before_after": "不及物動詞！常描述油價、股價、匯率上下起伏。", "exam_sentence": "Raw material costs tend to fluctuate depending on global supply.", "daily_sentence": "原物料成本往往會視全球供應情況而波動。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "不及物動詞！常描述油價、股價、匯率上下起伏。"}, {"id": "en_vocab_audit", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 650, "word": "audit", "ipa": "[ˈɔdɪt]", "pos": "n. / v.", "meaning": "審計，查帳", "word_family": ["auditor n. 審計師"], "collocations": ["annual audit 年度審計", "conduct an audit 進行查帳"], "confusables": [], "before_after": "會計與法遵主題必考字，auditor（審計師）。", "exam_sentence": "An independent firm will conduct an external audit of our finances.", "daily_sentence": "一家獨立機構將對我們的財務進行外部審計。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "會計與法遵主題必考字，auditor（審計師）。"}, {"id": "en_vocab_allocate", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 750, "word": "allocate", "ipa": "[ˈæləkeɪt]", "pos": "v.", "meaning": "分配，撥出（資金/資源）", "word_family": ["allocation n. 分配，撥款"], "collocations": ["allocate funds 撥款", "budget allocation 預算分配"], "confusables": [], "before_after": "固定搭配介系詞 to 或 for。", "exam_sentence": "The board agreed to allocate more funds to research and development.", "daily_sentence": "董事會同意撥出更多資金給研發部門。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "固定搭配介系詞 to 或 for。"}, {"id": "en_vocab_remit", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 800, "word": "remit", "ipa": "[rɪˈmɪt]", "pos": "v.", "meaning": "匯款，付款", "word_family": ["remittance n. 匯款"], "collocations": ["remit payment 匯款", "remittance advice 匯款通知單"], "confusables": [], "before_after": "正式請款單最愛用的「付款」動詞，等同 pay。", "exam_sentence": "Please remit the balance due within 15 business days.", "daily_sentence": "請在 15 個工作天內匯付到期餘款。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "正式請款單最愛用的「付款」動詞，等同 pay。"}, {"id": "en_vocab_substantial", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 650, "word": "substantial", "ipa": "[səbˈstænʃəl]", "pos": "adj.", "meaning": "大量的，可觀的", "word_family": ["substantially adv. 大幅地"], "collocations": ["substantial increase 大幅成長", "substantial discount 優渥折扣"], "confusables": [], "before_after": "同義字 significant / considerable，財報極常用。", "exam_sentence": "The merger resulted in substantial cost savings for both companies.", "daily_sentence": "這項合併為兩家公司帶來了可觀的成本節省。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "同義字 significant / considerable，財報極常用。"}, {"id": "en_vocab_quarter", "lang": "en", "type": "vocab", "category": "財務預算", "level_score": 500, "word": "quarter", "ipa": "[ˈkwɔrtər]", "pos": "n.", "meaning": "季度（三個月）", "word_family": ["quarterly adj./adv. 每季的"], "collocations": ["first quarter (Q1) 第一季", "quarterly report 季報"], "confusables": [], "before_after": "財報文章中的 quarter 幾乎都指「季度」。", "exam_sentence": "Revenue rose by 12 percent in the third quarter of this fiscal year.", "daily_sentence": "本會計年度第三季營收成長了 12%。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "財報文章中的 quarter 幾乎都指「季度」。"}, {"id": "en_vocab_comply", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 650, "word": "comply", "ipa": "[kəmˈplaɪ]", "pos": "v.", "meaning": "遵守，遵從", "word_family": ["compliance n. 遵守", "compliant adj. 合規的"], "collocations": ["comply with + 規定/法律 遵守～"], "confusables": [], "before_after": "【介系詞必考】100% 搭配 with！等同 abide by / adhere to。", "exam_sentence": "All manufacturers must comply with international safety regulations.", "daily_sentence": "所有製造商都必須遵守國際安全法規。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【介系詞必考】100% 搭配 with！等同 abide by / adhere to。"}, {"id": "en_vocab_negotiate", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 600, "word": "negotiate", "ipa": "[nɪˈɡoʊʃieɪt]", "pos": "v.", "meaning": "協商，談判", "word_family": ["negotiation n. 談判", "negotiator n. 談判代表"], "collocations": ["negotiate a contract 談判合約", "under negotiation 協商中"], "confusables": [], "before_after": "商業合作必考字，常搭配 terms（條款）。", "exam_sentence": "The two companies are negotiating the terms of a five-year partnership.", "daily_sentence": "兩家公司正在協商一份五年合作夥伴關係的條款。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "商業合作必考字，常搭配 terms（條款）。"}, {"id": "en_vocab_clause", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 750, "word": "clause", "ipa": "[klɔz]", "pos": "n.", "meaning": "條款（合約/法律）", "word_family": ["同義：provision, term"], "collocations": ["confidentiality clause 保密條款", "renewal clause 續約條款"], "confusables": [], "before_after": "黃本 Day 7 例句中出現過！專指合約裡的一條款項。", "exam_sentence": "Our legal team suggested adding a termination clause to the agreement.", "daily_sentence": "我們的法務團隊建議在協議中加入終止條款。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "黃本 Day 7 例句中出現過！專指合約裡的一條款項。"}, {"id": "en_vocab_renew", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 500, "word": "renew", "ipa": "[rɪˈnu]", "pos": "v.", "meaning": "續約，更新（會員/執照）", "word_family": ["renewal n. 續約，更新"], "collocations": ["renew a subscription 續訂", "contract renewal 合約續簽"], "confusables": [], "before_after": "雜誌續訂、租約續簽、執照更新必考字。", "exam_sentence": "Your annual software license is due to be renewed next week.", "daily_sentence": "您的年度軟體授權將於下週到期續約。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "雜誌續訂、租約續簽、執照更新必考字。"}, {"id": "en_vocab_terminate", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 650, "word": "terminate", "ipa": "[ˈtɜrməneɪt]", "pos": "v.", "meaning": "終止，結束（合約/僱傭）", "word_family": ["termination n. 終止"], "collocations": ["terminate a contract 終止合約", "early termination 提前解約"], "confusables": [], "before_after": "正式用語，等同 end / cancel。", "exam_sentence": "Either party may terminate the agreement with 30 days written notice.", "daily_sentence": "任一方皆可提前 30 天書面通知終止本協議。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "正式用語，等同 end / cancel。"}, {"id": "en_vocab_obligation", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 650, "word": "obligation", "ipa": "[ˌɑbləˈɡeɪʃən]", "pos": "n.", "meaning": "義務，責任", "word_family": ["obligate v. 迫使", "obligatory adj. 強制的"], "collocations": ["legal obligation 法律義務", "under no obligation 沒有義務"], "confusables": [], "before_after": "常搭配 fulfill an obligation（履行義務）。", "exam_sentence": "You are under no obligation to purchase anything after the free trial.", "daily_sentence": "免費試用結束後，您沒有義務購買任何東西。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "常搭配 fulfill an obligation（履行義務）。"}, {"id": "en_vocab_specify", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 550, "word": "specify", "ipa": "[ˈspɛsəfaɪ]", "pos": "v.", "meaning": "明確指出，具體說明", "word_family": ["specific adj. 具體的", "specification n. 規格"], "collocations": ["specify requirements 明確說明需求", "unless otherwise specified 除非另有說明"], "confusables": [], "before_after": "【高頻片語】unless otherwise specified（除非另有說明）。", "exam_sentence": "Please specify your preferred delivery date on the order form.", "daily_sentence": "請在訂單上明確註明您偏好的交貨日期。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【高頻片語】unless otherwise specified（除非另有說明）。"}, {"id": "en_vocab_valid", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 500, "word": "valid", "ipa": "[ˈvælɪd]", "pos": "adj.", "meaning": "有效的（證件/優惠券）", "word_family": ["validity n. 有效性", "反義：invalid"], "collocations": ["valid until 有效期至", "valid ID 有效證件"], "confusables": [], "before_after": "反義字 invalid（無效的），優惠券與護照必考。", "exam_sentence": "This discount coupon is valid only for online purchases.", "daily_sentence": "這張折扣券僅適用於線上消費。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "反義字 invalid（無效的），優惠券與護照必考。"}, {"id": "en_vocab_warranty", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 550, "word": "warranty", "ipa": "[ˈwɔrənti]", "pos": "n.", "meaning": "保固，保證書", "word_family": ["同義：guarantee n./v."], "collocations": ["under warranty 在保固期內", "extended warranty 延長保固"], "confusables": [], "before_after": "【介系詞必考】under warranty（在保固期內）。", "exam_sentence": "All electronic appliances come with a two-year limited warranty.", "daily_sentence": "所有電子家電均附帶兩年有限保固。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【介系詞必考】under warranty（在保固期內）。"}, {"id": "en_vocab_consensus", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 750, "word": "consensus", "ipa": "[kənˈsɛnsəs]", "pos": "n.", "meaning": "共識，一致意見", "word_family": ["同義：agreement"], "collocations": ["reach a consensus 達成共識", "general consensus 普遍共識"], "confusables": [], "before_after": "固定搭配動詞 reach（reach a consensus）。", "exam_sentence": "After hours of debate, the committee finally reached a consensus.", "daily_sentence": "經過數小時的辯論，委員會終於達成共識。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "固定搭配動詞 reach（reach a consensus）。"}, {"id": "en_vocab_compromise", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 650, "word": "compromise", "ipa": "[ˈkɑmprəmaɪz]", "pos": "n. / v.", "meaning": "妥協，折衷；危害（品質）", "word_family": ["compromising adj. 妥協的"], "collocations": ["reach a compromise 達成妥協", "compromise quality 犧牲品質"], "confusables": [], "before_after": "談判是妥協，接 safety/quality 是「犧牲／危害」。", "exam_sentence": "We refuse to compromise on product quality to lower prices.", "daily_sentence": "我們拒絕為了壓低價格而犧牲產品品質。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "談判是妥協，接 safety/quality 是「犧牲／危害」。"}, {"id": "en_vocab_binding", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 750, "word": "binding", "ipa": "[ˈbaɪndɪŋ]", "pos": "adj.", "meaning": "有法律約束力的", "word_family": ["bind v. 束縛，裝訂"], "collocations": ["legally binding 具法律約束力的", "binding agreement 具約束力的協議"], "confusables": [], "before_after": "合約條款高頻字，源自 bind（綁住）。", "exam_sentence": "Once signed by both parties, the lease becomes a legally binding document.", "daily_sentence": "一旦雙方簽署，這份租約即成為具法律約束力的文件。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "合約條款高頻字，源自 bind（綁住）。"}, {"id": "en_vocab_stipulate", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 800, "word": "stipulate", "ipa": "[ˈstɪpjəleɪt]", "pos": "v.", "meaning": "明確規定，約定", "word_family": ["stipulation n. 規定，條款"], "collocations": ["stipulate that 規定...", "as stipulated in the contract 如同合約規定"], "confusables": [], "before_after": "同義字 specify / state，合約閱讀題高頻動詞。", "exam_sentence": "The contract stipulates that all deliveries must arrive before noon.", "daily_sentence": "合約明確規定所有貨物必須在中午前送達。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "同義字 specify / state，合約閱讀題高頻動詞。"}, {"id": "en_vocab_dispute", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 650, "word": "dispute", "ipa": "[dɪˈspjut]", "pos": "n. / v.", "meaning": "爭議，糾紛；爭論", "word_family": ["disputed adj. 有爭議的"], "collocations": ["resolve a dispute 解決糾紛", "labor dispute 勞資糾紛"], "confusables": [], "before_after": "常與 resolve / settle 連用，同義 conflict。", "exam_sentence": "A mediator was brought in to help resolve the contract dispute.", "daily_sentence": "一位調解員被請來協助解決這起合約糾紛。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "常與 resolve / settle 連用，同義 conflict。"}, {"id": "en_vocab_amend", "lang": "en", "type": "vocab", "category": "合約協商", "level_score": 750, "word": "amend", "ipa": "[əˈmɛnd]", "pos": "v.", "meaning": "修訂，修正（條文/合約）", "word_family": ["amendment n. 修正條款"], "collocations": ["amend a contract 修訂合約", "make an amendment 提出修正案"], "confusables": [], "before_after": "正式法律與合約用語，同義 revise / modify。", "exam_sentence": "Both sides agreed to amend the payment terms in Section 4.", "daily_sentence": "雙方同意修訂第四節中的付款條款。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "正式法律與合約用語，同義 revise / modify。"}, {"id": "en_vocab_itinerary", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 600, "word": "itinerary", "ipa": "[aɪˈtɪnəˌrɛri]", "pos": "n.", "meaning": "行程表（旅遊/出差）", "word_family": ["同義：schedule, travel plan"], "collocations": ["travel itinerary 旅遊行程表", "revised itinerary 修訂後行程"], "confusables": [], "before_after": "差旅與機票信件第一高頻字！", "exam_sentence": "The travel agent emailed the complete itinerary for your business trip.", "daily_sentence": "旅行社已將您商務旅行的完整行程表寄至信箱。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "差旅與機票信件第一高頻字！"}, {"id": "en_vocab_accommodate", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 650, "word": "accommodate", "ipa": "[əˈkɑmədeɪt]", "pos": "v.", "meaning": "容納；提供住宿；配合", "word_family": ["accommodation n. 住宿"], "collocations": ["accommodate up to 500 guests 容納多達 500 名賓客"], "confusables": [], "before_after": "名詞 accommodations（住宿）常以複數出現。", "exam_sentence": "The new conference hall can comfortably accommodate 300 people.", "daily_sentence": "新的會議廳可以舒適地容納 300 人。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "名詞 accommodations（住宿）常以複數出現。"}, {"id": "en_vocab_complimentary", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 600, "word": "complimentary", "ipa": "[ˌkɑmpləˈmɛntəri]", "pos": "adj.", "meaning": "免費贈送的；讚美的", "word_family": ["同義：free, at no cost"], "collocations": ["complimentary breakfast 免費早餐", "complimentary shuttle 免費接駁車"], "confusables": [], "before_after": "【聽力必考】多益裡 99% 等同於 free / at no charge！", "exam_sentence": "Hotel guests enjoy complimentary access to the fitness center.", "daily_sentence": "飯店房客可免費使用健身中心。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【聽力必考】多益裡 99% 等同於 free / at no charge！"}, {"id": "en_vocab_reservation", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 450, "word": "reservation", "ipa": "[ˌrɛzərˈveɪʃən]", "pos": "n.", "meaning": "預訂，預約", "word_family": ["reserve v. 預訂，保留"], "collocations": ["make a reservation 預訂", "cancel a reservation 取消預訂"], "confusables": [], "before_after": "飯店、餐廳、機票必考，動詞 reserve。", "exam_sentence": "I would like to confirm my dinner reservation for tonight at seven.", "daily_sentence": "我想確認今晚七點的晚餐訂位。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "飯店、餐廳、機票必考，動詞 reserve。"}, {"id": "en_vocab_departure", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 450, "word": "departure", "ipa": "[dɪˈpɑrtʃər]", "pos": "n.", "meaning": "出發，起飛", "word_family": ["depart v. 出發", "反義：arrival"], "collocations": ["departure gate 登機門", "departure time 出發時間"], "confusables": [], "before_after": "【反義必考】departure（出發）↔ arrival（抵達）。", "exam_sentence": "Passengers should arrive at the airport two hours before departure.", "daily_sentence": "旅客應在起飛前兩小時抵達機場。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【反義必考】departure（出發）↔ arrival（抵達）。"}, {"id": "en_vocab_luggage", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 450, "word": "luggage", "ipa": "[ˈlʌɡɪdʒ]", "pos": "n.", "meaning": "行李（不可數）", "word_family": ["同義：baggage（亦不可數）"], "collocations": ["checked luggage 託運行李", "carry-on luggage 隨身行李"], "confusables": [], "before_after": "【文法必考】不可數名詞！絕不可加 s，同義 baggage。", "exam_sentence": "Please do not leave your luggage unattended in the terminal.", "daily_sentence": "請勿將您的行李無人看管地留在航廈內。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【文法必考】不可數名詞！絕不可加 s，同義 baggage。"}, {"id": "en_vocab_delay", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 400, "word": "delay", "ipa": "[dɪˈleɪ]", "pos": "n. / v.", "meaning": "延誤，耽擱", "word_family": ["delayed adj. 延誤的"], "collocations": ["flight delay 航班延誤", "without delay 立刻"], "confusables": [], "before_after": "聽力機場廣播必考，常與 weather / mechanical issue 連用。", "exam_sentence": "Heavy fog caused significant delays at the international airport.", "daily_sentence": "濃霧導致國際機場出現嚴重延誤。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "聽力機場廣播必考，常與 weather / mechanical issue 連用。"}, {"id": "en_vocab_confirm", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 450, "word": "confirm", "ipa": "[kənˈfɜrm]", "pos": "v.", "meaning": "確認", "word_family": ["confirmation n. 確認"], "collocations": ["confirm a booking 確認訂房", "confirmation number 確認編號"], "confusables": [], "before_after": "訂房確認信必考名詞 confirmation。", "exam_sentence": "You will receive an email confirmation once your payment is processed.", "daily_sentence": "付款處理完畢後，您將收到確認電子郵件。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "訂房確認信必考名詞 confirmation。"}, {"id": "en_vocab_venue", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 600, "word": "venue", "ipa": "[ˈvɛnju]", "pos": "n.", "meaning": "場地，會場", "word_family": ["同義：location, site"], "collocations": ["conference venue 會議場地", "change of venue 更改場地"], "confusables": [], "before_after": "活動與研討會的舉辦地點最常用 venue。", "exam_sentence": "Due to high demand, the concert has been moved to a larger venue.", "daily_sentence": "由於需求熱烈，演唱會已移至更大的場地。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "活動與研討會的舉辦地點最常用 venue。"}, {"id": "en_vocab_boarding", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 450, "word": "boarding", "ipa": "[ˈbɔrdɪŋ]", "pos": "n.", "meaning": "登機，上船", "word_family": ["board v. 登上（飛機/火車）"], "collocations": ["boarding pass 登機證", "boarding gate 登機門"], "confusables": [], "before_after": "動詞 board（登機/上車）為及物動詞，直接接交通工具。", "exam_sentence": "Please have your passport and boarding pass ready at the gate.", "daily_sentence": "請在登機門準備好您的護照與登機證。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "動詞 board（登機/上車）為及物動詞，直接接交通工具。"}, {"id": "en_vocab_commute", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 550, "word": "commute", "ipa": "[kəˈmjut]", "pos": "v. / n.", "meaning": "通勤；通勤路程", "word_family": ["commuter n. 通勤者"], "collocations": ["daily commute 每日通勤", "commute to work 通勤上班"], "confusables": [], "before_after": "上班族高頻字，名詞 commuter 指「通勤族」。", "exam_sentence": "The new subway line has significantly shortened my daily commute.", "daily_sentence": "新地鐵線大幅縮短了我每天的通勤時間。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "上班族高頻字，名詞 commuter 指「通勤族」。"}, {"id": "en_vocab_detour", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 750, "word": "detour", "ipa": "[ˈditʊr]", "pos": "n. / v.", "meaning": "繞道，迂迴路線", "word_family": ["同義：alternate route"], "collocations": ["take a detour 繞道而行", "detour sign 改道標誌"], "confusables": [], "before_after": "交通路況廣播必考！道路施工常要求 take a detour。", "exam_sentence": "Drivers must take a detour along Oak Street due to bridge repairs.", "daily_sentence": "由於橋樑維修，駕駛必須沿著橡樹街繞道而行。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "交通路況廣播必考！道路施工常要求 take a detour。"}, {"id": "en_vocab_shuttle", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 500, "word": "shuttle", "ipa": "[ˈʃʌtəl]", "pos": "n.", "meaning": "接駁車，短程班車", "word_family": ["shuttle bus 接駁公車"], "collocations": ["airport shuttle 機場接駁車", "free shuttle service 免費接駁"], "confusables": [], "before_after": "飯店與機場題型超高頻字，常與 complimentary 連用。", "exam_sentence": "A complimentary shuttle bus runs between the hotel and the airport every 30 minutes.", "daily_sentence": "免費接駁巴士每 30 分鐘往返飯店與機場之間。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "飯店與機場題型超高頻字，常與 complimentary 連用。"}, {"id": "en_vocab_destination", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 450, "word": "destination", "ipa": "[ˌdɛstəˈneɪʃən]", "pos": "n.", "meaning": "目的地", "word_family": ["destined adj. 開往...的"], "collocations": ["final destination 最終目的地", "tourist destination 旅遊勝地"], "confusables": [], "before_after": "旅遊手冊與航班廣播必考字。", "exam_sentence": "Make sure your luggage is tagged all the way to your final destination.", "daily_sentence": "請確認您的行李已直掛到您的最終目的地。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "旅遊手冊與航班廣播必考字。"}, {"id": "en_vocab_customs", "lang": "en", "type": "vocab", "category": "交通差旅", "level_score": 500, "word": "customs", "ipa": "[ˈkʌstəmz]", "pos": "n.", "meaning": "海關（恆為複數）", "word_family": ["customs officer 海關官員"], "collocations": ["go through customs 過海關", "customs declaration 海關申報"], "confusables": [], "before_after": "【注意區分】custom（單數）是習俗，customs（複數）才是海關！", "exam_sentence": "International passengers must clear customs upon arrival.", "daily_sentence": "國際旅客抵達時必須辦理通關手續。", "memory_method": "語塊記憶法 ＋ 職場情境", "memory_tip": "【注意區分】custom（單數）是習俗，customs（複數）才是海關！"}, {"id": "en_quiz_p5_01", "lang": "en", "type": "quiz", "category": "動詞五步秒殺", "level_score": 500, "question": "The new safety regulations will _____ effect on the first day of next month.", "options": ["take", "took", "taken", "taking"], "answer": 0, "clue_before": "will", "clue_after": "effect", "brief_explanation": "套用【動詞公式①】：空格前有助動詞 will，後面一律接原形動詞！", "detail_explanation": "助動詞 will 後面必接原形動詞 take（take effect 生效）。", "option_breakdown": ["A. take ✅", "B. took ❌", "C. taken ❌", "D. taking ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【動詞公式①】：空格前有助動詞 will，後面一律接原形動詞！"}, {"id": "en_quiz_p5_02", "lang": "en", "type": "quiz", "category": "動詞五步秒殺", "level_score": 500, "question": "The accounting team has already _____ steps to resolve the billing discrepancy.", "options": ["take", "took", "taken", "taking"], "answer": 2, "clue_before": "has already", "clue_after": "steps", "brief_explanation": "套用【動詞公式②】：空格前有 has (already)，構成完成式 has + p.p.！", "detail_explanation": "has + p.p. 構成現在完成式，故選過去分詞 taken。", "option_breakdown": ["A. take ❌", "B. took ❌", "C. taken ✅", "D. taking ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【動詞公式②】：空格前有 has (already)，構成完成式 has + p.p.！"}, {"id": "en_quiz_p5_03", "lang": "en", "type": "quiz", "category": "動詞五步秒殺", "level_score": 500, "question": "The annual budget proposal, which was _____ at the board meeting, included funding increases.", "options": ["submits", "submission", "submitted", "submitting"], "answer": 2, "clue_before": "was", "clue_after": "at", "brief_explanation": "套用【動詞公式③】：空格前是 be 動詞 was，後面是介系詞 at（沒名詞）＝ 被動 p.p.！", "detail_explanation": "was + p.p. (submitted) + 介系詞 at，表示提案「被提交」。", "option_breakdown": ["A. submits ❌", "B. submission ❌", "C. submitted ✅", "D. submitting ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【動詞公式③】：空格前是 be 動詞 was，後面是介系詞 at（沒名詞）＝ 被動 p.p.！"}, {"id": "en_quiz_p5_04", "lang": "en", "type": "quiz", "category": "動詞五步秒殺", "level_score": 500, "question": "Ms. Chen is currently _____ notes during the budget negotiation meeting.", "options": ["take", "took", "taken", "taking"], "answer": 3, "clue_before": "is currently", "clue_after": "notes", "brief_explanation": "套用【動詞公式③】：空格前是 be 動詞 is，後面有名詞 notes（受詞）＝ 主動 V-ing！", "detail_explanation": "be 動詞後有名詞受詞 notes，選主動進行式 taking。", "option_breakdown": ["A. take ❌", "B. took ❌", "C. taken ❌", "D. taking ✅"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【動詞公式③】：空格前是 be 動詞 is，後面有名詞 notes（受詞）＝ 主動 V-ing！"}, {"id": "en_quiz_p5_05", "lang": "en", "type": "quiz", "category": "動詞五步秒殺", "level_score": 500, "question": "Last year, the marketing director _____ a trip to Tokyo to meet key clients.", "options": ["take", "took", "taken", "taking"], "answer": 1, "clue_before": "Last year,", "clue_after": "director", "brief_explanation": "套用【動詞公式④】：句首有明確過去時間 Last year，且無助動詞，選過去式！", "detail_explanation": "Last year 為過去時間，直接選過去式 took。", "option_breakdown": ["A. take ❌", "B. took ✅", "C. taken ❌", "D. taking ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【動詞公式④】：句首有明確過去時間 Last year，且無助動詞，選過去式！"}, {"id": "en_quiz_p5_06", "lang": "en", "type": "quiz", "category": "動詞五步秒殺", "level_score": 500, "question": "The photographs _____ at the annual awards ceremony will be posted online.", "options": ["take", "took", "taken", "taking"], "answer": 2, "clue_before": "photographs", "clue_after": "at", "brief_explanation": "套用【動詞公式⑤】：句子已有主要動詞 will be posted，照片是「被拍攝」，選被動 p.p.！", "detail_explanation": "已有主要動詞，需用過去分詞 taken 修飾被拍攝的 photographs。", "option_breakdown": ["A. take ❌", "B. took ❌", "C. taken ✅", "D. taking ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【動詞公式⑤】：句子已有主要動詞 will be posted，照片是「被拍攝」，選被動 p.p.！"}, {"id": "en_quiz_p5_07", "lang": "en", "type": "quiz", "category": "動詞五步秒殺", "level_score": 500, "question": "Passengers _____ the airport shuttle should wait outside Terminal B.", "options": ["take", "took", "taken", "taking"], "answer": 3, "clue_before": "Passengers", "clue_after": "the airport", "brief_explanation": "套用【動詞公式⑤】：句子已有動詞 should wait，旅客「主動搭乘」接駁車（後有名詞），選 V-ing！", "detail_explanation": "旅客主動搭乘接駁車，用現在分詞 taking 修飾 Passengers。", "option_breakdown": ["A. take ❌", "B. took ❌", "C. taken ❌", "D. taking ✅"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【動詞公式⑤】：句子已有動詞 should wait，旅客「主動搭乘」接駁車（後有名詞），選 V-ing！"}, {"id": "en_quiz_p5_08", "lang": "en", "type": "quiz", "category": "動詞五步秒殺", "level_score": 500, "question": "All expense reports must be _____ to the finance office by 5:00 PM Friday.", "options": ["submit", "submitted", "submitting", "submission"], "answer": 1, "clue_before": "must be", "clue_after": "to", "brief_explanation": "套用【動詞公式③】：前面有 must be，後面直接接介系詞 to（沒名詞）＝ 被動 p.p.！", "detail_explanation": "must be + p.p. (submitted) 表示報告必須「被提交」。", "option_breakdown": ["A. submit ❌", "B. submitted ✅", "C. submitting ❌", "D. submission ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【動詞公式③】：前面有 must be，後面直接接介系詞 to（沒名詞）＝ 被動 p.p.！"}, {"id": "en_quiz_p5_09", "lang": "en", "type": "quiz", "category": "字尾認詞性", "level_score": 550, "question": "The _____ of the new warehouse will allow us to store twice as much merchandise.", "options": ["expand", "expansive", "expansion", "expansively"], "answer": 2, "clue_before": "The", "clue_after": "of", "brief_explanation": "套用【字尾認詞性】：冠詞 The 和介系詞 of 中間必放「名詞」，找名詞字尾 -tion！", "detail_explanation": "The + 名詞 + of，-sion/-tion 結尾的 expansion 為名詞。", "option_breakdown": ["A. expand ❌", "B. expansive ❌", "C. expansion ✅", "D. expansively ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【字尾認詞性】：冠詞 The 和介系詞 of 中間必放「名詞」，找名詞字尾 -tion！"}, {"id": "en_quiz_p5_10", "lang": "en", "type": "quiz", "category": "字尾認詞性", "level_score": 550, "question": "Our company offers a very _____ compensation package to attract top talent.", "options": ["compete", "competition", "competitive", "competitively"], "answer": 2, "clue_before": "very", "clue_after": "compensation", "brief_explanation": "套用【字尾認詞性】：副詞 very 後面、名詞前面必放「形容詞」，找形容詞字尾 -ive！", "detail_explanation": "修飾名詞片語需用形容詞，-ive 結尾的 competitive（具競爭力的）為正解。", "option_breakdown": ["A. compete ❌", "B. competition ❌", "C. competitive ✅", "D. competitively ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【字尾認詞性】：副詞 very 後面、名詞前面必放「形容詞」，找形容詞字尾 -ive！"}, {"id": "en_quiz_p5_11", "lang": "en", "type": "quiz", "category": "字尾認詞性", "level_score": 550, "question": "The factory has _____ provided high-grade products to its overseas clients.", "options": ["consistent", "consistently", "consistency", "consist"], "answer": 1, "clue_before": "has", "clue_after": "provided", "brief_explanation": "套用【字尾認詞性】：助動詞 has 與動詞 provided 中間，遮掉句子仍完整，選 -ly 副詞！", "detail_explanation": "修飾動詞 provided 需用副詞 -ly，故選 consistently。", "option_breakdown": ["A. consistent ❌", "B. consistently ✅", "C. consistency ❌", "D. consist ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【字尾認詞性】：助動詞 has 與動詞 provided 中間，遮掉句子仍完整，選 -ly 副詞！"}, {"id": "en_quiz_p5_12", "lang": "en", "type": "quiz", "category": "四大詞性位置", "level_score": 550, "question": "Please review the _____ schedule before we finalize the hotel bookings.", "options": ["tentative", "tentatively", "tentativeness", "tent"], "answer": 0, "clue_before": "the", "clue_after": "schedule", "brief_explanation": "套用【四大詞性位置】：the ＋ [形容詞] ＋ 名詞 (schedule)！", "detail_explanation": "the 與名詞 schedule 之間填入形容詞 tentative（暫定的）。", "option_breakdown": ["A. tentative ✅", "B. tentatively ❌", "C. tentativeness ❌", "D. tent ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【四大詞性位置】：the ＋ [形容詞] ＋ 名詞 (schedule)！"}, {"id": "en_quiz_p5_13", "lang": "en", "type": "quiz", "category": "四大詞性位置", "level_score": 550, "question": "The newly hired manager is _____ for overseeing the entire sales division.", "options": ["response", "responsibility", "responsible", "responsibly"], "answer": 2, "clue_before": "is", "clue_after": "for", "brief_explanation": "套用【四大詞性位置】：be 動詞 (is) ＋ [形容詞] ＋ 介系詞 (for)！", "detail_explanation": "be responsible for（對...負責），be 動詞後接形容詞。", "option_breakdown": ["A. response ❌", "B. responsibility ❌", "C. responsible ✅", "D. responsibly ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【四大詞性位置】：be 動詞 (is) ＋ [形容詞] ＋ 介系詞 (for)！"}, {"id": "en_quiz_p5_14", "lang": "en", "type": "quiz", "category": "四大詞性位置", "level_score": 550, "question": "_____, the keynote speaker had to cancel her appearance due to a flight delay.", "options": ["Unfortunate", "Unfortunately", "Fortune", "Fortunate"], "answer": 1, "clue_before": "_______,", "clue_after": "the keynote", "brief_explanation": "套用【四大詞性位置】：放在句首＋逗號修飾整句，直接選 -ly 副詞！", "detail_explanation": "句首加逗號修飾整個句子，必選副詞 Unfortunately。", "option_breakdown": ["A. Unfortunate ❌", "B. Unfortunately ✅", "C. Fortune ❌", "D. Fortunate ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【四大詞性位置】：放在句首＋逗號修飾整句，直接選 -ly 副詞！"}, {"id": "en_quiz_p5_15", "lang": "en", "type": "quiz", "category": "代名詞位置", "level_score": 500, "question": "Mr. Tanaka completed the complex financial audit entirely by _____.", "options": ["he", "him", "his", "himself"], "answer": 3, "clue_before": "by", "clue_after": "_______", "brief_explanation": "套用【代名詞位置】：看到 by ______（獨自一人），直接選反身代名詞！", "detail_explanation": "by + 反身代名詞（by himself）表示「獨自地」。", "option_breakdown": ["A. he ❌", "B. him ❌", "C. his ❌", "D. himself ✅"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【代名詞位置】：看到 by ______（獨自一人），直接選反身代名詞！"}, {"id": "en_quiz_p5_16", "lang": "en", "type": "quiz", "category": "代名詞位置", "level_score": 500, "question": "All employees must submit _____ travel receipts by the end of the month.", "options": ["they", "them", "their", "themselves"], "answer": 2, "clue_before": "submit", "clue_after": "travel", "brief_explanation": "套用【代名詞位置】：空格後面緊接名詞 (travel receipts)，直接選所有格！", "detail_explanation": "名詞前需用所有格 their（他們的）。", "option_breakdown": ["A. they ❌", "B. them ❌", "C. their ✅", "D. themselves ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【代名詞位置】：空格後面緊接名詞 (travel receipts)，直接選所有格！"}, {"id": "en_quiz_p5_17", "lang": "en", "type": "quiz", "category": "代名詞位置", "level_score": 500, "question": "Please contact _____ directly if you notice any billing discrepancy.", "options": ["we", "us", "our", "ourselves"], "answer": 1, "clue_before": "contact", "clue_after": "directly", "brief_explanation": "套用【代名詞位置】：放在及物動詞 contact 後面，選受格！", "detail_explanation": "動詞 contact 後面需接受格 us。", "option_breakdown": ["A. we ❌", "B. us ✅", "C. our ❌", "D. ourselves ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【代名詞位置】：放在及物動詞 contact 後面，選受格！"}, {"id": "en_quiz_p5_18", "lang": "en", "type": "quiz", "category": "介系詞/連接詞與配對", "level_score": 600, "question": "_____ the heavy rain, the outdoor promotional event attracted hundreds of visitors.", "options": ["Although", "Even though", "Despite", "Whereas"], "answer": 2, "clue_before": "_______", "clue_after": "the heavy rain,", "brief_explanation": "套用【介系詞 vs 連接詞】：逗號前只有名詞片語 the heavy rain（沒有動詞），選介系詞！", "detail_explanation": "the heavy rain 沒有動詞，故選介系詞 Despite。", "option_breakdown": ["A. Although ❌", "B. Even though ❌", "C. Despite ✅", "D. Whereas ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【介系詞 vs 連接詞】：逗號前只有名詞片語 the heavy rain（沒有動詞），選介系詞！"}, {"id": "en_quiz_p5_19", "lang": "en", "type": "quiz", "category": "介系詞/連接詞與配對", "level_score": 600, "question": "Mr. Hawkesby demanded that the unfair clause _____ removed immediately.", "options": ["is", "was", "be", "being"], "answer": 2, "clue_before": "demanded that", "clue_after": "clause", "brief_explanation": "套用【固定配對】：demand that + 主詞 + 原形動詞（不管主詞是誰都用原形）！", "detail_explanation": "要求動詞 demand 後接 that 子句，動詞必用原形 be。", "option_breakdown": ["A. is ❌", "B. was ❌", "C. be ✅", "D. being ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【固定配對】：demand that + 主詞 + 原形動詞（不管主詞是誰都用原形）！"}, {"id": "en_quiz_p5_20", "lang": "en", "type": "quiz", "category": "介系詞/連接詞與配對", "level_score": 600, "question": "The new software will improve _____ efficiency and data security.", "options": ["either", "neither", "both", "not only"], "answer": 2, "clue_before": "improve", "clue_after": "and", "brief_explanation": "套用【固定配對】：看到後面的 and，前面直接找好搭檔 both！", "detail_explanation": "固定配對 both A and B（A 與 B 兩者皆）。", "option_breakdown": ["A. either ❌", "B. neither ❌", "C. both ✅", "D. not only ❌"], "translation": "", "memory_method": "交錯練習 ＋ 結構提示", "memory_tip": "套用【固定配對】：看到後面的 and，前面直接找好搭檔 both！"}, {"id": "en_listen_out_of_stock", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "out of stock", "paraphrase": "unavailable / sold out", "meaning": "缺貨 / 售完", "tip": "聽到 out of stock，選項常改寫成 unavailable / sold out。"}, {"id": "en_listen_postpone", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "postpone / put off", "paraphrase": "delay / reschedule", "meaning": "延後 / 改期", "tip": "聽到 postpone / put off，選項常改寫成 delay / reschedule。"}, {"id": "en_listen_complimentary", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "complimentary", "paraphrase": "free of charge / at no cost", "meaning": "免費的", "tip": "聽到 complimentary，選項常改寫成 free of charge / at no cost。"}, {"id": "en_listen_mandatory", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "mandatory / compulsory", "paraphrase": "required / necessary", "meaning": "強制的 / 必須的", "tip": "聽到 mandatory / compulsory，選項常改寫成 required / necessary。"}, {"id": "en_listen_resume", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "resume", "paraphrase": "start again / continue", "meaning": "恢復 / 重新開始", "tip": "聽到 resume，選項常改寫成 start again / continue。"}, {"id": "en_listen_cut_down_on", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "cut down on", "paraphrase": "reduce / lower", "meaning": "減少 / 降低", "tip": "聽到 cut down on，選項常改寫成 reduce / lower。"}, {"id": "en_listen_turn_down", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "turn down", "paraphrase": "reject / decline", "meaning": "拒絕", "tip": "聽到 turn down，選項常改寫成 reject / decline。"}, {"id": "en_listen_look_over", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "look over", "paraphrase": "review / examine", "meaning": "檢視 / 審查", "tip": "聽到 look over，選項常改寫成 review / examine。"}, {"id": "en_listen_figure_out", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "figure out", "paraphrase": "determine / solve", "meaning": "弄清楚 / 解決", "tip": "聽到 figure out，選項常改寫成 determine / solve。"}, {"id": "en_listen_in_charge_of", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "in charge of", "paraphrase": "responsible for", "meaning": "負責", "tip": "聽到 in charge of，選項常改寫成 responsible for。"}, {"id": "en_listen_ahead_of_schedule", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "ahead of schedule", "paraphrase": "early / earlier than planned", "meaning": "提前", "tip": "聽到 ahead of schedule，選項常改寫成 early / earlier than planned。"}, {"id": "en_listen_behind_schedule", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "behind schedule", "paraphrase": "late / delayed", "meaning": "落後進度", "tip": "聽到 behind schedule，選項常改寫成 late / delayed。"}, {"id": "en_listen_sign_up_for", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "sign up for", "paraphrase": "register for / enroll in", "meaning": "報名 / 註冊", "tip": "聽到 sign up for，選項常改寫成 register for / enroll in。"}, {"id": "en_listen_fill_out", "lang": "en", "type": "listening", "level_score": 500, "audio_text": "fill out", "paraphrase": "complete (a form)", "meaning": "填寫表格", "tip": "聽到 fill out，選項常改寫成 complete (a form)。"}, {"id": "en_listen_drop_by", "lang": "en", "type": "listening", "level_score": 550, "audio_text": "drop by / stop by", "paraphrase": "visit briefly", "meaning": "順道拜訪", "tip": "聽到 drop by / stop by，選項常改寫成 visit briefly。"}, {"id": "en_listen_run_out_of", "lang": "en", "type": "listening", "level_score": 550, "audio_text": "run out of", "paraphrase": "have no more / deplete", "meaning": "用完 / 耗盡", "tip": "聽到 run out of，選項常改寫成 have no more / deplete。"}, {"id": "en_listen_carry_out", "lang": "en", "type": "listening", "level_score": 550, "audio_text": "carry out", "paraphrase": "implement / conduct", "meaning": "執行 / 進行", "tip": "聽到 carry out，選項常改寫成 implement / conduct。"}, {"id": "en_listen_call_off", "lang": "en", "type": "listening", "level_score": 550, "audio_text": "call off", "paraphrase": "cancel", "meaning": "取消", "tip": "聽到 call off，選項常改寫成 cancel。"}, {"id": "en_listen_make_up_for", "lang": "en", "type": "listening", "level_score": 550, "audio_text": "make up for", "paraphrase": "compensate for", "meaning": "彌補 / 補償", "tip": "聽到 make up for，選項常改寫成 compensate for。"}, {"id": "en_listen_get_in_touch_with", "lang": "en", "type": "listening", "level_score": 550, "audio_text": "get in touch with", "paraphrase": "contact / reach", "meaning": "聯繫", "tip": "聽到 get in touch with，選項常改寫成 contact / reach。"}, {"id": "en_listen_right_away", "lang": "en", "type": "listening", "level_score": 550, "audio_text": "right away", "paraphrase": "immediately / promptly", "meaning": "立刻 / 馬上", "tip": "聽到 right away，選項常改寫成 immediately / promptly。"}, {"id": "en_listen_hand_in", "lang": "en", "type": "listening", "level_score": 550, "audio_text": "hand in", "paraphrase": "submit / turn in", "meaning": "繳交 / 提交", "tip": "聽到 hand in，選項常改寫成 submit / turn in。"}];
 
       const SEED_FORMULAS_EN = [
         {
@@ -699,6 +346,7 @@
       };
 
       let importPreview = null;
+      let listeningUI = { masked: false, search: '' };
 
       function loadState() {
         try {
@@ -718,6 +366,14 @@
             if (!sp.wrongQueue) sp.wrongQueue = [];
             if (!sp.formulas) sp.formulas = [];
           });
+          // Non-destructively add any newly bundled seed items missing from saved English space
+          const enSp = parsed.spaces.en;
+          if (enSp && Array.isArray(enSp.items)) {
+            const existingIds = new Set(enSp.items.map(x => x.id));
+            SEED_ITEMS_EN.forEach(it => {
+              if (!existingIds.has(it.id)) enSp.items.push(JSON.parse(JSON.stringify(it)));
+            });
+          }
           return parsed;
         } catch (e) {
           return defaultState();
@@ -1126,7 +782,7 @@
         const qPart = partitionByTarget('quiz');
         const acc = sp.stats.totalAnswered > 0 ? Math.round((sp.stats.totalCorrect / sp.stats.totalAnswered) * 100) : 0;
 
-        const categories = ['詞性位置', '字尾認詞性', '動詞時態', '介系詞', '單字語意'];
+        const categories = ['字尾認詞性', '四大詞性位置', '動詞五步秒殺', '代名詞位置', '介系詞/連接詞與配對'];
         const catRows = categories.map(cat => {
           const s = sp.stats.byCategory[cat] || { correct: 0, total: 0 };
           const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : null;
@@ -1621,7 +1277,7 @@
         const part = partitionByTarget('quiz');
 
         if (quizUI.stage === 'setup') {
-          const cats = ['all', '詞性位置', '字尾認詞性', '動詞時態', '介系詞', '單字語意'];
+          const cats = ['all', '字尾認詞性', '四大詞性位置', '動詞五步秒殺', '代名詞位置', '介系詞/連接詞與配對'];
           document.getElementById('view-quiz').innerHTML = `
             <div class="card p-5 max-w-2xl mx-auto space-y-5">
               <div>
@@ -1886,6 +1542,63 @@
           quizUI.stage = 'result';
         }
         renderQuiz();
+      }
+
+      // ============================================================
+      // 10.5. View: LISTENING (High-frequency Synonym Replacements)
+      // ============================================================
+      function renderListening() {
+        const sp = getSpace();
+        const part = partitionByTarget('listening');
+        const q = (listeningUI.search || '').trim().toLowerCase();
+        const list = part.active.filter(item => {
+          if (!q) return true;
+          return [item.audio_text, item.paraphrase, item.meaning, item.tip].join(' ').toLowerCase().includes(q);
+        });
+
+        document.getElementById('view-listening').innerHTML = `
+          <div class="card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg sm:text-xl font-bold">🎧 聽力高頻同義替換（開放 ${part.active.length} 組）</h2>
+                <p class="text-xs muted mt-0.5">點擊左側英文即可發音，開啟右側遮蔽可自我抽考。${part.locked.length ? `另有 ${part.locked.length} 組進階項目已鎖定。` : ''}</p>
+              </div>
+              <button id="listen-mask-btn" class="btn-ghost px-3.5 py-2 text-xs font-bold accent">
+                ${listeningUI.masked ? '👁️ 顯示右側答案' : '👁️ 遮蔽右側測驗'}
+              </button>
+            </div>
+            <input id="listen-search-input" value="${esc(listeningUI.search)}" placeholder="搜尋聽力替換（例：postpone, stock, 免費...）" class="w-full card-2 px-3.5 py-2.5 text-sm outline-none" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${list.map(item => `
+                <button type="button" data-listen-speak="${esc(item.audio_text)}" class="card-2 p-3.5 text-left flex items-center justify-between gap-3 hover:border-emerald-400 transition">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold truncate">🔊 ${esc(item.audio_text)}</div>
+                    <div class="text-[11px] muted mt-0.5">${item.level_score || 500} 分</div>
+                  </div>
+                  <div class="text-right shrink-0 ${listeningUI.masked ? 'blur-sm select-none' : ''}">
+                    <div class="text-xs sm:text-sm font-bold accent">${esc(item.paraphrase)}</div>
+                    <div class="text-[11px] muted">${esc(item.meaning)}</div>
+                  </div>
+                </button>
+              `).join('') || `<div class="col-span-full text-center py-6 muted text-sm">目前沒有符合條件的聽力替換項目。</div>`}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('listen-mask-btn').addEventListener('click', () => {
+          listeningUI.masked = !listeningUI.masked;
+          renderListening();
+        });
+        document.getElementById('listen-search-input').addEventListener('input', (e) => {
+          listeningUI.search = e.target.value;
+          renderListening();
+          const inp = document.getElementById('listen-search-input');
+          inp.focus();
+          inp.setSelectionRange(inp.value.length, inp.value.length);
+        });
+        document.querySelectorAll('[data-listen-speak]').forEach(b => {
+          b.addEventListener('click', () => speak(b.dataset.listenSpeak.split('/')[0].trim()));
+        });
       }
 
       // ============================================================
@@ -2177,6 +1890,7 @@
         if (t === 'home') renderHome();
         else if (t === 'vocab') renderVocab();
         else if (t === 'quiz') renderQuiz();
+        else if (t === 'listening') renderListening();
         else if (t === 'notes') renderNotes();
         else if (t === 'sync') renderSync();
       }
