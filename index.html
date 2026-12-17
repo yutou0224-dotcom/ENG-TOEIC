@@ -1978,8 +1978,8 @@
             <!-- Right: Cloud Sync & Backup -->
             <div class="lg:col-span-5 space-y-4">
               <div class="card p-5 space-y-3">
-                <h3 class="text-base font-bold">☁️ 三裝置即時同步（Firebase）</h3>
-                <p class="text-xs muted">手機、電腦、小米 Pad 8 Pro 都輸入<strong>同一組個人同步金鑰</strong>（英文＋數字），進度與題庫就會自動即時同步。</p>
+                <h3 class="text-base font-bold">☁️ 跨裝置即時同步（Firebase）</h3>
+                <p class="text-xs muted">在手機、平板或電腦等所有裝置輸入<strong>同一組個人同步金鑰</strong>（英文＋數字），進度與題庫就會自動即時同步。</p>
                 <input id="sync-key-input" value="${esc(state.syncKey)}" placeholder="輸入你的同步金鑰（例：yuteng2026）" class="w-full card-2 px-3 py-2.5 text-sm outline-none" />
                 <div class="grid grid-cols-3 gap-2">
                   <button id="save-sync-key" class="btn-primary py-2 text-xs">啟用同步</button>
@@ -2209,7 +2209,7 @@
         if (e.target.id === 'modal-root') closeModal();
       });
 
-      // Keyboard shortcuts for PC & Xiaomi Pad 8 Pro
+      // Keyboard shortcuts for PC & tablet
       document.addEventListener('keydown', (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
         if (state.activeTab === 'vocab' && vocabUI.mode === 'flashcard') {
