@@ -386,6 +386,8 @@
       let vocabUI = {
         mode: 'pump', // 'pump' | 'flashcard' | 'blind' | 'list'
         index: 0,
+        currentId: null,
+        lastRateAt: 0,
         flipped: false,
         filter: 'active', // 'active' | 'due' | 'locked' | 'archived'
         search: '',
@@ -1494,7 +1496,16 @@
       function renderVocab() {
         const sp = getSpace();
         const { list, part } = getFilteredVocab();
+        if (vocabUI.currentId) {
+          const foundIdx = list.findIndex(x => x.id === vocabUI.currentId);
+          if (foundIdx >= 0) {
+            vocabUI.index = foundIdx;
+          } else {
+            vocabUI.currentId = null;
+          }
+        }
         if (vocabUI.index >= list.length) vocabUI.index = 0;
+        if (list.length) vocabUI.currentId = list[vocabUI.index].id;
 
         let bodyHtml = '';
         if (vocabUI.mode === 'pump') {
@@ -1948,6 +1959,7 @@
         document.querySelectorAll('[data-vfilter]').forEach(b => b.addEventListener('click', () => {
           vocabUI.filter = b.dataset.vfilter;
           vocabUI.index = 0;
+          vocabUI.currentId = null;
           vocabUI.flipped = false;
           vocabUI.blindItem = null;
           renderVocab();
@@ -1956,6 +1968,7 @@
         if (vSearchEl) vSearchEl.addEventListener('input', (e) => {
           vocabUI.search = e.target.value;
           vocabUI.index = 0;
+          vocabUI.currentId = null;
           renderVocab();
           const inp = document.getElementById('vocab-search');
           inp.focus();
@@ -1980,14 +1993,33 @@
           p.archived = !p.archived;
           saveState();
           showToast(p.archived ? '已標記封存，不再佔用複習額度' : '已解除封存');
+          vocabUI.currentId = null;
           vocabUI.flipped = false;
           renderVocab();
         });
         document.querySelectorAll('[data-srs]').forEach(b => b.addEventListener('click', () => {
           if (!list.length) return;
-          const item = list[vocabUI.index];
-          updateSM2(item.id, b.dataset.srs, Date.now() - (vocabUI.startedAt || Date.now()));
-          vocabUI.index = (vocabUI.index + 1) % list.length;
+          const nowTs = Date.now();
+          if (nowTs - (vocabUI.lastRateAt || 0) < 220) return;
+          vocabUI.lastRateAt = nowTs;
+          const prevIdx = vocabUI.index;
+          const item = list[prevIdx];
+          if (!item) return;
+          updateSM2(item.id, b.dataset.srs, nowTs - (vocabUI.startedAt || nowTs));
+          const nextList = getFilteredVocab().list;
+          const stillIdx = nextList.findIndex(x => x.id === item.id);
+          if (!nextList.length) {
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+          } else if (stillIdx >= 0) {
+            // Item remains in list (e.g. '開放' tab): advance by 1
+            vocabUI.index = (stillIdx + 1) % nextList.length;
+            vocabUI.currentId = nextList[vocabUI.index].id;
+          } else {
+            // Item left list (e.g. '待複習' tab): next item shifted into prevIdx, do NOT +1
+            vocabUI.index = prevIdx < nextList.length ? prevIdx : 0;
+            vocabUI.currentId = nextList[vocabUI.index].id;
+          }
           vocabUI.flipped = false;
           vocabUI.startedAt = Date.now();
           showToast(b.dataset.srs === 'good' ? '已拉長複習間隔' : b.dataset.srs === 'hard' ? '明天再複習一次' : '5 分鐘後重新考你');
