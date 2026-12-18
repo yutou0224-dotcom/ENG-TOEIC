@@ -132,6 +132,24 @@
       main { padding-bottom: 88px; }
     }
     .bar-bg { background: rgba(147, 171, 168, 0.18); border-radius: 999px; overflow: hidden; }
+  
+    /* PhrasePump Mode Styles */
+    .pump-seg-bar { display: flex; gap: 3px; width: 100%; align-items: center; }
+    .pump-seg { height: 10px; flex: 1; border-radius: 3px; transition: opacity 0.15s, transform 0.15s; }
+    .pump-seg.seg-new { background: #f59e0b; }
+    .pump-seg.seg-cloze { background: #8b5cf6; }
+    .pump-seg.seg-listen { background: #10b981; }
+    .pump-seg.seg-todo { opacity: 0.28; }
+    .pump-seg.seg-done { opacity: 1; }
+    .pump-seg.seg-curr { opacity: 1; transform: scaleY(1.45); box-shadow: 0 0 8px rgba(255,255,255,0.45); }
+    .pump-chip { display: inline-block; padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 600; border: 1px solid rgba(245,158,11,0.55); background: rgba(245,158,11,0.1); color: var(--text); }
+    .pump-toggle { width: 40px; height: 22px; border-radius: 999px; background: var(--border); position: relative; transition: background 0.18s; cursor: pointer; border: none; flex-shrink: 0; }
+    .pump-toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.18s; }
+    .pump-toggle.is-on { background: #8b5cf6; }
+    .pump-toggle.is-on::after { transform: translateX(18px); }
+    .cloze-blank { display: inline-block; min-width: 72px; padding: 0 10px; margin: 0 3px; border-bottom: 2px dashed #8b5cf6; color: #a78bfa; font-weight: 800; text-align: center; border-radius: 6px; background: rgba(139,92,246,0.14); }
+    .cloze-revealed { display: inline-block; padding: 1px 10px; margin: 0 2px; border-radius: 8px; background: rgba(86,194,168,0.22); color: var(--accent); font-weight: 900; border: 1px solid rgba(86,194,168,0.45); }
+
   </style>
 </head>
 <body>
@@ -322,7 +340,7 @@
 
       // Transient UI state
       let vocabUI = {
-        mode: 'flashcard', // 'flashcard' | 'blind' | 'list'
+        mode: 'pump', // 'pump' | 'flashcard' | 'blind' | 'list'
         index: 0,
         flipped: false,
         filter: 'active', // 'active' | 'due' | 'locked' | 'archived'
@@ -332,6 +350,230 @@
         blindSelected: null,
         startedAt: 0
       };
+
+
+      let pumpUI = {
+        stage: 'setup', // 'setup' | 'running' | 'done'
+        cardCount: 20, // 10 (低標) | 20 | 40 | 60 | 100
+        listeningEnabled: true,
+        listenBeforeTest: 2, // 0 | 1 | 2 | 3
+        mixMode: false,
+        colorFilter: 'all', // 'all' | 'green' | 'yellow' | 'red'
+        queue: [],
+        idx: 0,
+        revealed: false,
+        hintShown: false,
+        startedAt: 0,
+        stats: { newDone: 0, clozeGood: 0, clozeHard: 0, clozeAgain: 0, listenDone: 0, totalMs: 0, ratedCount: 0 }
+      };
+
+      function getWordColor(itemId) {
+        const p = getProgress(itemId);
+        if (!p.lastSeen) return 'new';
+        if ((p.wrongCount || 0) > 0 && (p.reps || 0) === 0) return 'red';
+        if ((p.reps || 0) >= 2) return 'green';
+        return 'yellow';
+      }
+
+      function buildClozeSentence(item) {
+        const raw = item.exam_sentence || item.daily_sentence || `We use the word ${item.word} in business English.`;
+        const w = (item.word || '').trim();
+        if (!w) return { raw, masked: raw, matched: w };
+        const escW = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const stem = w.length > 4 && /[ey]$/.test(w) ? w.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : escW;
+        const re = new RegExp(`\\b(${escW}[a-z]{0,4}|${stem}(?:ed|ing|es|ies|s|d))\\b`, 'i');
+        const m = raw.match(re);
+        if (m) {
+          return {
+            raw,
+            masked: raw.replace(re, '___BLANK___'),
+            matched: m[0]
+          };
+        }
+        return { raw, masked: raw + ' （目標字：___BLANK___）', matched: w };
+      }
+
+      function computePumpPlan() {
+        const part = partitionByTarget('vocab');
+        let pool = part.active.slice();
+        if (pumpUI.colorFilter !== 'all') {
+          pool = pool.filter(it => getWordColor(it.id) === pumpUI.colorFilter);
+        }
+        const total = pumpUI.cardCount;
+        const unseen = pool.filter(it => !getProgress(it.id).lastSeen);
+        const seen = pool.filter(it => !!getProgress(it.id).lastSeen);
+
+        const maxNew = pumpUI.colorFilter === 'all' ? Math.min(unseen.length, Math.max(2, Math.round(total * 0.2))) : 0;
+        const pickedNew = unseen.slice(0, maxNew);
+        const remain = Math.max(0, total - pickedNew.length);
+
+        let listenCount = 0;
+        let clozeCount = remain;
+        if (pumpUI.listeningEnabled && remain > 0) {
+          listenCount = Math.max(1, Math.round(remain * 0.4));
+          clozeCount = Math.max(0, remain - listenCount);
+        }
+
+        const reviewPool = seen.length ? seen : pool;
+        const needPreListen = reviewPool.filter(it => {
+          const p = getProgress(it.id);
+          return (p.reps || 0) >= 1 && (p.preListenCount || 0) < pumpUI.listenBeforeTest;
+        });
+        const readyForCloze = reviewPool.filter(it => !needPreListen.includes(it));
+
+        const pickN = (primary, fallback, n) => {
+          const out = [];
+          const src = [...shuffle(primary), ...shuffle(fallback)];
+          if (!src.length) return out;
+          for (let i = 0; i < n; i++) out.push(src[i % src.length]);
+          return out;
+        };
+
+        const listenItems = pickN(needPreListen, [...pickedNew, ...reviewPool], listenCount);
+        const clozeItems = pickN([...pickedNew, ...readyForCloze], reviewPool, clozeCount);
+
+        return {
+          pool,
+          unseen,
+          seen,
+          pickedNew,
+          clozeItems,
+          listenItems,
+          counts: {
+            new: pickedNew.length,
+            cloze: clozeItems.length,
+            listen: listenItems.length,
+            total: pickedNew.length + clozeItems.length + listenItems.length
+          }
+        };
+      }
+
+      function startPumpSession() {
+        const plan = computePumpPlan();
+        if (!plan.counts.total) {
+          showToast('這個篩選條件目前沒有單字，請切換成「所有項目」');
+          return;
+        }
+        const newCards = plan.pickedNew.map(item => ({ kind: 'new', item, cloze: buildClozeSentence(item) }));
+        const clozeCards = plan.clozeItems.map(item => ({ kind: 'cloze', item, cloze: buildClozeSentence(item) }));
+        const listenCards = plan.listenItems.map(item => ({ kind: 'listen', item, cloze: buildClozeSentence(item) }));
+
+        let rest = [];
+        if (pumpUI.mixMode && clozeCards.length && listenCards.length) {
+          const maxLen = Math.max(clozeCards.length, listenCards.length);
+          for (let i = 0; i < maxLen; i++) {
+            if (i < clozeCards.length) rest.push(clozeCards[i]);
+            if (i < listenCards.length) rest.push(listenCards[i]);
+          }
+        } else {
+          rest = [...clozeCards, ...listenCards];
+        }
+
+        pumpUI.queue = [...newCards, ...rest];
+        pumpUI.idx = 0;
+        pumpUI.revealed = false;
+        pumpUI.hintShown = false;
+        pumpUI.stage = 'running';
+        pumpUI.startedAt = Date.now();
+        pumpUI.stats = { newDone: 0, clozeGood: 0, clozeHard: 0, clozeAgain: 0, listenDone: 0, totalMs: 0, ratedCount: 0 };
+        renderVocab();
+        autoSpeakCurrentPumpCard();
+      }
+
+      function autoSpeakCurrentPumpCard() {
+        if (pumpUI.stage !== 'running' || !pumpUI.queue.length) return;
+        const card = pumpUI.queue[pumpUI.idx];
+        if (!card) return;
+        if (card.kind === 'listen') {
+          speak(card.cloze.raw);
+        } else if (card.kind === 'new') {
+          speak(card.item.word);
+        }
+      }
+
+      function advancePumpCard() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (pumpUI.idx + 1 >= pumpUI.queue.length) {
+          pumpUI.stage = 'done';
+          renderVocab();
+          return;
+        }
+        pumpUI.idx += 1;
+        pumpUI.revealed = false;
+        pumpUI.hintShown = false;
+        pumpUI.startedAt = Date.now();
+        renderVocab();
+        autoSpeakCurrentPumpCard();
+      }
+
+      function ratePumpCloze(rating) {
+        const card = pumpUI.queue[pumpUI.idx];
+        if (!card) return;
+        const elapsed = Date.now() - (pumpUI.startedAt || Date.now());
+        updateSM2(card.item.id, rating, elapsed);
+        pumpUI.stats.totalMs += elapsed;
+        pumpUI.stats.ratedCount += 1;
+        if (rating === 'good') pumpUI.stats.clozeGood += 1;
+        else if (rating === 'hard') pumpUI.stats.clozeHard += 1;
+        else {
+          pumpUI.stats.clozeAgain += 1;
+          // Re-queue missed card 3 slots later for active recall reinforcement
+          const reinsertAt = Math.min(pumpUI.queue.length, pumpUI.idx + 3);
+          pumpUI.queue.splice(reinsertAt, 0, { ...card });
+        }
+        advancePumpCard();
+      }
+
+      function completePumpNewOrListen(requeue) {
+        const card = pumpUI.queue[pumpUI.idx];
+        if (!card) return;
+        const p = getProgress(card.item.id);
+        if (card.kind === 'new') {
+          if (!p.lastSeen) p.lastSeen = Date.now();
+          pumpUI.stats.newDone += 1;
+          saveState();
+        } else if (card.kind === 'listen') {
+          p.lastSeen = Date.now();
+          p.preListenCount = (p.preListenCount || 0) + 1;
+          const sp = getSpace();
+          sp.stats.todayDone = (sp.stats.todayDone || 0) + 1;
+          pumpUI.stats.listenDone += 1;
+          if (requeue) {
+            const reinsertAt = Math.min(pumpUI.queue.length, pumpUI.idx + 3);
+            pumpUI.queue.splice(reinsertAt, 0, { ...card });
+          }
+          saveState();
+        }
+        advancePumpCard();
+      }
+
+      function renderPumpSegBar(queueOrCounts, currentIdx) {
+        // If running, show actual queue (scaled to <= 42 segments if >42)
+        let segs = [];
+        if (Array.isArray(queueOrCounts)) {
+          const q = queueOrCounts;
+          const total = q.length || 1;
+          const maxBars = Math.min(total, 42);
+          for (let i = 0; i < maxBars; i++) {
+            const mappedIdx = Math.floor((i / maxBars) * total);
+            const item = q[mappedIdx];
+            const cls = item.kind === 'new' ? 'seg-new' : item.kind === 'cloze' ? 'seg-cloze' : 'seg-listen';
+            const stateCls = mappedIdx < currentIdx ? 'seg-done' : mappedIdx === currentIdx ? 'seg-curr' : 'seg-todo';
+            segs.push(`<div class="pump-seg ${cls} ${stateCls}"></div>`);
+          }
+        } else {
+          const c = queueOrCounts;
+          const total = c.total || 1;
+          const maxBars = Math.min(total, 40);
+          const nB = Math.round((c.new / total) * maxBars);
+          const cB = Math.round((c.cloze / total) * maxBars);
+          const lB = Math.max(0, maxBars - nB - cB);
+          for (let i = 0; i < nB; i++) segs.push('<div class="pump-seg seg-new seg-done"></div>');
+          for (let i = 0; i < cB; i++) segs.push('<div class="pump-seg seg-cloze seg-done"></div>');
+          for (let i = 0; i < lB; i++) segs.push('<div class="pump-seg seg-listen seg-done"></div>');
+        }
+        return `<div class="pump-seg-bar">${segs.join('')}</div>`;
+      }
 
       let quizUI = {
         stage: 'setup', // 'setup' | 'running' | 'result'
@@ -1061,7 +1303,254 @@
         if (vocabUI.index >= list.length) vocabUI.index = 0;
 
         let bodyHtml = '';
-        if (vocabUI.mode === 'flashcard') {
+        if (vocabUI.mode === 'pump') {
+          const allActive = part.active;
+          const cNew = allActive.filter(x => getWordColor(x.id) === 'new').length;
+          const cRed = allActive.filter(x => getWordColor(x.id) === 'red').length;
+          const cYellow = allActive.filter(x => getWordColor(x.id) === 'yellow').length;
+          const cGreen = allActive.filter(x => getWordColor(x.id) === 'green').length;
+
+          if (pumpUI.stage === 'setup') {
+            const plan = computePumpPlan();
+            const previewChips = plan.unseen.slice(0, 14).map(it => `<span class="pump-chip">${esc(it.word)}</span>`).join('');
+            bodyHtml = `
+              <div class="card p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h2 class="text-xl sm:text-2xl font-black tracking-tight">⚡ 情境快刷</h2>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(139,92,246,0.18); color: #a78bfa;">PhrasePump 模式</span>
+                    </div>
+                    <p class="text-xs muted mt-1">新字導入 ＋ 例句挖空測驗 ＋ 盲聽磨耳朵，一輪刷完直接收工</p>
+                  </div>
+                  <div class="flex items-center gap-4 text-center">
+                    <div><div class="text-lg font-black">${part.due.length}</div><div class="text-[11px] muted">待複習</div></div>
+                    <div><div class="text-lg font-black" style="color:#f59e0b;">${cYellow + cRed}</div><div class="text-[11px] muted">學習中</div></div>
+                    <div><div class="text-lg font-black" style="color:#10b981;">${cGreen}</div><div class="text-[11px] muted">已熟記</div></div>
+                    <div><div class="text-lg font-black accent">${sp.stats.todayDone || 0}</div><div class="text-[11px] muted">今日已刷</div></div>
+                  </div>
+                </div>
+
+                <!-- Session Size + Start CTA -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs muted mr-1">練習設定</span>
+                    ${[
+                      { n: 10, label: '🛟 低標 10' },
+                      { n: 20, label: '20' },
+                      { n: 40, label: '40' },
+                      { n: 60, label: '60' },
+                      { n: 100, label: '100' }
+                    ].map(opt => `
+                      <button type="button" data-pump-count="${opt.n}" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border transition ${pumpUI.cardCount === opt.n ? 'text-white' : 'btn-ghost'}" style="${pumpUI.cardCount === opt.n ? 'background: #8b5cf6; border-color: #8b5cf6;' : ''}">${opt.label}</button>
+                    `).join('')}
+                    <span class="text-xs muted ml-1">卡片</span>
+                  </div>
+                  <button type="button" id="pump-start-btn" class="px-7 py-2.5 rounded-full font-black text-sm text-white shadow-lg transition hover:opacity-95" style="background: linear-gradient(135deg, #9333ea, #7c3aed);">🚀 開始練習</button>
+                </div>
+
+                <!-- 3-color Segmented Progress Bar -->
+                <div>
+                  ${renderPumpSegBar(plan.counts, 0)}
+                </div>
+
+                <!-- 3-Column Breakdown -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                  <!-- Col 1: New Words -->
+                  <div class="card-2 p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <div class="font-bold text-sm">🌱 新單字</div>
+                      <span class="text-xs font-bold" style="color: #f59e0b;">最多 ${plan.counts.new} 個</span>
+                    </div>
+                    <p class="text-xs muted leading-relaxed">尚未看過的新單字進入本輪練習（待學共 ${cNew} 字）。</p>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                      ${previewChips || '<span class="text-xs muted">目前目標分數內的新字都看過囉！</span>'}
+                      ${plan.unseen.length > 14 ? `<span class="text-xs muted self-center">+${plan.unseen.length - 14} 等待中</span>` : ''}
+                    </div>
+                  </div>
+
+                  <!-- Col 2: Cloze Test -->
+                  <div class="card-2 p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <div class="font-bold text-sm">❓ 句子挖空測驗</div>
+                      <span class="text-xs font-bold" style="color: #a78bfa;">約 ${plan.counts.cloze} 張卡片</span>
+                    </div>
+                    <p class="text-xs muted leading-relaxed">顯示挖空後的真實考題例句，先靠前後文回想目標單字與意思，再按空白鍵揭曉並計入 SRS 記憶曲線。</p>
+                  </div>
+
+                  <!-- Col 3: Blind Listening + Fine Controls -->
+                  <div class="card-2 p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                      <div class="font-bold text-sm">🔊 盲聽練習 <span class="text-xs font-bold ml-1" style="color: #10b981;">約 ${plan.counts.listen} 張</span></div>
+                      <button type="button" id="pump-listen-toggle" class="pump-toggle ${pumpUI.listeningEnabled ? 'is-on' : ''}" aria-label="切換聽力練習"></button>
+                    </div>
+                    <p class="text-xs muted leading-relaxed">先盲聽例句再顯示文字，不扣分純磨耳朵（開啟時佔本輪約 40%）。</p>
+
+                    <div class="pt-1 border-t space-y-2.5" style="border-color: var(--border);">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold">測驗前聆聽次數</span>
+                        <div class="flex gap-1">
+                          ${[0, 1, 2, 3].map(n => `
+                            <button type="button" data-pump-prelisten="${n}" class="w-7 h-7 rounded-md text-xs font-bold border ${pumpUI.listenBeforeTest === n ? 'text-white' : 'btn-ghost'}" style="${pumpUI.listenBeforeTest === n ? 'background: #8b5cf6; border-color: #8b5cf6;' : ''}">${n}</button>
+                          `).join('')}
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold">混合測試與聽力</span>
+                        <button type="button" id="pump-mix-toggle" class="pump-toggle ${pumpUI.mixMode ? 'is-on' : ''}" aria-label="混合測試與聽力"></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Bottom Color Filter -->
+                <div class="pt-3 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border);">
+                  <div class="text-xs muted">熟練度顏色篩選：</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${[
+                      { k: 'all', label: `所有項目 (${allActive.length})` },
+                      { k: 'green', label: `🟢 綠燈熟記 (${cGreen})` },
+                      { k: 'yellow', label: `🟡 黃燈學習 (${cYellow})` },
+                      { k: 'red', label: `🔴 紅燈待加強 (${cRed})` }
+                    ].map(f => `
+                      <button type="button" data-pump-color="${f.k}" class="px-3 py-1 rounded-lg text-xs font-semibold border ${pumpUI.colorFilter === f.k ? 'nav-active' : 'btn-ghost'}">${f.label}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (pumpUI.stage === 'running') {
+            const card = pumpUI.queue[pumpUI.idx];
+            const item = card.item;
+            const kindMeta = card.kind === 'new'
+              ? { label: '🌱 新單字導入', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' }
+              : card.kind === 'cloze'
+              ? { label: '❓ 句子挖空測驗', color: '#a78bfa', bg: 'rgba(139,92,246,0.16)' }
+              : { label: '🔊 盲聽練習（先聽再看字）', color: '#10b981', bg: 'rgba(16,185,129,0.16)' };
+
+            const renderMaskedHtml = () => {
+              const safe = esc(card.cloze.masked);
+              if (pumpUI.revealed) {
+                return safe.replace('___BLANK___', `<span class="cloze-revealed">${esc(card.cloze.matched)}</span>`);
+              }
+              const hint = pumpUI.hintShown && card.cloze.matched ? `${esc(card.cloze.matched[0])}${'_'.repeat(Math.max(2, card.cloze.matched.length - 1))}` : '_____';
+              return safe.replace('___BLANK___', `<span class="cloze-blank">${hint}</span>`);
+            };
+
+            let cardInner = '';
+            if (card.kind === 'new') {
+              cardInner = `
+                <div class="text-center py-4 space-y-2">
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-lg accent" style="background: rgba(86,194,168,0.14);">${esc(item.pos)} · 難度 ${item.level_score}</span>
+                  <div class="text-3xl sm:text-4xl font-black tracking-wide pt-1">${esc(item.word)}</div>
+                  ${item.ipa ? `<div class="text-xs muted">${esc(item.ipa)}</div>` : ''}
+                  <div class="text-lg font-bold accent pt-1">${esc(item.meaning)}</div>
+                  <div class="flex justify-center gap-1.5 pt-2">
+                    <button type="button" data-pspeak="en-US" class="btn-ghost px-3 py-1 text-xs font-bold">🔊 美音</button>
+                    <button type="button" data-pspeak="en-GB" class="btn-ghost px-3 py-1 text-xs font-bold">🔊 英音</button>
+                    <button type="button" id="pump-speak-both" class="btn-ghost px-3 py-1 text-xs font-bold accent">🔁 美英雙播</button>
+                  </div>
+                </div>
+                <div class="card-2 p-4 space-y-2 text-xs sm:text-sm">
+                  <div><strong>考試例句：</strong>${esc(card.cloze.raw)} <button type="button" id="pump-speak-sent" class="ml-1 accent font-bold">🔊</button></div>
+                  ${item.collocations && item.collocations.length ? `<div><strong>高頻搭配：</strong>${item.collocations.map(c => `<span class="inline-block px-2 py-0.5 rounded bg-black/20 mr-1 mb-1">${esc(c)}</span>`).join('')}</div>` : ''}
+                  ${item.memory_tip ? `<div class="p-2.5 rounded-lg" style="background: rgba(86,194,168,0.12);"><strong>🧠 ${esc(item.memory_method || '記憶提示')}：</strong>${esc(item.memory_tip)}</div>` : ''}
+                </div>
+                <button type="button" id="pump-new-next" class="w-full py-3.5 rounded-xl font-black text-sm text-white" style="background: #f59e0b;">認識了，進入下一張（空白鍵）</button>
+              `;
+            } else if (card.kind === 'cloze') {
+              cardInner = `
+                <div class="py-4 space-y-4">
+                  <div class="text-lg sm:text-2xl font-bold leading-relaxed text-center px-2">
+                    ${renderMaskedHtml()}
+                  </div>
+                  <div class="flex flex-wrap justify-center gap-2">
+                    <button type="button" id="pump-speak-sent" class="btn-ghost px-3 py-1.5 text-xs font-bold">🔊 聽完整例句 (R)</button>
+                    ${!pumpUI.revealed ? `<button type="button" id="pump-hint-btn" class="btn-ghost px-3 py-1.5 text-xs font-bold">💡 提示字首</button>` : ''}
+                  </div>
+                  ${!pumpUI.revealed ? `
+                    <div class="text-center pt-2">
+                      <button type="button" id="pump-reveal-btn" class="px-8 py-3 rounded-xl font-black text-sm text-white" style="background: #8b5cf6;">顯示答案（空白鍵）</button>
+                    </div>
+                  ` : `
+                    <div class="card-2 p-4 space-y-2 text-xs sm:text-sm">
+                      <div class="flex items-center justify-between">
+                        <span class="font-black text-base accent">${esc(item.word)} <span class="text-xs muted font-normal">${esc(item.pos)}</span></span>
+                        <span class="font-bold">${esc(item.meaning)}</span>
+                      </div>
+                      ${item.memory_tip ? `<div class="text-xs muted">🧠 ${esc(item.memory_tip)}</div>` : ''}
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" data-prate="again" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(226,109,109,0.14); border-color: rgba(226,109,109,0.4); color: var(--danger);">1 不熟 (待會重考)</button>
+                      <button type="button" data-prate="hard" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(229,184,92,0.14); border-color: rgba(229,184,92,0.4); color: var(--warn);">2 模糊 (明天複習)</button>
+                      <button type="button" data-prate="good" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(91,201,139,0.14); border-color: rgba(91,201,139,0.4); color: var(--ok);">3 秒殺記住</button>
+                    </div>
+                  `}
+                </div>
+              `;
+            } else {
+              // Blind Listening card
+              cardInner = `
+                <div class="py-5 space-y-4 text-center">
+                  <div class="flex justify-center gap-2">
+                    <button type="button" id="pump-speak-sent" class="px-5 py-2.5 rounded-xl font-black text-sm text-white" style="background: #10b981;">🔊 播放例句 (R)</button>
+                    <button type="button" id="pump-speak-slow" class="btn-ghost px-3.5 py-2.5 text-xs font-bold">🐢 慢速聽</button>
+                    <button type="button" id="pump-speak-both-sent" class="btn-ghost px-3.5 py-2.5 text-xs font-bold accent">🔁 美英雙播</button>
+                  </div>
+                  ${!pumpUI.revealed ? `
+                    <div class="py-8 card-2 rounded-2xl">
+                      <div class="text-2xl mb-2">🎧</div>
+                      <div class="text-sm font-bold">先聽懂句子裡的意思，再點下方揭曉文字</div>
+                      <div class="text-xs muted mt-1">聽力模式不扣分，專心抓關鍵字即可</div>
+                    </div>
+                    <button type="button" id="pump-reveal-btn" class="px-8 py-3 rounded-xl font-black text-sm text-white" style="background: #10b981;">揭曉文字（空白鍵）</button>
+                  ` : `
+                    <div class="card-2 p-4 text-left space-y-2">
+                      <div class="text-base sm:text-lg font-bold leading-relaxed">${esc(card.cloze.masked).replace('___BLANK___', `<span class="cloze-revealed">${esc(card.cloze.matched)}</span>`)}</div>
+                      <div class="text-sm accent font-bold">${esc(item.word)}（${esc(item.pos)}）：${esc(item.meaning)}</div>
+                      ${item.before_after ? `<div class="text-xs muted">前後線索：${esc(item.before_after)}</div>` : ''}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button type="button" id="pump-listen-again" class="py-3 rounded-xl font-bold text-sm btn-ghost">沒聽清楚（待會再聽）</button>
+                      <button type="button" id="pump-listen-ok" class="py-3 rounded-xl font-black text-sm text-white" style="background: #10b981;">聽懂了，下一張（空白鍵）</button>
+                    </div>
+                  `}
+                </div>
+              `;
+            }
+
+            bodyHtml = `
+              <div class="card p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <button type="button" id="pump-exit-btn" class="btn-ghost px-3 py-1 text-xs font-bold">← 返回設定</button>
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background: ${kindMeta.bg}; color: ${kindMeta.color};">${kindMeta.label}</span>
+                  <span class="text-xs font-bold muted">${pumpUI.idx + 1} / ${pumpUI.queue.length}</span>
+                </div>
+                ${renderPumpSegBar(pumpUI.queue, pumpUI.idx)}
+                ${cardInner}
+              </div>
+            `;
+          } else {
+            // Done summary
+            const avgSec = pumpUI.stats.ratedCount ? (pumpUI.stats.totalMs / pumpUI.stats.ratedCount / 1000).toFixed(1) : '—';
+            bodyHtml = `
+              <div class="card p-6 text-center space-y-4">
+                <div class="text-4xl">🎉</div>
+                <h3 class="text-xl font-black">本輪情境快刷完成！</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                  <div class="card-2 p-3"><div class="text-lg font-black" style="color:#f59e0b;">${pumpUI.stats.newDone}</div><div class="text-[11px] muted">新字導入</div></div>
+                  <div class="card-2 p-3"><div class="text-lg font-black" style="color:#10b981;">${pumpUI.stats.clozeGood}</div><div class="text-[11px] muted">挖空秒殺</div></div>
+                  <div class="card-2 p-3"><div class="text-lg font-black" style="color:#a78bfa;">${pumpUI.stats.listenDone}</div><div class="text-[11px] muted">盲聽完成</div></div>
+                  <div class="card-2 p-3"><div class="text-lg font-black accent">${avgSec}s</div><div class="text-[11px] muted">平均反應</div></div>
+                </div>
+                <div class="flex justify-center gap-2 pt-2">
+                  <button type="button" id="pump-restart-btn" class="px-5 py-2.5 rounded-xl font-black text-sm text-white" style="background: #8b5cf6;">再刷一輪</button>
+                  <button type="button" id="pump-back-setup" class="btn-ghost px-5 py-2.5 text-sm font-bold">回設定頁</button>
+                </div>
+              </div>
+            `;
+          }
+        } else if (vocabUI.mode === 'flashcard') {
           if (!list.length) {
             bodyHtml = `<div class="card p-8 text-center muted">這個篩選條件下目前沒有單字。</div>`;
           } else {
@@ -1220,7 +1709,8 @@
 
         document.getElementById('view-vocab').innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex gap-1.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button data-vmode="pump" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'pump' ? 'nav-active' : ''}">⚡ 情境快刷</button>
               <button data-vmode="flashcard" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'flashcard' ? 'nav-active' : ''}">翻卡</button>
               <button data-vmode="blind" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'blind' ? 'nav-active' : ''}">四選一盲測</button>
               <button data-vmode="list" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'list' ? 'nav-active' : ''}">列表</button>
@@ -1233,7 +1723,7 @@
             </div>
           </div>
 
-          <input id="vocab-search" value="${esc(vocabUI.search)}" placeholder="搜尋單字或中文..." class="w-full card-2 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400" />
+          ${vocabUI.mode === 'pump' ? '' : `<input id="vocab-search" value="${esc(vocabUI.search)}" placeholder="搜尋單字或中文..." class="w-full card-2 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400" />`}
           ${bodyHtml}
         `;
 
@@ -1251,7 +1741,8 @@
           vocabUI.blindItem = null;
           renderVocab();
         }));
-        document.getElementById('vocab-search').addEventListener('input', (e) => {
+        const vSearchEl = document.getElementById('vocab-search');
+        if (vSearchEl) vSearchEl.addEventListener('input', (e) => {
           vocabUI.search = e.target.value;
           vocabUI.index = 0;
           renderVocab();
@@ -1315,6 +1806,95 @@
           saveState();
           renderVocab();
         }));
+
+        // PhrasePump bindings
+        document.querySelectorAll('[data-pump-count]').forEach(b => b.addEventListener('click', () => {
+          pumpUI.cardCount = Number(b.dataset.pumpCount);
+          renderVocab();
+        }));
+        const pStart = document.getElementById('pump-start-btn');
+        if (pStart) pStart.addEventListener('click', startPumpSession);
+        const pListenTgl = document.getElementById('pump-listen-toggle');
+        if (pListenTgl) pListenTgl.addEventListener('click', () => {
+          pumpUI.listeningEnabled = !pumpUI.listeningEnabled;
+          renderVocab();
+        });
+        document.querySelectorAll('[data-pump-prelisten]').forEach(b => b.addEventListener('click', () => {
+          pumpUI.listenBeforeTest = Number(b.dataset.pumpPrelisten);
+          renderVocab();
+        }));
+        const pMixTgl = document.getElementById('pump-mix-toggle');
+        if (pMixTgl) pMixTgl.addEventListener('click', () => {
+          pumpUI.mixMode = !pumpUI.mixMode;
+          renderVocab();
+        });
+        document.querySelectorAll('[data-pump-color]').forEach(b => b.addEventListener('click', () => {
+          pumpUI.colorFilter = b.dataset.pumpColor;
+          renderVocab();
+        }));
+        const pExit = document.getElementById('pump-exit-btn');
+        if (pExit) pExit.addEventListener('click', () => {
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+          pumpUI.stage = 'setup';
+          renderVocab();
+        });
+        document.querySelectorAll('[data-pspeak]').forEach(b => b.addEventListener('click', () => {
+          const card = pumpUI.queue[pumpUI.idx];
+          if (card) speak(card.item.word, b.dataset.pspeak);
+        }));
+        const pSpeakBoth = document.getElementById('pump-speak-both');
+        if (pSpeakBoth) pSpeakBoth.addEventListener('click', () => {
+          const card = pumpUI.queue[pumpUI.idx];
+          if (card) speakBothAccents(card.item.word);
+        });
+        const pSpeakSent = document.getElementById('pump-speak-sent');
+        if (pSpeakSent) pSpeakSent.addEventListener('click', () => {
+          const card = pumpUI.queue[pumpUI.idx];
+          if (card) speak(card.cloze.raw);
+        });
+        const pSpeakSlow = document.getElementById('pump-speak-slow');
+        if (pSpeakSlow) pSpeakSlow.addEventListener('click', () => {
+          const card = pumpUI.queue[pumpUI.idx];
+          if (!card || !window.speechSynthesis) return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(card.cloze.raw);
+          const lang = getActiveSpeechLang();
+          u.lang = lang;
+          const v = pickBestVoice(lang);
+          if (v) u.voice = v;
+          u.rate = 0.72;
+          window.speechSynthesis.speak(u);
+        });
+        const pSpeakBothSent = document.getElementById('pump-speak-both-sent');
+        if (pSpeakBothSent) pSpeakBothSent.addEventListener('click', () => {
+          const card = pumpUI.queue[pumpUI.idx];
+          if (card) speakBothAccents(card.cloze.raw);
+        });
+        const pHint = document.getElementById('pump-hint-btn');
+        if (pHint) pHint.addEventListener('click', () => {
+          pumpUI.hintShown = true;
+          renderVocab();
+        });
+        const pReveal = document.getElementById('pump-reveal-btn');
+        if (pReveal) pReveal.addEventListener('click', () => {
+          pumpUI.revealed = true;
+          renderVocab();
+        });
+        const pNewNext = document.getElementById('pump-new-next');
+        if (pNewNext) pNewNext.addEventListener('click', () => completePumpNewOrListen(false));
+        document.querySelectorAll('[data-prate]').forEach(b => b.addEventListener('click', () => ratePumpCloze(b.dataset.prate)));
+        const pListenOk = document.getElementById('pump-listen-ok');
+        if (pListenOk) pListenOk.addEventListener('click', () => completePumpNewOrListen(false));
+        const pListenAgain = document.getElementById('pump-listen-again');
+        if (pListenAgain) pListenAgain.addEventListener('click', () => completePumpNewOrListen(true));
+        const pRestart = document.getElementById('pump-restart-btn');
+        if (pRestart) pRestart.addEventListener('click', startPumpSession);
+        const pBackSetup = document.getElementById('pump-back-setup');
+        if (pBackSetup) pBackSetup.addEventListener('click', () => {
+          pumpUI.stage = 'setup';
+          renderVocab();
+        });
+
       }
 
       // ============================================================
@@ -2061,7 +2641,26 @@
       // Keyboard shortcuts for PC & tablet
       document.addEventListener('keydown', (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-        if (state.activeTab === 'vocab' && vocabUI.mode === 'flashcard') {
+        if (state.activeTab === 'vocab' && vocabUI.mode === 'pump' && pumpUI.stage === 'running') {
+          const card = pumpUI.queue[pumpUI.idx];
+          if (!card) return;
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (card.kind === 'new') completePumpNewOrListen(false);
+            else if (!pumpUI.revealed) { pumpUI.revealed = true; renderVocab(); }
+            else if (card.kind === 'listen') completePumpNewOrListen(false);
+          } else if (e.key.toLowerCase() === 'r') {
+            speak(card.kind === 'new' ? card.item.word : card.cloze.raw);
+          } else if (card.kind === 'cloze' && pumpUI.revealed) {
+            if (e.key === '1') ratePumpCloze('again');
+            else if (e.key === '2') ratePumpCloze('hard');
+            else if (e.key === '3') ratePumpCloze('good');
+          } else if (e.key === 'Escape') {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            pumpUI.stage = 'setup';
+            renderVocab();
+          }
+        } else if (state.activeTab === 'vocab' && vocabUI.mode === 'flashcard') {
           if (e.code === 'Space') {
             e.preventDefault();
             vocabUI.flipped = !vocabUI.flipped;
