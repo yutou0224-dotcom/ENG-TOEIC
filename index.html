@@ -291,6 +291,50 @@
             '③ 看主動或被動（物品當主詞常考 be + p.p.）',
             '④ 看時間關鍵字（every → 現在式；last/yesterday → 過去式；next/by Friday → 未來式）'
           ]
+        },
+        {
+          id: 'en_formula_05',
+          title: '5. 母語思維：副詞位置（前提放前、結果放後）',
+          level_score: 500,
+          summary: 'ad- (加上) + verb = 動詞的附屬詞，用邏輯記位置就不用死背：',
+          bullets: [
+            '放動詞「前面」＝觸發動作的前提或頻率（例：She always looks happy.）',
+            '放動詞或受詞「後面」＝做完後的方式或結果（例：speaks English very well）',
+            '多益 Part 5 考點：遇到助動詞＋＿＿＿＋動詞（will soon launch），或完整句句尾，優先選副詞 (-ly)'
+          ]
+        },
+        {
+          id: 'en_formula_06',
+          title: '6. 母語思維：no vs. not 秒分',
+          level_score: 450,
+          summary: '用「零數量」對比「不是這樣」，一句話秒殺否定題：',
+          bullets: [
+            'no ＝「零／沒有」，後面直接接【名詞】（例：I have no time. / no apples）',
+            'not ＝「不是這樣」，用來否定【動詞／形容詞／狀態】（例：is not finished / did not attend）',
+            '防呆提醒：名詞前有 a / the / any 時，改用 not（not a problem / not any time）'
+          ]
+        },
+        {
+          id: 'en_formula_07',
+          title: '7. 母語思維：被動語態（狀態 vs. 動作）',
+          level_score: 550,
+          summary: '破除中文「被」字直譯，但多益要分清楚「狀態被動、動作被動、完成式」：',
+          bullets: [
+            '狀態被動（be + p.p.）：強調東西現在處於什麼結果（例：The glass is broken. 杯子是破的）',
+            '動作被動（be + p.p. + by / 正在被）：強調「被誰或正在進行」（例：was broken by the typhoon / is being repaired）',
+            '考場防誤導：被動 (be + p.p.) ≠ 完成式 (have/has + p.p.)；看主詞能不能自己做動作最準'
+          ]
+        },
+        {
+          id: 'en_formula_08',
+          title: '8. 母語思維：看字唸音（C / G 與 CH 規則）',
+          level_score: 500,
+          summary: '聽力先唸對才聽得懂！記住母音前後與外來字源兩大規律：',
+          bullets: [
+            'C 規則：接 a / o / u 唸 /k/（cat, cold）；接 e / i / y 唸 /s/（city, cycle）',
+            'G 規則：接 a / o / u 唸 /g/（game, go）；接 e / i / y 常唸 /dʒ/（gentle, gym；常見例外：get, give, girl）',
+            'CH 三種音（依字源）：原生英語 /tʃ/（chair，約 80%）；希臘科技藝術詞 /k/（architect, echo, stomach）；法語外來詞 /ʃ/（brochure, machine, chef）'
+          ]
         }
       ];
 
@@ -661,12 +705,18 @@
             if (!sp.wrongQueue) sp.wrongQueue = [];
             if (!sp.formulas) sp.formulas = [];
           });
-          // Non-destructively add any newly bundled seed items missing from saved English space
+          // Non-destructively add any newly bundled seed items & formulas missing from saved English space
           const enSp = parsed.spaces.en;
           if (enSp && Array.isArray(enSp.items)) {
             const existingIds = new Set(enSp.items.map(x => x.id));
             SEED_ITEMS_EN.forEach(it => {
               if (!existingIds.has(it.id)) enSp.items.push(JSON.parse(JSON.stringify(it)));
+            });
+          }
+          if (enSp && Array.isArray(enSp.formulas)) {
+            const existingFIds = new Set(enSp.formulas.map(f => f.id));
+            SEED_FORMULAS_EN.forEach(f => {
+              if (!existingFIds.has(f.id)) enSp.formulas.push(JSON.parse(JSON.stringify(f)));
             });
           }
           return parsed;
@@ -1575,6 +1625,7 @@
                       </div>
                       <div class="text-sm accent font-bold">${esc(item.word)}（${esc(item.pos)}）：${esc(item.meaning)}</div>
                       ${item.before_after ? `<div class="text-xs muted">前後線索：${esc(item.before_after)}</div>` : ''}
+                      <div class="text-xs pt-1 border-t border-white/10" style="color: #34d399;">🗣️ 建議開口跟著唸 1 遍（注意連讀與重音節奏），校正大腦聲音模板</div>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                       <button type="button" id="pump-listen-again" class="py-3 rounded-xl font-bold text-sm btn-ghost">沒聽清楚（待會再聽）</button>
