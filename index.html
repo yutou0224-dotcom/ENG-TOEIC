@@ -674,6 +674,7 @@
         stage: 'setup', // 'setup' | 'running' | 'result'
         count: 5,
         category: 'all',
+        levelBand: 'all', // 'all' | '0_400' | '450_plus'
         onlyWrong: false,
         questions: [],
         index: 0,
@@ -1200,6 +1201,94 @@
       // ============================================================
       // 8. View: HOME
       // ============================================================
+      function estimateSkillBand(sp) {
+        const items = sp.items || [];
+        const prog = sp.progress || {};
+        let totalAttempts = 0;
+        let weightedSum = 0;
+        let totalWeight = 0;
+        const bands = {
+          b400: { label: '0–400 基礎', c: 0, t: 0 },
+          b500: { label: '450–500 進階', c: 0, t: 0 },
+          b550: { label: '550 核心', c: 0, t: 0 },
+          b600: { label: '600+ 挑戰', c: 0, t: 0 }
+        };
+        items.forEach(it => {
+          const p = prog[it.id];
+          if (!p) return;
+          const c = p.correctCount || 0;
+          const w = p.wrongCount || 0;
+          const att = c + w;
+          if (att <= 0) return;
+          totalAttempts += att;
+          const L = Number(it.level_score) || 500;
+          const acc = c / att;
+          const contrib = acc >= 0.8
+            ? L + (acc - 0.8) * 125
+            : L - (0.8 - acc) * 220;
+          const clampedContrib = Math.max(120, Math.min(950, contrib));
+          const typeMult = it.type === 'quiz' ? 1.5 : 1.0;
+          const wt = Math.min(att, 5) * typeMult;
+          weightedSum += clampedContrib * wt;
+          totalWeight += wt;
+          if (L <= 400) { bands.b400.c += c; bands.b400.t += att; }
+          else if (L <= 500) { bands.b500.c += c; bands.b500.t += att; }
+          else if (L <= 550) { bands.b550.c += c; bands.b550.t += att; }
+          else { bands.b600.c += c; bands.b600.t += att; }
+        });
+        if (totalAttempts < 10 || totalWeight <= 0) {
+          return { ready: false, totalAttempts, bands };
+        }
+        const center = Math.round((weightedSum / totalWeight) / 5) * 5;
+        const margin = totalAttempts >= 50 ? 25 : totalAttempts >= 25 ? 35 : 45;
+        const low = Math.max(100, Math.min(960, center - margin));
+        const high = Math.max(low + 20, Math.min(990, center + margin));
+        return { ready: true, totalAttempts, center, low, high, bands };
+      }
+
+      function renderSkillBandCard(sp) {
+        const est = estimateSkillBand(sp);
+        const bandPills = Object.values(est.bands)
+          .filter(b => b.t > 0)
+          .map(b => {
+            const pct = Math.round((b.c / b.t) * 100);
+            const col = pct >= 80 ? 'var(--ok)' : pct >= 60 ? 'var(--warn)' : 'var(--danger)';
+            return `<span class="px-2 py-0.5 rounded-lg card-2 text-[11px] font-semibold">${b.label} <strong style="color:${col};">${pct}%</strong> (${b.c}/${b.t})</span>`;
+          }).join('');
+        if (!est.ready) {
+          return `
+            <div class="card p-4 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-bold accent">🎯 目前實力落點推估</div>
+                <span class="text-[11px] muted">資料累積中 (${est.totalAttempts} / 10 次作答)</span>
+              </div>
+              <div class="text-sm muted">累積滿 10 次單字／測驗作答後，系統會依各難度真實答對率自動推估你的分數落點區間。</div>
+            </div>
+          `;
+        }
+        const gapMsg = est.low >= sp.targetScore
+          ? `✅ 區間下限已達目前目標 ${sp.targetScore} 分，可準備調高目標！`
+          : est.high >= sp.targetScore
+            ? `🔥 目標 ${sp.targetScore} 分已在推估區間內，把錯題與「不會」清掉就穩了！`
+            : `📈 距離目標 ${sp.targetScore} 分還差約 ${sp.targetScore - est.center} 分，先把低分題答對率拉到 80% 以上。`;
+        return `
+          <div class="card p-4 space-y-2.5" style="border-color: rgba(139,92,246,0.35);">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold" style="color:#a78bfa;">🎯 目前實力落點推估（非官方參考）</div>
+                <div class="text-2xl font-black mt-0.5">約 <span style="color:#a78bfa;">${est.low} – ${est.high}</span> 分</div>
+              </div>
+              <div class="text-right text-[11px] muted">
+                <div>累計分析 ${est.totalAttempts} 次作答</div>
+                <div>按「不會」會如實納入計算</div>
+              </div>
+            </div>
+            <div class="text-xs font-semibold">${gapMsg}</div>
+            ${bandPills ? `<div class="flex flex-wrap gap-1.5 pt-1">${bandPills}</div>` : ''}
+          </div>
+        `;
+      }
+
       function renderHome() {
         const sp = getSpace();
         const vPart = partitionByTarget('vocab');
@@ -1263,6 +1352,8 @@
                   <span>排程狀態：${state.paused ? '⏸ 已暫停（不累計過期）' : '🟢 正常運作中'}</span>
                   <button id="toggle-pause" class="underline accent font-semibold">${state.paused ? '恢復排程' : '暫停模式'}</button>
                 </div>
+
+              ${renderSkillBandCard(sp)}
               </div>
 
               <!-- Target Score Selector -->
@@ -2046,8 +2137,15 @@
         let pool = part.active;
         if (quizUI.onlyWrong) {
           pool = sp.items.filter(x => x.type === 'quiz' && sp.wrongQueue.includes(x.id));
-        } else if (quizUI.category !== 'all') {
-          pool = pool.filter(x => x.category === quizUI.category);
+        } else {
+          if (quizUI.levelBand === '0_400') {
+            pool = pool.filter(x => (Number(x.level_score) || 500) <= 400);
+          } else if (quizUI.levelBand === '450_plus') {
+            pool = pool.filter(x => (Number(x.level_score) || 500) >= 450);
+          }
+          if (quizUI.category !== 'all') {
+            pool = pool.filter(x => x.category === quizUI.category);
+          }
         }
         if (!pool.length) {
           showToast('此條件下目前沒有符合目標分數的題目');
@@ -2097,6 +2195,14 @@
                 </div>
               </div>
               <div class="space-y-2">
+                <div class="text-xs font-bold muted">難度區間（可專練 0–400 基礎打底）</div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button data-qband="all" class="btn-ghost py-2 text-xs sm:text-sm font-bold ${quizUI.levelBand === 'all' ? 'nav-active' : ''}">全部 (≤${sp.targetScore})</button>
+                  <button data-qband="0_400" class="btn-ghost py-2 text-xs sm:text-sm font-bold ${quizUI.levelBand === '0_400' ? 'nav-active' : ''}">🌱 0–400 基礎 (${part.active.filter(x => (Number(x.level_score)||500) <= 400).length})</button>
+                  <button data-qband="450_plus" class="btn-ghost py-2 text-xs sm:text-sm font-bold ${quizUI.levelBand === '450_plus' ? 'nav-active' : ''}">🔥 450–${sp.targetScore} 衝刺</button>
+                </div>
+              </div>
+              <div class="space-y-2">
                 <div class="text-xs font-bold muted">每次練習題數</div>
                 <div class="grid grid-cols-3 gap-2">
                   ${[5, 10, 20].map(n => `<button data-qcount="${n}" class="btn-ghost py-2.5 text-sm font-bold ${quizUI.count === n ? 'nav-active' : ''}">${n} 題</button>`).join('')}
@@ -2107,6 +2213,10 @@
           `;
           document.querySelectorAll('[data-qcat]').forEach(b => b.addEventListener('click', () => {
             quizUI.category = b.dataset.qcat;
+            renderQuiz();
+          }));
+          document.querySelectorAll('[data-qband]').forEach(b => b.addEventListener('click', () => {
+            quizUI.levelBand = b.dataset.qband;
             renderQuiz();
           }));
           document.querySelectorAll('[data-qcount]').forEach(b => b.addEventListener('click', () => {
@@ -2123,6 +2233,7 @@
 
         if (quizUI.stage === 'result') {
           const correctCount = quizUI.answers.filter(a => a.correct).length;
+          const idkCount = quizUI.answers.filter(a => a.selected === -1).length;
           const total = quizUI.answers.length;
           const pct = total ? Math.round((correctCount / total) * 100) : 0;
           const avgSec = total ? (quizUI.answers.reduce((s, a) => s + a.timeMs, 0) / total / 1000).toFixed(1) : '0.0';
@@ -2131,8 +2242,9 @@
               <div class="p-5 rounded-2xl text-center space-y-1" style="background: var(--surface-2);">
                 <div class="text-xs muted">本輪測驗完成</div>
                 <div class="text-3xl font-black accent">答對 ${correctCount} / ${total} 題（${pct}%）</div>
-                <div class="text-xs muted">平均反應時間 ${avgSec} 秒／題</div>
+                <div class="text-xs muted">平均反應時間 ${avgSec} 秒／題${idkCount > 0 ? ` · 標記不會 ${idkCount} 題` : ''}</div>
               </div>
+              ${renderSkillBandCard(sp)}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button id="res-copy-report" class="btn-primary py-3 text-sm">複製學習回報（貼給 AI 進化）</button>
                 <button id="res-back-setup" class="btn-ghost py-3 text-sm font-semibold">再測一輪</button>
@@ -2143,7 +2255,7 @@
                   const q = quizUI.questions.find(x => x.id === a.id);
                   return `<div class="p-3 rounded-xl card-2 text-xs flex justify-between gap-2">
                     <span class="truncate">${i + 1}. ${esc(q ? q.question : '')}</span>
-                    <span class="shrink-0 font-bold" style="color: ${a.correct ? 'var(--ok)' : 'var(--danger)'};">${a.correct ? '答對' : '答錯'} · ${(a.timeMs / 1000).toFixed(1)}s</span>
+                    <span class="shrink-0 font-bold" style="color: ${a.correct ? 'var(--ok)' : a.selected === -1 ? 'var(--warn)' : 'var(--danger)'};">${a.correct ? '答對' : a.selected === -1 ? '不會' : '答錯'} · ${(a.timeMs / 1000).toFixed(1)}s</span>
                   </div>`;
                 }).join('')}
               </div>
@@ -2200,11 +2312,15 @@
                 }).join('')}
               </div>
 
-              ${answered ? `
+              ${!answered ? `
+                <button id="quiz-idk-btn" type="button" class="btn-ghost w-full py-2.5 rounded-xl text-xs sm:text-sm font-bold" style="color: var(--warn); border-style: dashed;">
+                  🤷 不會（直接算錯並看解析，不亂猜）
+                </button>
+              ` : `
                 <button id="quiz-next-btn" class="btn-primary w-full py-3.5 text-sm sm:text-base">
                   ${quizUI.index + 1 < quizUI.questions.length ? '下一題 (Enter) →' : '看本輪成績單 →'}
                 </button>
-              ` : ''}
+              `}
             </div>
 
             <!-- Right Panel: Two-Tier Explanation -->
@@ -2212,8 +2328,8 @@
               ${answered ? `
                 <div class="card p-5 space-y-3">
                   <div class="flex items-center justify-between">
-                    <span class="font-black text-base" style="color: ${isCorrect ? 'var(--ok)' : 'var(--danger)'};">
-                      ${isCorrect ? '✅ 答對！' : `❌ 答錯，正解是 ${letters[q.answer]}`}
+                    <span class="font-black text-base" style="color: ${isCorrect ? 'var(--ok)' : quizUI.selected === -1 ? 'var(--warn)' : 'var(--danger)'};">
+                      ${isCorrect ? '✅ 答對！' : quizUI.selected === -1 ? `🤷 標記不會，正解是 ${letters[q.answer]}` : `❌ 答錯，正解是 ${letters[q.answer]}`}
                     </span>
                     <button id="toggle-detail-btn" class="btn-ghost px-2.5 py-1 text-xs font-semibold accent">
                       ${quizUI.showDetail ? '收合詳細解析' : '展開詳細解析'}
@@ -2270,6 +2386,8 @@
         document.querySelectorAll('[data-qopt]').forEach(b => b.addEventListener('click', () => {
           selectQuizOption(Number(b.dataset.qopt));
         }));
+        const idkBtn = document.getElementById('quiz-idk-btn');
+        if (idkBtn) idkBtn.addEventListener('click', () => selectQuizOption(-1));
         const nextBtn = document.getElementById('quiz-next-btn');
         if (nextBtn) nextBtn.addEventListener('click', () => nextQuizQuestion());
         const detBtn = document.getElementById('toggle-detail-btn');
