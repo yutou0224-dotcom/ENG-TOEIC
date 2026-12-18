@@ -375,6 +375,57 @@
         return 'yellow';
       }
 
+
+      const TRANS_CACHE_KEY = 'lang_sys_trans_cache_v1';
+      let transCache = {};
+      try { transCache = JSON.parse(localStorage.getItem(TRANS_CACHE_KEY) || '{}'); } catch (e) { transCache = {}; }
+
+      function saveTransCache() {
+        try { localStorage.setItem(TRANS_CACHE_KEY, JSON.stringify(transCache)); } catch (e) {}
+      }
+
+      function getCachedSentenceTranslation(item, sentence) {
+        if (item && item.exam_translation && sentence === item.exam_sentence) return item.exam_translation;
+        if (item && item.daily_translation && sentence === item.daily_sentence) return item.daily_translation;
+        if (item && item.sentence_zh) return item.sentence_zh;
+        return transCache[sentence] || '';
+      }
+
+      async function fetchSentenceTranslation(item, sentence, targetElId) {
+        const existing = getCachedSentenceTranslation(item, sentence);
+        const el = document.getElementById(targetElId);
+        if (existing) {
+          if (el) { el.textContent = existing; el.classList.remove('hidden'); }
+          return existing;
+        }
+        if (el) {
+          el.textContent = '翻譯中...';
+          el.classList.remove('hidden');
+        }
+        try {
+          const langCode = (state.activeLang === 'ja') ? 'ja' : 'en';
+          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(sentence)}&langpair=${langCode}|zh-TW`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const zh = (data && data.responseData && data.responseData.translatedText) ? data.responseData.translatedText.trim() : '';
+          if (zh && !zh.toUpperCase().includes('MYMEMORY WARNING')) {
+            transCache[sentence] = zh;
+            saveTransCache();
+            const elNow = document.getElementById(targetElId);
+            if (elNow) { elNow.textContent = zh; elNow.classList.remove('hidden'); }
+            return zh;
+          }
+          throw new Error('empty');
+        } catch (err) {
+          const elNow = document.getElementById(targetElId);
+          if (elNow) {
+            elNow.innerHTML = '暫時無法自動翻譯，請確認網路連線後再點一次。';
+            elNow.classList.remove('hidden');
+          }
+          return '';
+        }
+      }
+
       function buildClozeSentence(item) {
         const raw = item.exam_sentence || item.daily_sentence || `We use the word ${item.word} in business English.`;
         const w = (item.word || '').trim();
@@ -1452,7 +1503,8 @@
                   </div>
                 </div>
                 <div class="card-2 p-4 space-y-2 text-xs sm:text-sm">
-                  <div><strong>考試例句：</strong>${esc(card.cloze.raw)} <button type="button" id="pump-speak-sent" class="ml-1 accent font-bold">🔊</button></div>
+                  <div><strong>考試例句：</strong>${esc(card.cloze.raw)} <button type="button" id="pump-speak-sent" class="ml-1 accent font-bold">🔊</button> <button type="button" id="pump-trans-btn" class="ml-1 text-xs px-2 py-0.5 rounded-md btn-ghost font-semibold">🌐 翻譯</button></div>
+                  <div id="pump-sent-trans" class="text-xs sm:text-sm px-3 py-2 rounded-lg ${getCachedSentenceTranslation(item, card.cloze.raw) ? '' : 'hidden'}" style="background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.28); color: var(--text);">${esc(getCachedSentenceTranslation(item, card.cloze.raw))}</div>
                   ${item.collocations && item.collocations.length ? `<div><strong>高頻搭配：</strong>${item.collocations.map(c => `<span class="inline-block px-2 py-0.5 rounded bg-black/20 mr-1 mb-1">${esc(c)}</span>`).join('')}</div>` : ''}
                   ${item.memory_tip ? `<div class="p-2.5 rounded-lg" style="background: rgba(86,194,168,0.12);"><strong>🧠 ${esc(item.memory_method || '記憶提示')}：</strong>${esc(item.memory_tip)}</div>` : ''}
                 </div>
@@ -1473,10 +1525,17 @@
                       <button type="button" id="pump-reveal-btn" class="px-8 py-3 rounded-xl font-black text-sm text-white" style="background: #8b5cf6;">顯示答案（空白鍵）</button>
                     </div>
                   ` : `
-                    <div class="card-2 p-4 space-y-2 text-xs sm:text-sm">
-                      <div class="flex items-center justify-between">
+                    <div class="card-2 p-4 space-y-2.5 text-xs sm:text-sm">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="font-black text-base accent">${esc(item.word)} <span class="text-xs muted font-normal">${esc(item.pos)}</span></span>
                         <span class="font-bold">${esc(item.meaning)}</span>
+                      </div>
+                      <div class="p-2.5 rounded-lg flex items-start justify-between gap-2" style="background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.28);">
+                        <div class="flex-1">
+                          <span class="text-[11px] font-bold" style="color: #a78bfa;">整句翻譯：</span>
+                          <span id="pump-sent-trans">${esc(getCachedSentenceTranslation(item, card.cloze.raw) || '正在翻譯整句...')}</span>
+                        </div>
+                        <button type="button" id="pump-trans-btn" class="text-[11px] px-2 py-0.5 rounded btn-ghost shrink-0">重翻</button>
                       </div>
                       ${item.memory_tip ? `<div class="text-xs muted">🧠 ${esc(item.memory_tip)}</div>` : ''}
                     </div>
@@ -1505,8 +1564,15 @@
                     </div>
                     <button type="button" id="pump-reveal-btn" class="px-8 py-3 rounded-xl font-black text-sm text-white" style="background: #10b981;">揭曉文字（空白鍵）</button>
                   ` : `
-                    <div class="card-2 p-4 text-left space-y-2">
+                    <div class="card-2 p-4 text-left space-y-2.5">
                       <div class="text-base sm:text-lg font-bold leading-relaxed">${esc(card.cloze.masked).replace('___BLANK___', `<span class="cloze-revealed">${esc(card.cloze.matched)}</span>`)}</div>
+                      <div class="p-2.5 rounded-lg flex items-start justify-between gap-2 text-xs sm:text-sm" style="background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.28);">
+                        <div class="flex-1">
+                          <span class="text-[11px] font-bold" style="color: #34d399;">整句翻譯：</span>
+                          <span id="pump-sent-trans">${esc(getCachedSentenceTranslation(item, card.cloze.raw) || '正在翻譯整句...')}</span>
+                        </div>
+                        <button type="button" id="pump-trans-btn" class="text-[11px] px-2 py-0.5 rounded btn-ghost shrink-0">重翻</button>
+                      </div>
                       <div class="text-sm accent font-bold">${esc(item.word)}（${esc(item.pos)}）：${esc(item.meaning)}</div>
                       ${item.before_after ? `<div class="text-xs muted">前後線索：${esc(item.before_after)}</div>` : ''}
                     </div>
@@ -1594,7 +1660,8 @@
                         ${item.memory_tip ? `<div class="p-2.5 rounded-xl text-xs" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.35);"><strong>🧠 ${esc(item.memory_method || '記憶法')}：</strong>${esc(item.memory_tip)}</div>` : ''}
                         <div class="text-xs space-y-1">
                           <div><span class="font-bold">前後搭配：</span>${esc(item.before_after || '—')}</div>
-                          <div><span class="font-bold">考試例句：</span>${esc(item.exam_sentence || '—')}</div>
+                          <div><span class="font-bold">考試例句：</span>${esc(item.exam_sentence || '—')} ${item.exam_sentence ? `<button type="button" id="fc-trans-btn" class="ml-1 text-[11px] px-1.5 py-0.5 rounded btn-ghost">🌐 翻譯</button>` : ''}</div>
+                          <div id="fc-sent-trans" class="${getCachedSentenceTranslation(item, item.exam_sentence || '') ? '' : 'hidden'} px-2 py-1 rounded" style="background: rgba(139,92,246,0.12);">${esc(getCachedSentenceTranslation(item, item.exam_sentence || ''))}</div>
                           <div><span class="font-bold">日常例句：</span>${esc(item.daily_sentence || '—')}</div>
                         </div>
                       </div>
@@ -1879,6 +1946,28 @@
         if (pReveal) pReveal.addEventListener('click', () => {
           pumpUI.revealed = true;
           renderVocab();
+          const card = pumpUI.queue[pumpUI.idx];
+          if (card) fetchSentenceTranslation(card.item, card.cloze.raw, 'pump-sent-trans');
+        });
+        const pTransBtn = document.getElementById('pump-trans-btn');
+        if (pTransBtn) pTransBtn.addEventListener('click', () => {
+          const card = pumpUI.queue[pumpUI.idx];
+          if (!card) return;
+          delete transCache[card.cloze.raw];
+          fetchSentenceTranslation(card.item, card.cloze.raw, 'pump-sent-trans');
+        });
+        // Auto-fetch if currently showing a revealed cloze/listen card without cached translation
+        if (vocabUI.mode === 'pump' && pumpUI.stage === 'running' && pumpUI.revealed) {
+          const currCard = pumpUI.queue[pumpUI.idx];
+          if (currCard && !getCachedSentenceTranslation(currCard.item, currCard.cloze.raw)) {
+            fetchSentenceTranslation(currCard.item, currCard.cloze.raw, 'pump-sent-trans');
+          }
+        }
+        const fcTransBtn = document.getElementById('fc-trans-btn');
+        if (fcTransBtn) fcTransBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = list[vocabUI.index];
+          if (item && item.exam_sentence) fetchSentenceTranslation(item, item.exam_sentence, 'fc-sent-trans');
         });
         const pNewNext = document.getElementById('pump-new-next');
         if (pNewNext) pNewNext.addEventListener('click', () => completePumpNewOrListen(false));
@@ -2647,7 +2736,7 @@
           if (e.code === 'Space') {
             e.preventDefault();
             if (card.kind === 'new') completePumpNewOrListen(false);
-            else if (!pumpUI.revealed) { pumpUI.revealed = true; renderVocab(); }
+            else if (!pumpUI.revealed) { pumpUI.revealed = true; renderVocab(); fetchSentenceTranslation(card.item, card.cloze.raw, 'pump-sent-trans'); }
             else if (card.kind === 'listen') completePumpNewOrListen(false);
           } else if (e.key.toLowerCase() === 'r') {
             speak(card.kind === 'new' ? card.item.word : card.cloze.raw);
