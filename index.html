@@ -1416,7 +1416,7 @@
 
               <div class="card p-4 text-xs muted space-y-1.5">
                 <div class="font-bold text-sm" style="color: var(--text);">閉環小提示</div>
-                <div>① 在這裡刷完題按「複製學習回報」→ ② 貼給你的 Gemini（v2.2 指令）→ ③ 把它吐出的 JSON 貼到「匯入/同步」，系統就會自動針對弱點進化。</div>
+                <div>① 在這裡刷完題按「複製學習回報」→ ② 貼給你的 Gemini（v2.8 指令）→ ③ 把它吐出的 JSON 貼到「匯入/同步」，系統就會自動針對弱點進化。</div>
               </div>
             </div>
           </div>
@@ -2786,7 +2786,7 @@
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 class="text-lg font-bold">📥 JSON 資料匯入（確定性安檢門）</h2>
-                  <p class="text-xs muted mt-1">把 Gemini 依照 v2.7 指令產出的 JSON 貼在下面，或直接選取 .json 檔案。系統會自動檢查語法、答案與 ✅ 一致性、挖空相容性與重複項目，通過後才入庫。</p>
+                  <p class="text-xs muted mt-1">把 Gemini 依照 v2.8 指令產出的 JSON 貼在下面，或直接選取 .json 檔案。系統會自動檢查語法、答案與 ✅ 一致性、挖空相容性與重複項目，通過後才入庫。</p>
                 </div>
                 <label class="btn-ghost px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
                   📂 選取 .json 檔
@@ -3033,7 +3033,7 @@
             return it ? `${it.category || it.type}(${it.level_score})` : id;
           })
           .join(', ');
-        const text = `分析回報 [空間: ${sp.name} | 目標分數: ${sp.targetScore} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 待加強錯題: ${wrongSample || '無'}] 請針對我的弱點提高比重，依照 v2.7 指令產出下一包 JSON 練習資料。`;
+        const text = `分析回報 [空間: ${sp.name} | 目標分數: ${sp.targetScore} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 待加強錯題: ${wrongSample || '無'}] 請針對我的弱點提高比重，依照 v2.8 指令產出下一包 JSON 練習資料。`;
         copyText(text, '已複製學習回報，直接貼給 Gemini 即可進化！');
       }
 
