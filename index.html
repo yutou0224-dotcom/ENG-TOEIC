@@ -587,7 +587,7 @@
           p.lastSeen = Date.now();
           p.preListenCount = (p.preListenCount || 0) + 1;
           const sp = getSpace();
-          sp.stats.todayDone = (sp.stats.todayDone || 0) + 1;
+          sp.stats.todayCount = (sp.stats.todayCount || 0) + 1;
           pumpUI.stats.listenDone += 1;
           if (requeue) {
             const reinsertAt = Math.min(pumpUI.queue.length, pumpUI.idx + 3);
@@ -1378,7 +1378,7 @@
                     <div><div class="text-lg font-black">${part.due.length}</div><div class="text-[11px] muted">待複習</div></div>
                     <div><div class="text-lg font-black" style="color:#f59e0b;">${cYellow + cRed}</div><div class="text-[11px] muted">學習中</div></div>
                     <div><div class="text-lg font-black" style="color:#10b981;">${cGreen}</div><div class="text-[11px] muted">已熟記</div></div>
-                    <div><div class="text-lg font-black accent">${sp.stats.todayDone || 0}</div><div class="text-[11px] muted">今日已刷</div></div>
+                    <div><div class="text-lg font-black accent">${sp.stats.todayCount || 0}</div><div class="text-[11px] muted">今日已刷</div></div>
                   </div>
                 </div>
 
