@@ -1483,8 +1483,17 @@
       }
 
       function setupBlindQuestion(list) {
-        if (!list.length) return;
-        const item = list[vocabUI.index % list.length];
+        if (!list.length) {
+          vocabUI.blindItem = null;
+          vocabUI.blindOptions = [];
+          vocabUI.blindSelected = null;
+          vocabUI.currentId = null;
+          return;
+        }
+        const safeIdx = vocabUI.index >= 0 && vocabUI.index < list.length ? vocabUI.index : 0;
+        vocabUI.index = safeIdx;
+        const item = list[safeIdx];
+        vocabUI.currentId = item.id;
         const allVocab = getSpace().items.filter(x => x.type === 'vocab');
         const distractors = shuffle(allVocab.filter(x => x.id !== item.id)).slice(0, 3);
         vocabUI.blindItem = item;
@@ -1496,16 +1505,18 @@
       function renderVocab() {
         const sp = getSpace();
         const { list, part } = getFilteredVocab();
-        if (vocabUI.currentId) {
-          const foundIdx = list.findIndex(x => x.id === vocabUI.currentId);
-          if (foundIdx >= 0) {
-            vocabUI.index = foundIdx;
-          } else {
-            vocabUI.currentId = null;
+        if (vocabUI.mode !== 'blind' || vocabUI.blindSelected === null) {
+          if (vocabUI.currentId) {
+            const foundIdx = list.findIndex(x => x.id === vocabUI.currentId);
+            if (foundIdx >= 0) {
+              vocabUI.index = foundIdx;
+            } else {
+              vocabUI.currentId = null;
+            }
           }
+          if (vocabUI.index >= list.length) vocabUI.index = 0;
+          if (list.length) vocabUI.currentId = list[vocabUI.index].id;
         }
-        if (vocabUI.index >= list.length) vocabUI.index = 0;
-        if (list.length) vocabUI.currentId = list[vocabUI.index].id;
 
         let bodyHtml = '';
         if (vocabUI.mode === 'pump') {
@@ -1856,18 +1867,20 @@
             `;
           }
         } else if (vocabUI.mode === 'blind') {
-          if (!list.length) {
+          if (!list.length && !(vocabUI.blindItem && vocabUI.blindSelected !== null)) {
             bodyHtml = `<div class="card p-8 text-center muted">目前沒有可測驗的單字。</div>`;
           } else {
-            if (!vocabUI.blindItem || !list.some(x => x.id === vocabUI.blindItem.id)) {
+            if (!vocabUI.blindItem || (vocabUI.blindSelected === null && !list.some(x => x.id === vocabUI.blindItem.id))) {
               setupBlindQuestion(list);
             }
             const item = vocabUI.blindItem;
+            const blindPos = list.findIndex(x => x.id === item.id);
+            const blindCounter = list.length ? `第 ${(blindPos >= 0 ? blindPos : Math.min(vocabUI.index, list.length - 1)) + 1} / ${list.length} 字` : '最後 1 字';
             bodyHtml = `
               <div class="card p-5 max-w-2xl mx-auto space-y-4">
                 <div class="flex items-center justify-between text-xs muted">
-                  <span>四選一主動回想盲測</span>
-                  <button id="blind-speak-btn" class="btn-ghost px-3 py-1 text-xs font-semibold">🔊 聽發音</button>
+                  <span>四選一主動回想盲測 · ${blindCounter}</span>
+                  <button type="button" id="blind-speak-btn" class="btn-ghost px-3 py-1 text-xs font-semibold">🔊 聽發音</button>
                 </div>
                 <div class="text-center py-4">
                   <div class="text-3xl sm:text-4xl font-black">${esc(item.word)}</div>
@@ -1953,6 +1966,7 @@
         document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
           vocabUI.mode = b.dataset.vmode;
           vocabUI.flipped = false;
+          vocabUI.blindSelected = null;
           if (vocabUI.mode === 'blind') setupBlindQuestion(list);
           renderVocab();
         }));
@@ -1962,6 +1976,7 @@
           vocabUI.currentId = null;
           vocabUI.flipped = false;
           vocabUI.blindItem = null;
+          vocabUI.blindSelected = null;
           renderVocab();
         }));
         const vSearchEl = document.getElementById('vocab-search');
@@ -2029,16 +2044,35 @@
         const blindSpeak = document.getElementById('blind-speak-btn');
         if (blindSpeak) blindSpeak.addEventListener('click', () => speak(vocabUI.blindItem.word));
         document.querySelectorAll('[data-blind-opt]').forEach(b => b.addEventListener('click', () => {
+          if (vocabUI.blindSelected !== null || !vocabUI.blindItem) return;
           const pick = b.dataset.blindOpt;
           vocabUI.blindSelected = pick;
-          const elapsed = Date.now() - vocabUI.startedAt;
+          const elapsed = Date.now() - (vocabUI.startedAt || Date.now());
           updateSM2(vocabUI.blindItem.id, pick === vocabUI.blindItem.id ? 'good' : 'again', elapsed);
           renderVocab();
         }));
         const blindNext = document.getElementById('blind-next-btn');
         if (blindNext) blindNext.addEventListener('click', () => {
-          vocabUI.index = (vocabUI.index + 1) % list.length;
-          setupBlindQuestion(list);
+          const prevId = vocabUI.blindItem ? vocabUI.blindItem.id : null;
+          const nextList = getFilteredVocab().list;
+          if (!nextList.length) {
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            vocabUI.blindItem = null;
+            vocabUI.blindSelected = null;
+            renderVocab();
+            return;
+          }
+          const stillIdx = prevId ? nextList.findIndex(x => x.id === prevId) : -1;
+          if (stillIdx >= 0) {
+            // Item still in list (e.g. '開放' tab): advance cleanly to next word
+            vocabUI.index = (stillIdx + 1) % nextList.length;
+          } else {
+            // Item left list (e.g. '待複習' tab): next word shifted into vocabUI.index
+            vocabUI.index = vocabUI.index < nextList.length ? vocabUI.index : 0;
+          }
+          vocabUI.currentId = nextList[vocabUI.index].id;
+          setupBlindQuestion(nextList);
           renderVocab();
         });
 
