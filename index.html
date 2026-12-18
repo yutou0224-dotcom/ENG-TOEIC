@@ -686,6 +686,8 @@
       };
 
       let importPreview = null;
+      let importRawText = '';
+      let importReport = null;
       let listeningUI = { masked: false, search: '' };
 
       function loadState() {
@@ -2595,29 +2597,230 @@
       }
 
       // ============================================================
-      // 12. View: IMPORT & SYNC (JSON Gatekeeper + Firebase + Backup)
+      // 12. View: IMPORT & SYNC (Deterministic JSON Gatekeeper + Firebase + Backup)
       // ============================================================
+      function validateImportItems(items, sp) {
+        const errors = [];
+        const warnings = [];
+        const seenIds = new Set();
+        const existingWords = new Set(
+          (sp.items || []).filter(x => x.type === 'vocab' && x.word).map(x => String(x.word).trim().toLowerCase())
+        );
+        const seenWords = new Set();
+        const validQuizCats = new Set([
+          '字尾認詞性', '四大詞性位置', '動詞五步秒殺',
+          '代名詞位置', '介系詞/連接詞與配對', '單字語意', '閱讀'
+        ]);
+        const cjkRe = /[\u4e00-\u9fff\u3040-\u30ff]/;
+        const parenRe = /[()（）]/;
+
+        items.forEach((it, i) => {
+          const tag = it && it.id ? `${it.id}` : `第 ${i + 1} 筆`;
+          if (!it || typeof it !== 'object' || Array.isArray(it)) {
+            errors.push(`[${tag}] 項目格式不是物件`);
+            return;
+          }
+          if (!['vocab', 'quiz', 'listening'].includes(it.type)) {
+            errors.push(`[${tag}] type 無效（須為 vocab / quiz / listening，目前為 "${it.type}"）`);
+            return;
+          }
+          if (it.id) {
+            if (seenIds.has(it.id)) {
+              errors.push(`[${tag}] 同一批 JSON 內出現重複 id`);
+            }
+            seenIds.add(it.id);
+          }
+          if (typeof it.level_score !== 'number' || !Number.isFinite(it.level_score)) {
+            errors.push(`[${tag}] level_score 必須是純數字（不可加引號或留空），目前為 ${JSON.stringify(it.level_score)}`);
+          }
+
+          const itemLang = it.lang || sp.id || 'en';
+
+          if (it.type === 'vocab') {
+            if (!it.word || !String(it.word).trim()) errors.push(`[${tag}] 缺少 word`);
+            if (!it.meaning || !String(it.meaning).trim()) errors.push(`[${tag}] 缺少 meaning`);
+            ['word_family', 'collocations', 'confusables'].forEach(k => {
+              if (it[k] !== undefined && !Array.isArray(it[k])) {
+                errors.push(`[${tag}] ${k} 必須是陣列 []（不可填字串或 null）`);
+              }
+            });
+            if (it.word) {
+              const wl = String(it.word).trim().toLowerCase();
+              if (seenWords.has(wl)) {
+                warnings.push(`[${tag}] 同批內重複出現單字 "${it.word}"`);
+              } else if (existingWords.has(wl) && !(sp.items || []).some(ex => ex.id === it.id)) {
+                warnings.push(`[${tag}] 單字 "${it.word}" 已存在於你的字庫（不同 ID），建議確認是否重複`);
+              }
+              seenWords.add(wl);
+            }
+            if (it.exam_sentence && it.word) {
+              const cloze = buildClozeSentence(it);
+              if (cloze.masked.includes('（目標字：___BLANK___）')) {
+                warnings.push(`[${tag}] exam_sentence 無法自動挖空 "${it.word}"（可能用了不規則變化或拆開片語）`);
+              }
+            }
+            if (itemLang === 'en') {
+              ['exam_sentence', 'daily_sentence'].forEach(k => {
+                if (it[k] && (cjkRe.test(it[k]) || parenRe.test(it[k]))) {
+                  warnings.push(`[${tag}] ${k} 含中文或括號，可能影響英文語音朗讀`);
+                }
+              });
+            }
+          } else if (it.type === 'quiz') {
+            const q = String(it.question || '');
+            if (!q.trim()) {
+              errors.push(`[${tag}] 缺少 question 題目內容`);
+            }
+            const blankMatches = q.match(/_{3,}/g) || [];
+            const isReadingComp = it.category === '閱讀' && blankMatches.length === 0;
+            if (!isReadingComp && (blankMatches.length !== 1 || blankMatches[0] !== '_____')) {
+              errors.push(`[${tag}] question 空格必須剛好是 5 個底線 _____（目前偵測到 ${blankMatches.length} 處）`);
+            }
+            if (!Array.isArray(it.options) || it.options.length !== 4 || it.options.some(o => !String(o || '').trim())) {
+              errors.push(`[${tag}] options 必須是剛好 4 個非空字串的陣列`);
+            }
+            if (typeof it.answer !== 'number' || !Number.isInteger(it.answer) || it.answer < 0 || it.answer > 3) {
+              errors.push(`[${tag}] answer 必須是 0–3 的純整數（目前為 ${JSON.stringify(it.answer)}）`);
+            }
+            if (it.option_breakdown !== undefined && !Array.isArray(it.option_breakdown)) {
+              errors.push(`[${tag}] option_breakdown 必須是陣列 []`);
+            } else if (Array.isArray(it.option_breakdown) && typeof it.answer === 'number') {
+              const checkIdxs = it.option_breakdown.map((s, idx) => (String(s).includes('✅') ? idx : -1)).filter(x => x >= 0);
+              if (checkIdxs.length > 0 && (checkIdxs.length !== 1 || checkIdxs[0] !== it.answer)) {
+                errors.push(`[${tag}] answer (${it.answer}) 與 option_breakdown 中 ✅ 的位置 (${checkIdxs.join(',')}) 不一致`);
+              }
+            }
+            if (itemLang === 'en' && it.category && !validQuizCats.has(it.category)) {
+              warnings.push(`[${tag}] category "${it.category}" 不在標準 7 大分類內，可能無法被篩選鈕命中`);
+            }
+            if (blankMatches.length === 1 && blankMatches[0] === '_____') {
+              const parts = q.split('_____');
+              const cb = String(it.clue_before || '').trim();
+              const ca = String(it.clue_after || '').trim();
+              if (cb && !parts[0].includes(cb)) {
+                warnings.push(`[${tag}] clue_before "${cb}" 未出現在題目空格前方，高亮會錯位`);
+              }
+              if (ca && !parts[1].includes(ca)) {
+                warnings.push(`[${tag}] clue_after "${ca}" 未出現在題目空格後方，高亮會錯位`);
+              }
+            }
+          } else if (it.type === 'listening') {
+            if (!it.audio_text || !String(it.audio_text).trim()) errors.push(`[${tag}] 缺少 audio_text`);
+            if (!it.meaning || !String(it.meaning).trim()) errors.push(`[${tag}] 缺少 meaning`);
+            if (itemLang === 'en' && it.audio_text && (cjkRe.test(it.audio_text) || parenRe.test(it.audio_text))) {
+              warnings.push(`[${tag}] audio_text 含中文或括號，可能影響英文語音朗讀`);
+            }
+          }
+        });
+
+        return { errors, warnings };
+      }
+
+      function buildImportFixPrompt(report) {
+        if (!report) return '';
+        const lines = [
+          '我把你剛產出的 JSON 丟進網頁安檢門檢查，系統抓出以下問題，請直接修正並重新輸出「完整合法的單一 JSON」（保留原本正確的項目）：'
+        ];
+        if (report.syntaxError) {
+          lines.push(`- [JSON 語法錯誤] ${report.syntaxError}`);
+        }
+        (report.errors || []).forEach(e => lines.push(`- [必修正錯誤] ${e}`));
+        (report.warnings || []).forEach(w => lines.push(`- [建議修正提醒] ${w}`));
+        return lines.join('\n');
+      }
+
+      function runImportGatekeeper(rawText, sp) {
+        importRawText = rawText;
+        const raw = rawText.trim();
+        if (!raw) {
+          importPreview = null;
+          importReport = null;
+          showToast('請先貼上 JSON 資料或選擇 .json 檔案');
+          renderSync();
+          return;
+        }
+        try {
+          const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+          const items = Array.isArray(parsed) ? parsed : parsed.items;
+          if (!Array.isArray(items) || !items.length) {
+            importPreview = null;
+            importReport = { syntaxError: 'JSON 中找不到非空的 items 陣列', errors: [], warnings: [] };
+            renderSync();
+            showToast('JSON 中找不到 items 陣列');
+            return;
+          }
+          const { errors, warnings } = validateImportItems(items, sp);
+          let newCount = 0, mergeCount = 0, lockedCount = 0;
+          items.forEach(it => {
+            if (!it.id) it.id = `${sp.id}_${it.type || 'vocab'}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            if (sp.items.some(ex => ex.id === it.id)) mergeCount++;
+            else newCount++;
+            if ((it.level_score || 500) > sp.targetScore) lockedCount++;
+          });
+          importReport = { syntaxError: null, errors, warnings };
+          if (errors.length > 0) {
+            importPreview = null;
+            renderSync();
+            showToast(`安檢門攔截到 ${errors.length} 項錯誤，請先修正再匯入`);
+            return;
+          }
+          importPreview = { items, newCount, mergeCount, lockedCount };
+          renderSync();
+          showToast(warnings.length ? `檢查通過（含 ${warnings.length} 項提醒），可確認入庫` : '安檢全數通過！請點「② 確認入庫並同步」');
+        } catch (e) {
+          importPreview = null;
+          importReport = { syntaxError: e.message || 'JSON 語法解析失敗（可能缺漏逗號、引號或括號）', errors: [], warnings: [] };
+          renderSync();
+          showToast('JSON 語法有誤，可按下方按鈕複製錯誤丟給 AI 秒修');
+        }
+      }
+
       function renderSync() {
         const sp = getSpace();
+        const hasIssues = importReport && (importReport.syntaxError || importReport.errors.length > 0 || importReport.warnings.length > 0);
         document.getElementById('view-sync').innerHTML = `
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <!-- Left: JSON Import Gatekeeper -->
             <div class="lg:col-span-7 card p-5 space-y-4">
-              <div>
-                <h2 class="text-lg font-bold">📥 JSON 資料匯入（安檢門）</h2>
-                <p class="text-xs muted mt-1">把 Gemini 依照 v2.2 指令產出的 JSON 整段貼在下面，系統會先檢查格式、比對重複 ID（保留原本的複習進度），確認後才寫入。</p>
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 class="text-lg font-bold">📥 JSON 資料匯入（確定性安檢門）</h2>
+                  <p class="text-xs muted mt-1">把 Gemini 依照 v2.7 指令產出的 JSON 貼在下面，或直接選取 .json 檔案。系統會自動檢查語法、答案與 ✅ 一致性、挖空相容性與重複項目，通過後才入庫。</p>
+                </div>
+                <label class="btn-ghost px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
+                  📂 選取 .json 檔
+                  <input id="json-file-upload" type="file" accept=".json,application/json" class="hidden" />
+                </label>
               </div>
               <textarea id="json-import-input" rows="7" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='{"schema_version":"1.0","lang":"en","items":[ ... ]}'></textarea>
               <div class="flex flex-wrap gap-2">
                 <button id="check-import-btn" class="btn-primary px-4 py-2.5 text-sm">① 檢查並預覽</button>
                 ${importPreview ? `<button id="confirm-import-btn" class="btn-ghost px-4 py-2.5 text-sm font-bold accent" style="border-color: var(--accent);">② 確認入庫並同步</button>` : ''}
+                ${hasIssues ? `<button id="copy-import-fix-btn" class="btn-ghost px-3.5 py-2.5 text-xs font-semibold" style="border-color: rgba(245,158,11,0.6); color: #fbbf24;">📋 複製除錯報告丟給 AI 秒修</button>` : ''}
+                ${importRawText ? `<button id="clear-import-btn" class="btn-ghost px-3 py-2.5 text-xs muted">清空</button>` : ''}
               </div>
+              ${importReport && (importReport.syntaxError || importReport.errors.length > 0) ? `
+                <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.45);">
+                  <div class="font-bold" style="color: #f87171;">🚫 安檢門已攔截（共 ${(importReport.syntaxError ? 1 : 0) + importReport.errors.length} 項必修正錯誤，暫停入庫）</div>
+                  ${importReport.syntaxError ? `<div>• <strong>JSON 語法錯誤：</strong>${esc(importReport.syntaxError)}</div>` : ''}
+                  ${importReport.errors.slice(0, 12).map(err => `<div>• ${esc(err)}</div>`).join('')}
+                  ${importReport.errors.length > 12 ? `<div class="muted">… 還有 ${importReport.errors.length - 12} 項，請按上方「複製除錯報告」一次給 AI 修。</div>` : ''}
+                </div>
+              ` : ''}
               ${importPreview ? `
                 <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.4);">
-                  <div class="font-bold accent">✅ 格式檢查通過：共 ${importPreview.items.length} 筆</div>
+                  <div class="font-bold accent">✅ 安檢門檢查通過：共 ${importPreview.items.length} 筆</div>
                   <div>• 新增項目：<strong>${importPreview.newCount}</strong> 筆</div>
                   <div>• 合併更新（保留進度）：<strong>${importPreview.mergeCount}</strong> 筆</div>
                   <div>• 超過目前目標（${sp.targetScore} 分）將自動鎖入進階庫：<strong>${importPreview.lockedCount}</strong> 筆</div>
+                </div>
+              ` : ''}
+              ${importReport && importReport.warnings.length > 0 ? `
+                <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.45);">
+                  <div class="font-bold" style="color: #fbbf24;">⚠️ 品質提醒（共 ${importReport.warnings.length} 項，不阻擋入庫，但建議修掉）</div>
+                  ${importReport.warnings.slice(0, 10).map(w => `<div>• ${esc(w)}</div>`).join('')}
+                  ${importReport.warnings.length > 10 ? `<div class="muted">… 還有 ${importReport.warnings.length - 10} 項，可複製報告丟給 AI 調整。</div>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -2671,32 +2874,54 @@
           </div>
         `;
 
-        document.getElementById('check-import-btn').addEventListener('click', () => {
-          const raw = document.getElementById('json-import-input').value.trim();
-          if (!raw) { showToast('請先貼上 JSON 資料'); return; }
-          try {
-            const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-            const parsed = JSON.parse(cleaned);
-            const items = Array.isArray(parsed) ? parsed : parsed.items;
-            if (!Array.isArray(items) || !items.length) {
-              showToast('JSON 中找不到 items 陣列');
-              return;
-            }
-            let newCount = 0, mergeCount = 0, lockedCount = 0;
-            items.forEach(it => {
-              if (!it.id) it.id = `${sp.id}_${it.type || 'vocab'}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-              if (sp.items.some(ex => ex.id === it.id)) mergeCount++;
-              else newCount++;
-              if ((it.level_score || 500) > sp.targetScore) lockedCount++;
-            });
-            importPreview = { items, newCount, mergeCount, lockedCount };
-            renderSync();
-            showToast('檢查完成，請點「確認入庫並同步」');
-          } catch (e) {
-            importPreview = null;
-            showToast('JSON 語法有誤，請檢查是否缺漏逗號或引號');
-          }
+        const textareaEl = document.getElementById('json-import-input');
+        textareaEl.value = importRawText;
+        textareaEl.addEventListener('input', () => {
+          importRawText = textareaEl.value;
         });
+
+        document.getElementById('json-file-upload').addEventListener('change', (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            runImportGatekeeper(String(reader.result || ''), sp);
+          };
+          reader.readAsText(file, 'utf-8');
+        });
+
+        document.getElementById('check-import-btn').addEventListener('click', () => {
+          runImportGatekeeper(textareaEl.value, sp);
+        });
+
+        const clearBtn = document.getElementById('clear-import-btn');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            importRawText = '';
+            importPreview = null;
+            importReport = null;
+            renderSync();
+          });
+        }
+
+        const copyFixBtn = document.getElementById('copy-import-fix-btn');
+        if (copyFixBtn) {
+          copyFixBtn.addEventListener('click', async () => {
+            const text = buildImportFixPrompt(importReport);
+            try {
+              await navigator.clipboard.writeText(text);
+              showToast('已複製除錯報告！直接貼給 AI 就能秒修');
+            } catch {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              ta.remove();
+              showToast('已複製除錯報告！直接貼給 AI 就能秒修');
+            }
+          });
+        }
 
         const confirmBtn = document.getElementById('confirm-import-btn');
         if (confirmBtn) {
@@ -2712,6 +2937,8 @@
             });
             const count = importPreview.items.length;
             importPreview = null;
+            importReport = null;
+            importRawText = '';
             saveState();
             renderSync();
             renderNav();
@@ -2806,7 +3033,7 @@
             return it ? `${it.category || it.type}(${it.level_score})` : id;
           })
           .join(', ');
-        const text = `分析回報 [空間: ${sp.name} | 目標分數: ${sp.targetScore} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 待加強錯題: ${wrongSample || '無'}] 請針對我的弱點提高比重，依照 v2.2 指令產出下一包 JSON 練習資料。`;
+        const text = `分析回報 [空間: ${sp.name} | 目標分數: ${sp.targetScore} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 待加強錯題: ${wrongSample || '無'}] 請針對我的弱點提高比重，依照 v2.7 指令產出下一包 JSON 練習資料。`;
         copyText(text, '已複製學習回報，直接貼給 Gemini 即可進化！');
       }
 
