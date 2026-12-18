@@ -2083,7 +2083,7 @@
         const part = partitionByTarget('quiz');
 
         if (quizUI.stage === 'setup') {
-          const cats = ['all', '字尾認詞性', '四大詞性位置', '動詞五步秒殺', '代名詞位置', '介系詞/連接詞與配對'];
+          const cats = ['all', '字尾認詞性', '四大詞性位置', '動詞五步秒殺', '代名詞位置', '介系詞/連接詞與配對', '閱讀'];
           document.getElementById('view-quiz').innerHTML = `
             <div class="card p-5 max-w-2xl mx-auto space-y-5">
               <div>
@@ -2174,7 +2174,7 @@
                 <span>第 ${quizUI.index + 1} / ${quizUI.questions.length} 題</span>
               </div>
 
-              <div class="text-lg sm:text-xl font-bold leading-relaxed py-2">
+              <div class="text-base sm:text-xl font-bold leading-relaxed py-2 whitespace-pre-line">
                 ${highlightQuestion(q, quizUI.showClue || answered)}
               </div>
 
