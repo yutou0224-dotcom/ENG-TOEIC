@@ -648,14 +648,29 @@
       let unsubscribeSync = null;
       let isRemoteApplying = false;
 
-      // Transient UI state
+      // Persisted Vocab Session UI state (remembers filter/mode/currentId across reloads)
+      const VOCAB_SESSION_KEY = 'lang_app_vocab_session_v1';
+      function loadVocabSession() {
+        try { return JSON.parse(localStorage.getItem(VOCAB_SESSION_KEY) || '{}') || {}; } catch (e) { return {}; }
+      }
+      function saveVocabSession() {
+        try {
+          localStorage.setItem(VOCAB_SESSION_KEY, JSON.stringify({
+            mode: vocabUI.mode,
+            filter: vocabUI.filter,
+            currentId: vocabUI.currentId
+          }));
+        } catch (e) {}
+      }
+      const _savedVocabSess = loadVocabSession();
       let vocabUI = {
-        mode: 'pump', // 'pump' | 'flashcard' | 'blind' | 'list'
+        mode: _savedVocabSess.mode || 'flashcard', // 'pump' | 'flashcard' | 'blind' | 'list'
         index: 0,
-        currentId: null,
+        currentId: _savedVocabSess.currentId || null,
         lastRateAt: 0,
+        lastFeedback: null,
         flipped: false,
-        filter: 'active', // 'active' | 'due' | 'locked' | 'archived'
+        filter: _savedVocabSess.filter || 'due', // 'due' | 'active' | 'locked' | 'archived'
         search: '',
         blindItem: null,
         blindOptions: [],
@@ -1452,14 +1467,68 @@
         saveState();
       }
 
+      function getSrsStageInfo(p) {
+        const now = Date.now();
+        if (!p || !p.lastSeen) {
+          return { lv: 0, label: '🆕 新詞（尚未建立記憶）', color: '#94a3b8', bg: 'rgba(148,163,184,0.14)', nextText: '尚未開始' };
+        }
+        let nextText = '已到期（現在複習）';
+        if (p.dueAt > now) {
+          const diffMin = Math.round((p.dueAt - now) / 60000);
+          if (diffMin < 60) nextText = `${Math.max(1, diffMin)} 分鐘後`;
+          else if (diffMin < 24 * 60) nextText = `${Math.round(diffMin / 60)} 小時後`;
+          else nextText = `${Math.max(1, Math.round(diffMin / (24 * 60)))} 天後`;
+        }
+        if (p.reps <= 0) {
+          return { lv: 0, label: '🔴 5 分鐘急救（易忘詞）', color: '#f87171', bg: 'rgba(248,113,113,0.16)', nextText };
+        }
+        if (p.reps === 1) return { lv: 1, label: '🟠 Lv.1 短期記憶', color: '#fb923c', bg: 'rgba(251,146,60,0.16)', nextText };
+        if (p.reps === 2) return { lv: 2, label: '🟡 Lv.2 鞏固中', color: '#facc15', bg: 'rgba(250,204,21,0.16)', nextText };
+        if (p.reps === 3) return { lv: 3, label: '🟢 Lv.3 穩定記憶', color: '#4ade80', bg: 'rgba(74,222,128,0.16)', nextText };
+        return { lv: Math.min(5, p.reps), label: `💎 Lv.${p.reps} 長期記憶`, color: '#38bdf8', bg: 'rgba(56,189,248,0.16)', nextText };
+      }
+
+      function previewNextIntervalLabel(p, rating) {
+        if (rating === 'again') return '5 分鐘後';
+        const reps = p ? (p.reps || 0) : 0;
+        const interval = p ? (p.interval || 0) : 0;
+        const ease = p ? (p.ease || 2.5) : 2.5;
+        if (rating === 'hard') {
+          const d = interval <= 1 ? 1 : Math.round(interval * 1.2);
+          return d === 1 ? '明天' : `${d} 天後`;
+        }
+        let d = 1;
+        if (reps === 0) d = 1;
+        else if (reps === 1) d = 3;
+        else d = Math.round(interval * ease);
+        return d === 1 ? '明天' : `${d} 天後`;
+      }
+
       function partitionByTarget(type) {
         const sp = getSpace();
         const target = sp.targetScore;
+        const now = Date.now();
         const all = sp.items.filter(x => x.type === type);
         const active = all.filter(x => (x.level_score || 500) <= target && !getProgress(x.id).archived);
         const locked = all.filter(x => (x.level_score || 500) > target);
         const archived = all.filter(x => getProgress(x.id).archived);
-        const due = active.filter(x => getProgress(x.id).dueAt <= Date.now());
+        const due = active.filter(x => getProgress(x.id).dueAt <= now).sort((a, b) => {
+          const pa = getProgress(a.id), pb = getProgress(b.id);
+          // Tier 1: Previously seen & now due (5-min forgotten or overdue) comes BEFORE never-seen new words
+          const aSeen = pa.lastSeen > 0 ? 0 : 1;
+          const bSeen = pb.lastSeen > 0 ? 0 : 1;
+          if (aSeen !== bSeen) return aSeen - bSeen;
+          if (aSeen === 0) {
+            // Among due reviews: forgotten (reps=0) first, then earliest dueAt, then lower ease
+            const aForgot = pa.reps === 0 ? 0 : 1;
+            const bForgot = pb.reps === 0 ? 0 : 1;
+            if (aForgot !== bForgot) return aForgot - bForgot;
+            if (pa.dueAt !== pb.dueAt) return pa.dueAt - pb.dueAt;
+            return (pa.ease || 2.5) - (pb.ease || 2.5);
+          }
+          // Among brand-new words: easier/core level first
+          return (a.level_score || 500) - (b.level_score || 500);
+        });
         return { all, active, locked, archived, due };
       }
 
@@ -2285,10 +2354,29 @@
             bodyHtml = `
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div class="lg:col-span-7 space-y-3">
-                  <div class="flex items-center justify-between text-xs muted">
-                    <span>第 ${vocabUI.index + 1} / ${list.length} 字</span>
-                    <span class="font-semibold px-2 py-0.5 rounded-full" style="background: var(--surface-2);">難度 ${item.level_score} 分</span>
-                  </div>
+                  ${vocabUI.lastFeedback ? `
+                    <div class="px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2" style="background: ${vocabUI.lastFeedback.bg}; border: 1px solid ${vocabUI.lastFeedback.border}; color: ${vocabUI.lastFeedback.color};">
+                      <span>${esc(vocabUI.lastFeedback.text)}</span>
+                      <span class="text-[11px] opacity-80 shrink-0">${esc(vocabUI.lastFeedback.sub)}</span>
+                    </div>
+                  ` : ''}
+                  ${(() => {
+                    const st = getSrsStageInfo(p);
+                    const dots = [1, 2, 3, 4, 5].map(n => `<span style="display:inline-block;width:8px;height:8px;border-radius:9999px;background:${st.lv >= n ? st.color : 'rgba(148,163,184,0.28)'};"></span>`).join('');
+                    return `
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2">
+                          <span class="muted">第 ${vocabUI.index + 1} / ${list.length} 字</span>
+                          <span class="px-2 py-0.5 rounded-full font-bold text-[11px]" style="background:${st.bg}; color:${st.color};">${st.label}</span>
+                        </div>
+                        <div class="flex items-center gap-2 muted text-[11px]">
+                          <span class="inline-flex items-center gap-1" title="遺忘曲線熟練度 Lv.${st.lv}/5">${dots}</span>
+                          <span>對 ${p.correctCount || 0} / 錯 ${p.wrongCount || 0}</span>
+                          <span class="font-semibold px-2 py-0.5 rounded-full" style="background: var(--surface-2);">難度 ${item.level_score} 分</span>
+                        </div>
+                      </div>
+                    `;
+                  })()}
 
                   <div class="flip-scene cursor-pointer" id="flashcard-area">
                     <div class="flip-card ${vocabUI.flipped ? 'is-flipped' : ''}">
@@ -2329,9 +2417,9 @@
                   </div>
 
                   <div class="grid grid-cols-3 gap-2">
-                    <button data-srs="again" class="py-3 rounded-xl font-bold text-sm border" style="background: rgba(226,109,109,0.14); border-color: rgba(226,109,109,0.4); color: var(--danger);">還不熟 (5分後)</button>
-                    <button data-srs="hard" class="py-3 rounded-xl font-bold text-sm border" style="background: rgba(229,184,92,0.14); border-color: rgba(229,184,92,0.4); color: var(--warn);">有點熟 (明天)</button>
-                    <button data-srs="good" class="py-3 rounded-xl font-bold text-sm border" style="background: rgba(91,201,139,0.14); border-color: rgba(91,201,139,0.4); color: var(--ok);">秒殺記住</button>
+                    <button data-srs="again" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(226,109,109,0.14); border-color: rgba(226,109,109,0.4); color: var(--danger);">還不熟<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'again')}</div></button>
+                    <button data-srs="hard" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(229,184,92,0.14); border-color: rgba(229,184,92,0.4); color: var(--warn);">有點熟<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'hard')}</div></button>
+                    <button data-srs="good" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(91,201,139,0.14); border-color: rgba(91,201,139,0.4); color: var(--ok);">秒殺記住<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'good')}</div></button>
                   </div>
                 </div>
 
@@ -2445,8 +2533,8 @@
               <button data-vmode="list" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'list' ? 'nav-active' : ''}">列表</button>
             </div>
             <div class="flex gap-1.5 overflow-x-auto">
-              <button data-vfilter="active" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'active' ? 'nav-active' : ''}">開放 (${part.active.length})</button>
-              <button data-vfilter="due" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'due' ? 'nav-active' : ''}">待複習 (${part.due.length})</button>
+              <button data-vfilter="due" class="btn-ghost px-2.5 py-1 text-xs font-semibold ${vocabUI.filter === 'due' ? 'nav-active' : ''}">🧠 科學待複習 (${part.due.length})</button>
+              <button data-vfilter="active" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'active' ? 'nav-active' : ''}">全部開放 (${part.active.length})</button>
               <button data-vfilter="locked" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'locked' ? 'nav-active' : ''}">🔒 進階 (${part.locked.length})</button>
               <button data-vfilter="archived" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'archived' ? 'nav-active' : ''}">封存 (${part.archived.length})</button>
             </div>
@@ -2462,6 +2550,7 @@
           vocabUI.flipped = false;
           vocabUI.blindSelected = null;
           if (vocabUI.mode === 'blind') setupBlindQuestion(list);
+          saveVocabSession();
           renderVocab();
         }));
         document.querySelectorAll('[data-vfilter]').forEach(b => b.addEventListener('click', () => {
@@ -2471,6 +2560,7 @@
           vocabUI.flipped = false;
           vocabUI.blindItem = null;
           vocabUI.blindSelected = null;
+          saveVocabSession();
           renderVocab();
         }));
         const vSearchEl = document.getElementById('vocab-search');
@@ -2514,24 +2604,47 @@
           const prevIdx = vocabUI.index;
           const item = list[prevIdx];
           if (!item) return;
-          updateSM2(item.id, b.dataset.srs, nowTs - (vocabUI.startedAt || nowTs));
+          const rating = b.dataset.srs;
+          updateSM2(item.id, rating, nowTs - (vocabUI.startedAt || nowTs));
+          const afterP = getProgress(item.id);
+          const afterStage = getSrsStageInfo(afterP);
+          if (rating === 'again') {
+            vocabUI.lastFeedback = {
+              text: `🔴 ${item.word} → 已排入 5 分鐘後自動插隊重考`,
+              sub: '記憶歸零・急件',
+              bg: 'rgba(226,109,109,0.14)', border: 'rgba(226,109,109,0.4)', color: 'var(--danger)'
+            };
+          } else if (rating === 'hard') {
+            vocabUI.lastFeedback = {
+              text: `🟠 ${item.word} → ${afterStage.label}，排定 ${afterStage.nextText} 再複習`,
+              sub: vocabUI.filter === 'due' ? '已暫移出待複習' : '已記錄排程',
+              bg: 'rgba(229,184,92,0.14)', border: 'rgba(229,184,92,0.4)', color: 'var(--warn)'
+            };
+          } else {
+            vocabUI.lastFeedback = {
+              text: `🟢 ${item.word} → 升級 ${afterStage.label}！下次複習：${afterStage.nextText}`,
+              sub: vocabUI.filter === 'due' ? '已暫移出待複習' : '已記錄排程',
+              bg: 'rgba(91,201,139,0.14)', border: 'rgba(91,201,139,0.4)', color: 'var(--ok)'
+            };
+          }
           const nextList = getFilteredVocab().list;
           const stillIdx = nextList.findIndex(x => x.id === item.id);
           if (!nextList.length) {
             vocabUI.index = 0;
             vocabUI.currentId = null;
           } else if (stillIdx >= 0) {
-            // Item remains in list (e.g. '開放' tab): advance by 1
+            // Item remains in list (e.g. '全部開放' tab): advance by 1
             vocabUI.index = (stillIdx + 1) % nextList.length;
             vocabUI.currentId = nextList[vocabUI.index].id;
           } else {
-            // Item left list (e.g. '待複習' tab): next item shifted into prevIdx, do NOT +1
+            // Item left list (e.g. '科學待複習' tab): next item shifted into prevIdx, do NOT +1
             vocabUI.index = prevIdx < nextList.length ? prevIdx : 0;
             vocabUI.currentId = nextList[vocabUI.index].id;
           }
           vocabUI.flipped = false;
           vocabUI.startedAt = Date.now();
-          showToast(b.dataset.srs === 'good' ? '已拉長複習間隔' : b.dataset.srs === 'hard' ? '明天再複習一次' : '5 分鐘後重新考你');
+          saveVocabSession();
+          showToast(vocabUI.lastFeedback.text);
           renderVocab();
         }));
 
