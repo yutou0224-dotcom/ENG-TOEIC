@@ -246,174 +246,363 @@
 
       const SEED_FORMULAS_EN = [
         {
-          id: 'en_formula_01',
-          title: '1. 字尾認詞性速查',
-          level_score: 450,
-          summary: '不用翻譯整句，直接靠尾巴分出四大詞性：',
-          bullets: [
-            '名詞 (n.)：-tion / -sion / -ment / -ness / -ty / -ance / -ence',
-            '形容詞 (adj.)：-ful / -less / -able / -ible / -ive / -ous / -al / -ed / -ing',
-            '副詞 (adv.)：形容詞 + -ly（注意：friendly / timely 是形容詞例外）',
-            '動詞 (v.)：-ize / -ate / -ify / -en 或字根原型'
-          ]
+                "id": "en_formula_01",
+                "seed_version": 2,
+                "title": "1. 字尾認詞性速查",
+                "level_score": 450,
+                "summary": "不用翻譯整句，直接靠尾巴分出四大詞性：",
+                "bullets": [
+                        "名詞 (n.)：-tion / -sion / -ment / -ness / -ty / -ance / -ence（例：expansion, payment）",
+                        "形容詞 (adj.)：-ful / -less / -able / -ible / -ive / -ous / -al / -ed / -ing（例：competitive, useful）",
+                        "副詞 (adv.)：形容詞 + -ly（例：consistently；例外：friendly / timely / costly 是形容詞）",
+                        "動詞 (v.)：-ize / -ate / -ify / -en 或字根原形（例：finalize, expand）"
+                ],
+                "examples": [
+                        {
+                                "q": "The _____ of the warehouse will double our storage space. (A) expand  (B) expansion  (C) expansive",
+                                "a": "✅ (B) expansion",
+                                "why": "空格在 The 與 of 中間必放名詞，直接找 -sion 名詞字尾 expansion。"
+                        },
+                        {
+                                "q": "The factory has _____ delivered high-quality parts. (A) consistent  (B) consistently  (C) consistency",
+                                "a": "✅ (B) consistently",
+                                "why": "夾在助動詞 has 與動詞 delivered 中間，遮掉句子仍完整，直接選 -ly 副詞 consistently。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_02',
-          title: '2. 四大詞性位置（前後看 2 字）',
-          level_score: 500,
-          summary: '遮住句子前半段，直接看空格前後 1–2 個字決定填什麼：',
-          bullets: [
-            'a / the / 所有格 ＋【名詞】＋ of / in / for',
-            'be 動詞 / 感官動詞 ＋【形容詞】（例：are satisfied）',
-            '助動詞 (will / must / can) ＋【原形動詞】或【be + p.p. 被動】',
-            '完整句（主＋動＋受都有了）的句尾，或夾在動詞左右 → 【副詞 -ly】'
-          ]
+                "id": "en_formula_02",
+                "seed_version": 2,
+                "title": "2. 四大詞性位置（前後看 2 字）",
+                "level_score": 500,
+                "summary": "遮住句子前半段，直接看空格前後 1–2 個字決定填什麼：",
+                "bullets": [
+                        "a / the / 所有格 ＋【名詞】＋ of / in / for（例：the approval of）",
+                        "a / the / 所有格 ＋【形容詞】＋ 名詞（例：a careful inspection）",
+                        "be 動詞 / 感官動詞 (seem / become / remain) ＋【形容詞】（例：are satisfied）",
+                        "助動詞 (will / must / can / should) ＋【原形動詞】或【be + p.p. 被動】",
+                        "完整句（主＋動＋受都有了）的句尾，或夾在動詞左右 → 【副詞 -ly】"
+                ],
+                "examples": [
+                        {
+                                "q": "Please review the _____ schedule before Friday. (A) tentative  (B) tentatively  (C) tentativeness",
+                                "a": "✅ (A) tentative",
+                                "why": "結構是「the + _____ + 名詞 schedule」，名詞前面放形容詞 tentative（暫定的）。"
+                        },
+                        {
+                                "q": "Ms. Lin is _____ for coordinating the trade show. (A) response  (B) responsibility  (C) responsible",
+                                "a": "✅ (C) responsible",
+                                "why": "be 動詞 is 後面接介系詞 for，中間必放形容詞（be responsible for 對……負責）。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_03',
-          title: '3. 介系詞 vs. 連接詞秒殺',
-          level_score: 550,
-          summary: '數空格後面有沒有「動詞」就好：',
-          bullets: [
-            '後面只有名詞（沒動詞）→ 介系詞：because of / despite / during',
-            '後面有完整句子（有動詞）→ 連接詞：because / although / while',
-            '時間介系詞：at 幾點 ／ on 某一天 ／ in 月季年大範圍'
-          ]
+                "id": "en_formula_03",
+                "seed_version": 2,
+                "title": "3. 介系詞 vs. 連接詞秒殺",
+                "level_score": 550,
+                "summary": "數空格後面有沒有「動詞」就好，完全不用死背長句：",
+                "bullets": [
+                        "後面只有名詞片語（沒動詞）→ 選介系詞：because of / due to（因為）、despite（儘管）、during（在……期間）",
+                        "後面有完整句子（主詞＋動詞）→ 選連接詞：because（因為）、although / even though（雖然）、while（當……時）",
+                        "截止點 vs. 持續到：by + 時間（在……前完成：submit by Friday）vs. until + 時間（一路持續到：stay open until 9 P.M.）",
+                        "時間介系詞口訣：at 幾點（at 5:00）／ on 某一天（on June 30, on Monday）／ in 月季年大範圍（in May, in 2026）"
+                ],
+                "examples": [
+                        {
+                                "q": "_____ the heavy rain, the outdoor event was a success. (A) Although  (B) Despite  (C) Because",
+                                "a": "✅ (B) Despite",
+                                "why": "逗號前 the heavy rain 只有名詞、沒有動詞，且前後是轉折語意（儘管），秒選介系詞 Despite。"
+                        },
+                        {
+                                "q": "All expense reports must be submitted _____ Friday at 5:00 P.M. (A) until  (B) by  (C) during",
+                                "a": "✅ (B) by",
+                                "why": "「提交報告」是截止期限前要完成的一次性動作，搭 by（不晚於週五五點），不能選表持續的 until。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_04',
-          title: '4. 動詞五步判斷法',
-          level_score: 550,
-          summary: '遇到同一動詞變化題（prepare / prepares / preparing / to prepare）：',
-          bullets: [
-            '① 先看句子有沒有缺「主要動詞」（缺動詞就先刪 V-ing / to V）',
-            '② 看單複數（單數主詞配 -s / is / was / has）',
-            '③ 看主動或被動（物品當主詞常考 be + p.p.）',
-            '④ 看時間關鍵字（every → 現在式；last/yesterday → 過去式；next/by Friday → 未來式）'
-          ]
+                "id": "en_formula_04",
+                "seed_version": 2,
+                "title": "4. 動詞五步判斷法（完整版）",
+                "level_score": 550,
+                "summary": "遇到同一動詞變化題（prepare / prepares / prepared / preparing / to prepare），照 5 步依序刪去法：",
+                "bullets": [
+                        "① 看缺不缺「主要動詞」：整句還沒有真動詞 → 立刻刪掉 V-ing / to V / 單獨 p.p.；已經有真動詞 → 跳第 ⑤ 步看分詞",
+                        "② 看單複數：單數主詞（he / she / it / The manager / 不可數名詞）→ 配 V-s / is / was / has；複數主詞（they / employees / A and B）或 I / you → 配原形動詞 V / are / were / have",
+                        "③ 看主動或被動：主詞是「人」且空格後有名詞受詞 → 主動（prepares the report / is preparing the report）；主詞是「物品／計畫」或空格後直接接介系詞（by / in / at / to）→ 被動（be + p.p.）",
+                        "④ 看時間關鍵字：every / always → 現在式；yesterday / last / ago → 過去式（單複數都用 V-ed，但 be 動詞單數 was／複數 were）；next / soon → will + 原形動詞；since / for / already → have/has + p.p.",
+                        "⑤ 句子已有主要動詞時（分詞修飾）：名詞主動做動作（後有名詞受詞）→ 選 V-ing；名詞被做動作（後接介系詞或句尾）→ 選 p.p."
+                ],
+                "examples": [
+                        {
+                                "q": "【單複數】The regional managers _____ the budget every quarter. (A) reviews  (B) review  (C) reviewing",
+                                "a": "✅ (B) review",
+                                "why": "① 缺主要動詞，刪 (C) reviewing；② 主詞 managers 是複數 → 選原形動詞 review（若主詞是單數 manager 才選 reviews）。"
+                        },
+                        {
+                                "q": "【主被動】The revised contract was _____ to the client yesterday. (A) send  (B) sending  (C) sent",
+                                "a": "✅ (C) sent",
+                                "why": "主詞 contract（合約）是物品、空格後直接接介系詞 to（沒有受詞），合約是被寄出 → was + p.p. 選 sent。"
+                        },
+                        {
+                                "q": "【已有動詞→分詞】The photos _____ at the ceremony will be posted online. (A) took  (B) taking  (C) taken",
+                                "a": "✅ (C) taken",
+                                "why": "句子已有主要動詞 will be posted；照片是「被拍攝」且後面是介系詞 at → 選被動過去分詞 taken。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_05',
-          title: '5. 母語思維：副詞位置（前提放前、結果放後）',
-          level_score: 500,
-          summary: 'ad- (加上) + verb = 動詞的附屬詞，用邏輯記位置就不用死背：',
-          bullets: [
-            '放動詞「前面」＝觸發動作的前提或頻率（例：She always looks happy.）',
-            '放動詞或受詞「後面」＝做完後的方式或結果（例：speaks English very well）',
-            '多益 Part 5 考點：遇到助動詞＋＿＿＿＋動詞（will soon launch），或完整句句尾，優先選副詞 (-ly)'
-          ]
+                "id": "en_formula_05",
+                "seed_version": 2,
+                "title": "5. 母語思維：副詞位置（前提放前、結果放後）",
+                "level_score": 500,
+                "summary": "ad- (加上) + verb = 動詞的附屬詞，用位置判斷 1 秒選副詞 (-ly)：",
+                "bullets": [
+                        "放動詞「前面」＝頻率或程度前提（例：She always arrives early.）",
+                        "夾在「助動詞／be 動詞 ＋ _____ ＋ 主要動詞」中間 → 必選副詞 -ly（例：will officially launch / is carefully reviewed）",
+                        "放「完整句（主＋動＋受）句尾」或「句首＋逗號」→ 必選副詞 -ly（例：Unfortunately, ... / completed the task efficiently）"
+                ],
+                "examples": [
+                        {
+                                "q": "The company will _____ announce the merger tomorrow. (A) official  (B) officially  (C) office",
+                                "a": "✅ (B) officially",
+                                "why": "空格夾在助動詞 will 與原形動詞 announce 中間，不影響句子完整度，直接選副詞 officially。"
+                        },
+                        {
+                                "q": "_____, the keynote speaker's flight was delayed. (A) Unfortunate  (B) Unfortunately  (C) Fortune",
+                                "a": "✅ (B) Unfortunately",
+                                "why": "放在句首＋逗號用來修飾整句話，必選 -ly 副詞 Unfortunately。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_06',
-          title: '6. 母語思維：no vs. not 秒分',
-          level_score: 450,
-          summary: '用「零數量」對比「不是這樣」，一句話秒殺否定題：',
-          bullets: [
-            'no ＝「零／沒有」，後面直接接【名詞】（例：I have no time. / no apples）',
-            'not ＝「不是這樣」，用來否定【動詞／形容詞／狀態】（例：is not finished / did not attend）',
-            '防呆提醒：名詞前有 a / the / any 時，改用 not（not a problem / not any time）'
-          ]
+                "id": "en_formula_06",
+                "seed_version": 2,
+                "title": "6. 母語思維：no vs. not 秒分",
+                "level_score": 450,
+                "summary": "用「零數量 (no)」對比「不是這樣 (not)」，一句話秒殺否定題：",
+                "bullets": [
+                        "no ＝「零／沒有」，當形容詞用，後面直接接【名詞】（例：no time / no extra charge / no experience）",
+                        "not ＝「不是這樣」，當副詞用，用來否定【動詞／形容詞／副詞】（例：is not finished / did not attend / not available）",
+                        "防呆提醒：名詞前面已經有 a / the / any / much 時，不能用 no，必須改用 not（例：not a problem / not any seats）"
+                ],
+                "examples": [
+                        {
+                                "q": "Vegetarian meals are available at _____ extra charge. (A) no  (B) not  (C) none",
+                                "a": "✅ (A) no",
+                                "why": "空格後是名詞片語 extra charge（且前面沒有 a / the），表示「零額外費用」直接選 no。"
+                        },
+                        {
+                                "q": "The downtown branch is _____ open on Sundays. (A) no  (B) not  (C) none",
+                                "a": "✅ (B) not",
+                                "why": "空格後是形容詞 open（營業中的），否定形容詞或動詞必須用副詞 not。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_07',
-          title: '7. 母語思維：被動語態（狀態 vs. 動作）',
-          level_score: 550,
-          summary: '破除中文「被」字直譯，但多益要分清楚「狀態被動、動作被動、完成式」：',
-          bullets: [
-            '狀態被動（be + p.p.）：強調東西現在處於什麼結果（例：The glass is broken. 杯子是破的）',
-            '動作被動（be + p.p. + by / 正在被）：強調「被誰或正在進行」（例：was broken by the typhoon / is being repaired）',
-            '考場防誤導：被動 (be + p.p.) ≠ 完成式 (have/has + p.p.)；看主詞能不能自己做動作最準'
-          ]
+                "id": "en_formula_07",
+                "seed_version": 2,
+                "title": "7. 母語思維：被動語態（狀態 vs. 動作）",
+                "level_score": 550,
+                "summary": "分清楚「狀態被動、動作被動、現在完成式」，就不會把 has + p.p. 跟 is + p.p. 搞混：",
+                "bullets": [
+                        "狀態被動（be + p.p.）：強調現在處於什麼結果（例：The door is locked. 門是鎖著的）",
+                        "動作被動（be + p.p. + by / is being + p.p.）：強調被誰做或正在被處理（例：is being repaired 正在維修中）",
+                        "完成式主動（have/has + p.p.）vs. 完成式被動（have/has been + p.p.）：主詞能自己做選 has + p.p.；主詞是物品被做選 has been + p.p."
+                ],
+                "examples": [
+                        {
+                                "q": "The air conditioner in Room B is currently _____ repaired. (A) be  (B) being  (C) been",
+                                "a": "✅ (B) being",
+                                "why": "冷氣機正在「被維修中」，進行被動結構為 is + being + p.p.，選 being。"
+                        },
+                        {
+                                "q": "The new policy has already _____ by the board of directors. (A) approved  (B) been approved  (C) approving",
+                                "a": "✅ (B) been approved",
+                                "why": "主詞 policy（政策）不會自己核准，且後面有 by the board，必須用完成被動 has been + p.p.。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_08',
-          title: '8. 母語思維：看字唸音（C / G 與 CH 規則）',
-          level_score: 500,
-          summary: '聽力先唸對才聽得懂！記住母音前後與外來字源兩大規律：',
-          bullets: [
-            'C 規則：接 a / o / u 唸 /k/（cat, cold）；接 e / i / y 唸 /s/（city, cycle）',
-            'G 規則：接 a / o / u 唸 /g/（game, go）；接 e / i / y 常唸 /dʒ/（gentle, gym；常見例外：get, give, girl）',
-            'CH 三種音（依字源）：原生英語 /tʃ/（chair，約 80%）；希臘科技藝術詞 /k/（architect, echo, stomach）；法語外來詞 /ʃ/（brochure, machine, chef）'
-          ]
+                "id": "en_formula_08",
+                "seed_version": 2,
+                "title": "8. 母語思維：看字唸音（C / G 與 CH 規則）",
+                "level_score": 500,
+                "summary": "聽力先唸對才聽得懂！記住母音前後與外來字源兩大規律：",
+                "bullets": [
+                        "C 規則：接 a / o / u 唸 /k/（cancel, contract, customer）；接 e / i / y 唸 /s/（center, receipt, policy）",
+                        "G 規則：接 a / o / u 唸 /g/（gate, cargo）；接 e / i / y 常唸 /dʒ/（agenda, budget, manager；例外：get, give, girl）",
+                        "CH 三種音：一般英語唸 /tʃ/（chair, check）；希臘科技藝術詞唸 /k/（architect, schedule 美式, mechanic）；法語外來詞唸 /ʃ/（brochure, machine, chef）"
+                ],
+                "examples": [
+                        {
+                                "q": "【聽力辨音】brochure（手冊）vs. mechanic（技師）裡的 ch 怎麼唸？",
+                                "a": "✅ brochure 唸 /ʃ/（咻）；mechanic 唸 /k/（克）",
+                                "why": "brochure 來自法語唸 /broʊˈʃʊr/；mechanic 來自希臘語唸 /məˈkænɪk/，先唸對考場才不會漏聽！"
+                        },
+                        {
+                                "q": "【聽力辨音】agenda（議程）與 budget（預算）裡的 g 怎麼唸？",
+                                "a": "✅ 都唸 /dʒ/（ㄐ）",
+                                "why": "g 後面接著 e（ge），所以唸軟音 /dʒ/（əˈdʒɛndə / ˈbʌdʒɪt），不是硬音 /g/。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_09',
-          title: '9. 代名詞格位速判（I / me / my / myself）',
-          level_score: 450,
-          summary: '多益最穩送分題！不用翻整句，直接看空格位置決定格位：',
-          bullets: [
-            '動詞前面當主詞 → 主格（I / he / she / they）',
-            '動詞或介系詞後面 → 受格（me / him / her / them）',
-            '空格後面緊接「名詞」→ 所有格（my / his / her / their / its）',
-            '句尾強調「親自／自己」或主詞＝受詞 → 反身代名詞（by himself / themselves）',
-            '單複數提醒：公司／部門／團隊是單數用 its，員工／顧客複數才用 their'
-          ]
+                "id": "en_formula_09",
+                "seed_version": 2,
+                "title": "9. 代名詞格位速判（I / me / my / myself）",
+                "level_score": 450,
+                "summary": "多益最穩送分題！不用翻整句，直接看空格位置決定格位：",
+                "bullets": [
+                        "動詞前面當主詞 → 主格（I / he / she / they / it）",
+                        "及物動詞或介系詞後面（沒有接名詞）→ 受格（me / him / her / them / us）",
+                        "空格後面緊接「名詞」→ 所有格（my / his / her / their / its）",
+                        "看到 by _____（獨自一人）或主詞＝受詞 → 反身代名詞（himself / herself / themselves）",
+                        "單複數陷阱：company / department / team 是「單數」用 its；employees / clients 是「複數」才用 their"
+                ],
+                "examples": [
+                        {
+                                "q": "All staff must submit _____ travel receipts by Friday. (A) they  (B) them  (C) their",
+                                "a": "✅ (C) their",
+                                "why": "空格後緊接名詞 travel receipts，名詞前面必放所有格 their。"
+                        },
+                        {
+                                "q": "Mr. Tanaka completed the entire audit by _____. (A) he  (B) him  (C) himself",
+                                "a": "✅ (C) himself",
+                                "why": "看到 by _____ 表示「獨自完成」，直接選反身代名詞 himself。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_10',
-          title: '10. 成對連接詞＆比較級秒殺',
-          level_score: 500,
-          summary: '看到左半邊關鍵字，直接找右半邊固定搭檔：',
-          bullets: [
-            '成對固定配對：both A and B ／ either A or B ／ neither A nor B ／ not only A but also B ／ between A and B',
-            '看到 than → 秒選比較級（-er 或 more + 形容詞/副詞）',
-            '看到 the _____ + of all / in the company / ever → 秒選最高級（-est 或 most）',
-            '看到 as _____ as → 中間放原級（不加 -er 也不加 more）',
-            '修飾比較級只能用 much / far / even / a lot（不能用 very）'
-          ]
+                "id": "en_formula_10",
+                "seed_version": 2,
+                "title": "10. 成對連接詞＆比較級秒殺",
+                "level_score": 500,
+                "summary": "看到左半邊關鍵字，直接找右半邊固定搭檔：",
+                "bullets": [
+                        "成對固定配對：both A and B（兩者皆）／ either A or B（二選一）／ neither A nor B（兩者皆非）／ not only A but also B（不僅……而且）／ between A and B",
+                        "看到 than → 秒選比較級（-er 或 more + 形容詞/副詞）",
+                        "看到 the _____ + of all / in the company / ever → 秒選最高級（-est 或 most）",
+                        "看到 as _____ as → 中間必放原級（不加 -er 也不加 more）",
+                        "修飾比較級只能用 much / far / even / a lot（絕對不能用 very 修飾比較級）"
+                ],
+                "examples": [
+                        {
+                                "q": "The new software improves _____ speed and data security. (A) either  (B) neither  (C) both",
+                                "a": "✅ (C) both",
+                                "why": "看到後面的 and，成對搭檔直接鎖定 both A and B（either 配 or、neither 配 nor）。"
+                        },
+                        {
+                                "q": "The express train is _____ faster than the local bus. (A) very  (B) much  (C) more",
+                                "a": "✅ (B) much",
+                                "why": "faster 已經是比較級，不能再用 more（重複）或 very，修飾比較級選 much。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_11',
-          title: '11. 長句拆解速讀（跳過修飾語）',
-          level_score: 500,
-          summary: '看到超過兩行的長句先別從頭翻譯，把補充說明遮掉，只看空格前後 2 字：',
-          bullets: [
-            '兩個逗號中間（, which ... , / , who ... ,）→ 當補充說明直接跳過',
-            '名詞後面接 who / which / that 子句 → 先括號跳過，直接連到後面的動詞',
-            '開頭出現 Should / If ... , 逗號後才是主句 → 從逗號後面重新找主詞',
-            '先瞄空格正前 1 字：will / should / must / can / may → 無條件秒選原形動詞',
-            '看到 how + 副詞 + 事物主詞 + _____ → 子句缺真動詞，常考 be + p.p. 被動'
-          ]
+                "id": "en_formula_11",
+                "seed_version": 2,
+                "title": "11. 長句拆解速讀（跳過修飾語）",
+                "level_score": 500,
+                "summary": "看到超過兩行的長句先別從頭翻譯，把補充說明遮掉，只看主幹與空格前後 2 字：",
+                "bullets": [
+                        "兩個逗號中間（, which ... , / , who ... ,）→ 當補充說明直接劃掉跳過，主詞在第一個逗號前",
+                        "名詞後面接介系詞片語（of / in / for ...）→ 真正的單複數主詞在介系詞「前面」，不是後面！",
+                        "開頭出現 If / Should / Although ... , → 逗號後才是主要句子，從逗號後重新找主詞",
+                        "先瞄空格正前 1 字：will / should / must / can / may → 無條件秒選原形動詞"
+                ],
+                "examples": [
+                        {
+                                "q": "The report, which includes sales figures from ten branches, _____ ready. (A) is  (B) are  (C) were",
+                                "a": "✅ (A) is",
+                                "why": "把兩個逗號中間的 , which ... branches, 整個跳過！真正主詞是單數 The report → 秒選單數 is。"
+                        },
+                        {
+                                "q": "The list of approved travel expenses _____ sent to accounting. (A) were  (B) was  (C) have",
+                                "a": "✅ (B) was",
+                                "why": "把介系詞片語 of approved travel expenses 遮掉，真正主詞是單數 The list → 選單數 was。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_12',
-          title: '12. 高頻固定搭配與單數主詞',
-          level_score: 500,
-          summary: '多益最愛考的「必背單數主詞」與「動詞固定介系詞」，中間插副詞也不變：',
-          bullets: [
-            '永遠配單數動詞（is / has / V-s）：each / every / either / neither + 單數名詞；the number of（……的數量）也是單數',
-            '固定搭 to：adapt to（適應）／ respond to（回應）／ refer to（參考）／ belong to（屬於）',
-            '固定搭 with：comply with（遵守）／ provide A with B（提供）／ assist with（協助）',
-            '固定搭 for / from：apply for（申請）／ responsible for（負責）／ withdraw from（退出）',
-            '人用 -ed、事物用 -ing / -ory：satisfied customers（滿意的顧客）vs. satisfactory agreement（令人滿意的協議）'
-          ]
+                "id": "en_formula_12",
+                "seed_version": 2,
+                "title": "12. 高頻固定搭配與單數主詞",
+                "level_score": 500,
+                "summary": "多益最愛考的「必背單數主詞」與「動詞固定介系詞」，中間插副詞也不變：",
+                "bullets": [
+                        "永遠配單數動詞（is / has / V-s）：each / every + 單數名詞；the number of + 複數名詞（……的數量）也是單數（但 a number of = 許多，配複數！）",
+                        "固定搭 to：adapt to（適應）／ respond to（回應）／ refer to（參考）／ belong to（屬於）",
+                        "固定搭 with：comply with（遵守）／ provide A with B（提供）／ assist with（協助）",
+                        "固定搭 for / from：apply for（申請）／ responsible for（負責）／ eligible for（有資格）／ withdraw from（退出）",
+                        "人用 -ed、事物用 -ing / -ory：satisfied customers（滿意的顧客）vs. satisfactory results（令人滿意的結果）"
+                ],
+                "examples": [
+                        {
+                                "q": "Every employee in the logistics division _____ a safety badge. (A) need  (B) needs  (C) needing",
+                                "a": "✅ (B) needs",
+                                "why": "看到 Every + 單數名詞（Every employee）永遠當單數主詞，動詞必須加 -s 選 needs。"
+                        },
+                        {
+                                "q": "All suppliers must strictly comply _____ local safety rules. (A) to  (B) with  (C) for",
+                                "a": "✅ (B) with",
+                                "why": "固定高頻搭配 comply with（遵守規定），看到 comply 無條件選 with。"
+                        }
+                ]
         },
         {
-          id: 'en_formula_13',
-          title: '13. 時間關鍵字與時態秒殺表',
-          level_score: 500,
-          summary: '直接掃句子裡的時間字，不用靠語感猜時態：',
-          bullets: [
-            'every / usually / always（習慣、公司規定）→ 現在簡單式（V / V-s）',
-            'yesterday / last week / ago / in 2023（明確過去時間）→ 過去簡單式（V-ed）',
-            'since + 過去時間點 ／ for + 一段時間 ／ recently ／ already → 現在完成式（have / has + p.p.）',
-            'next / tomorrow / soon / by Friday → 未來式（will + V）',
-            '時間與條件子句（when / before / after / if / until）裡：用「現在式」代替未來式（不可選 will）'
-          ]
+                "id": "en_formula_13",
+                "seed_version": 2,
+                "title": "13. 時間關鍵字與時態秒殺表",
+                "level_score": 500,
+                "summary": "直接掃句子裡的時間字，不用靠語感猜時態：",
+                "bullets": [
+                        "every / usually / always（習慣、規定）→ 現在簡單式（單數 V-s／複數原形 V）",
+                        "yesterday / last week / ago / in 2023（明確過去時間）→ 過去簡單式（V-ed）",
+                        "since + 過去時間點 ／ for + 一段時間 ／ recently ／ already → 現在完成式（單數 has + p.p.／複數 have + p.p.）",
+                        "next / tomorrow / soon / by next Friday → 未來式（will + 原形動詞）",
+                        "時間與條件子句陷阱（when / before / after / if / until 後面）：用「現在式」代替未來式（不可選 will）"
+                ],
+                "examples": [
+                        {
+                                "q": "Ms. Wu _____ at this branch since 2021. (A) works  (B) worked  (C) has worked",
+                                "a": "✅ (C) has worked",
+                                "why": "看到 since 2021（自從 2021 年到現在），秒選現在完成式 has worked（單數主詞配 has）。"
+                        },
+                        {
+                                "q": "Please call me as soon as the package _____ tomorrow. (A) arrives  (B) will arrive  (C) arrived",
+                                "a": "✅ (A) arrives",
+                                "why": "在時間子句 as soon as / when / if 裡面，即使有 tomorrow 也不能用 will，要用現在式 arrives 代替未來！"
+                        }
+                ]
         },
         {
-          id: 'en_formula_14',
-          title: '14. 聽力＆閱讀 550 保底速殺口訣',
-          level_score: 450,
-          summary: '考場時間不夠時，靠這 4 招把 550 基本盤穩穩抓牢：',
-          bullets: [
-            '聽力 Part 2：死盯開頭第一個疑問詞（Who 找人／When 找時間／Where 找地點／Why 找 because 或 to V），重複題目原字或同音字 80% 是陷阱',
-            '聽力 Part 3/4：播音前先掃題目問誰、在哪、下一步做什麼；聽到 but / however / actually 後面常藏正解',
-            '閱讀 Part 6（短文填空）：句子插入題看空格「前後各一句」，抓重複名詞與轉折詞（However / Therefore）',
-            '閱讀 Part 7（閱讀理解）：先看題目圈人名、日期、金額、NOT，再回文章掃描定位，別從第一行逐字翻譯'
-          ]
+                "id": "en_formula_14",
+                "seed_version": 2,
+                "title": "14. 聽力＆閱讀 550 保底速殺口訣",
+                "level_score": 450,
+                "summary": "考場時間不夠時，靠這 4 招把 550 基本盤穩穩抓牢：",
+                "bullets": [
+                        "聽力 Part 2：死盯開頭第一個字（Who 找人／When 找時間／Where 找地點／Why 找 because 或 to V）；重複原字或同音字 80% 是陷阱，聽到「我查一下 / 問主管」這類間接回答常是正解",
+                        "聽力 Part 3/4：播音前先掃題目問誰、在哪、下一步做什麼；聽到 but / however / actually 後面常藏更正後的正解",
+                        "閱讀 Part 6（短文填空）：句子插入題看空格「前後各一句」，抓重複名詞與轉折詞（However / Therefore）",
+                        "閱讀 Part 7（閱讀理解）：先看題目圈人名、日期、金額、NOT，再回文章掃描定位，別從第一行逐字翻譯"
+                ],
+                "examples": [
+                        {
+                                "q": "【Part 2 示範】Q: Has the client signed the contract yet? (A) The sign is near the door. (B) Let me check with legal.",
+                                "a": "✅ (B) Let me check with legal.",
+                                "why": "(A) 用同字異義 sign（告示牌）干擾 signed（簽約）；(B)「我問一下法務」是最經典的間接正解。"
+                        },
+                        {
+                                "q": "【Part 4 示範】音檔：Originally Friday, BUT parts arrived early, so pick it up tomorrow afternoon. Q: 何時取車？",
+                                "a": "✅ Tomorrow afternoon",
+                                "why": "考場最愛先講舊時間（Friday）當誘答，真正答案藏在轉折詞 but 後面（tomorrow afternoon）。"
+                        }
+                ]
         }
-      ];
+];
 
       // ============================================================
       // 3. State Management
@@ -831,11 +1020,19 @@
           });
         }
         if (enSp && Array.isArray(enSp.formulas)) {
-          const existingFIds = new Set(enSp.formulas.map(f => f.id));
           const deletedFIds = new Set(enSp.deletedFormulaIds || []);
           SEED_FORMULAS_EN.forEach(f => {
-            if (!existingFIds.has(f.id) && !deletedFIds.has(f.id)) {
+            if (deletedFIds.has(f.id)) return;
+            const existing = enSp.formulas.find(x => x.id === f.id);
+            if (!existing) {
               enSp.formulas.push(JSON.parse(JSON.stringify(f)));
+            } else if (!existing.userEdited && (existing.seed_version || 1) < (f.seed_version || 1)) {
+              existing.title = f.title;
+              existing.level_score = f.level_score;
+              existing.summary = f.summary;
+              existing.bullets = JSON.parse(JSON.stringify(f.bullets || []));
+              existing.examples = JSON.parse(JSON.stringify(f.examples || []));
+              existing.seed_version = f.seed_version;
             }
           });
         }
@@ -3431,6 +3628,18 @@
                 <ul class="space-y-1.5 text-xs sm:text-sm">
                   ${(f.bullets || []).map(b => `<li class="p-2 rounded-lg card-2">${esc(b)}</li>`).join('')}
                 </ul>
+                ${(f.examples && f.examples.length) ? `
+                  <div class="pt-1 space-y-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider accent">📌 實戰範例與解析</div>
+                    ${f.examples.map(ex => `
+                      <div class="p-2.5 rounded-lg text-xs space-y-1" style="background: rgba(86,194,168,0.08); border: 1px solid rgba(86,194,168,0.28);">
+                        <div class="font-medium">${esc(ex.q)}</div>
+                        <div class="font-bold accent">${esc(ex.a)}</div>
+                        <div class="muted leading-relaxed">${esc(ex.why)}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
             `).join('') || `<div class="card p-6 text-center muted col-span-full">目前還沒有公式卡，點右上角新增第一張！</div>`}
           </div>
@@ -3462,6 +3671,7 @@
               existing.level_score = level_score;
               existing.summary = summary;
               existing.bullets = bullets;
+              existing.userEdited = true;
               showToast('已更新公式速查卡');
             } else {
               sp.formulas.push({ id: `${sp.id}_formula_${Date.now()}`, title, level_score, summary, bullets });
@@ -3716,7 +3926,7 @@
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 class="text-lg font-bold">📥 JSON 資料匯入（確定性安檢門）</h2>
-                  <p class="text-xs muted mt-1">把 Gemini 依照 v2.8 指令產出的 JSON 貼在下面，或直接選取 .json 檔案。系統會自動檢查語法、答案與 ✅ 一致性、挖空相容性與重複項目，通過後才入庫。</p>
+                  <p class="text-xs muted mt-1">把 Gemini 依照 v3.0 指令產出的 JSON 貼在下面，或直接選取 .json 檔案。系統會自動檢查語法、答案與 ✅ 一致性、挖空相容性與重複項目，通過後才入庫。</p>
                 </div>
                 <label class="btn-ghost px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
                   📂 選取 .json 檔
