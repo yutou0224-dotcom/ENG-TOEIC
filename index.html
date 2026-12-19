@@ -960,6 +960,7 @@
         levelBand: 'all', // 'all' | '0_400' | '450_plus'
         onlyWrong: false,
         questions: [],
+        recentIds: [],
         index: 0,
         selected: null,
         showClue: false,
@@ -988,6 +989,8 @@
         tab: 'quiz',
         partFilter: 'all',
         idx: 0,
+        orderIds: [],
+        orderKey: '',
         hintLevel: 0,
         selected: null,
         speed: 1.0,
@@ -1187,6 +1190,12 @@
         return sp.speechLang || 'en-US';
       }
 
+      function stopSpeech() {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
+
       function speak(text, overrideLang, overrideRate) {
         if (!('speechSynthesis' in window)) {
           showToast('此瀏覽器不支援語音朗讀');
@@ -1380,6 +1389,7 @@
         }
         const now = Date.now();
         state.lastSyncAt = now;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         const copy = JSON.parse(JSON.stringify(state));
         updateSyncIndicator('syncing', '上傳中...');
         db.collection('lang_sync').doc(key).set({
@@ -1535,23 +1545,68 @@
       function pickWeightedQuizzes(pool, count) {
         const sp = getSpace();
         const target = sp.targetScore;
-        if (pool.length <= count) return shuffle(pool.slice());
+        const now = Date.now();
+        const isOnlyWrong = !!quizUI.onlyWrong;
 
-        const scored = pool.map(q => {
+        if (pool.length <= count) {
+          const res = shuffle(pool.slice());
+          quizUI.recentIds = res.map(x => x.id);
+          return res;
+        }
+
+        const recentSet = new Set(quizUI.recentIds || []);
+        const freshPool = pool.filter(q => !recentSet.has(q.id));
+
+        const scoreItem = (q) => {
           const catStat = sp.stats.byCategory[q.category] || { correct: 0, total: 0 };
           const acc = catStat.total >= 2 ? catStat.correct / catStat.total : 0.5;
-          const isTargetZone = q.level_score >= target - 100;
+          const isTargetZone = (Number(q.level_score) || 500) >= target - 100;
           const isWrong = sp.wrongQueue.includes(q.id);
-          // Weighting: ~80% target zone, ~20% lower review, boost weak categories
-          let weight = isTargetZone ? 4.0 : 1.0;
-          if (acc < 0.6) weight += 2.5;
-          if (isWrong) weight += 2.0;
           const p = getProgress(q.id);
-          if (p.lastSeen === 0) weight += 1.5;
-          return { q, score: Math.random() * weight };
-        });
-        scored.sort((a, b) => b.score - a.score);
-        return scored.slice(0, count).map(x => x.q);
+          const age = p.lastSeen ? (now - p.lastSeen) : Infinity;
+
+          let weight = isTargetZone ? 2.5 : 1.0;
+          if (acc < 0.6) weight += 2.0;
+          if (isWrong) weight += 2.0;
+
+          if (!p.lastSeen) {
+            // Strongly prioritize brand-new / newly imported questions
+            weight += 6.0;
+          } else if (!isOnlyWrong) {
+            // Cooldown for recently answered questions so back-to-back rounds stay fresh
+            if (age < 10 * 60 * 1000) weight *= 0.12;
+            else if (age < 60 * 60 * 1000) weight *= 0.45;
+          }
+
+          // Gently down-weight already mastered non-wrong questions
+          if ((p.reps || 0) >= 2 && !isWrong) weight *= 0.45;
+
+          const safeW = Math.max(0.05, weight);
+          const u = Math.max(1e-9, Math.random());
+          // Efraimidis-Spirakis weighted sampling without replacement
+          return { q, score: Math.pow(u, 1 / safeW) };
+        };
+
+        let picked = [];
+        if (freshPool.length >= count) {
+          const scored = freshPool.map(scoreItem).sort((a, b) => b.score - a.score);
+          picked = scored.slice(0, count).map(x => x.q);
+        } else {
+          const scoredFresh = freshPool.map(scoreItem).sort((a, b) => b.score - a.score);
+          picked = scoredFresh.map(x => x.q);
+          const need = count - picked.length;
+          const pickedIds = new Set(picked.map(x => x.id));
+          const fallbackPool = pool.filter(q => !pickedIds.has(q.id));
+          const scoredFallback = fallbackPool.map(scoreItem).sort((a, b) => b.score - a.score);
+          picked = picked.concat(scoredFallback.slice(0, need).map(x => x.q));
+        }
+
+        // Maintain rolling anti-repeat history sized to pool so every question cycles cleanly
+        const maxHistory = Math.min(Math.max(0, pool.length - count), count * 2);
+        const mergedRecent = [...(quizUI.recentIds || []).filter(id => !picked.some(q => q.id === id)), ...picked.map(q => q.id)];
+        quizUI.recentIds = maxHistory > 0 ? mergedRecent.slice(-maxHistory) : [];
+
+        return shuffle(picked);
       }
 
       function shuffle(arr) {
@@ -1581,7 +1636,8 @@
 
       function switchTab(tabId) {
         stopReadingTimer();
-        if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+        stopSpeech();
+        if (tabId === 'vocab') vocabUI.startedAt = Date.now();
         state.activeTab = tabId;
         saveState(true);
         TABS.forEach(t => {
@@ -1880,6 +1936,7 @@
         });
 
         const totalLocked = vPart.locked.length + qPart.locked.length;
+        const validWrongIds = (sp.wrongQueue || []).filter(id => sp.items.some(x => x.id === id && x.type === 'quiz'));
 
         document.getElementById('view-home').innerHTML = `
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1968,7 +2025,7 @@
                 <div class="space-y-3">${catRows}</div>
 
                 <div class="flex gap-2 pt-2">
-                  <button id="home-wrong-btn" class="btn-ghost flex-1 py-2.5 text-xs sm:text-sm font-semibold">錯題急救 (${sp.wrongQueue.length})</button>
+                  <button id="home-wrong-btn" class="btn-ghost flex-1 py-2.5 text-xs sm:text-sm font-semibold">錯題急救 (${validWrongIds.length})</button>
                   <button id="home-copy-report" class="btn-ghost flex-1 py-2.5 text-xs sm:text-sm font-semibold accent">複製學習回報</button>
                 </div>
               </div>
@@ -1990,22 +2047,36 @@
         document.getElementById('home-quick-quiz').addEventListener('click', () => {
           quizUI.count = 5;
           quizUI.category = 'all';
+          quizUI.levelBand = 'all';
           quizUI.onlyWrong = false;
-          startQuizSession();
-          switchTab('quiz');
+          if (startQuizSession()) switchTab('quiz');
         });
         document.getElementById('home-quick-vocab').addEventListener('click', () => {
           vocabUI.filter = vPart.due.length ? 'due' : 'active';
           vocabUI.mode = 'flashcard';
           vocabUI.index = 0;
           vocabUI.flipped = false;
+          vocabUI.startedAt = Date.now();
           switchTab('vocab');
         });
         document.getElementById('toggle-pause').addEventListener('click', () => {
           state.paused = !state.paused;
+          if (state.paused) {
+            state.pausedAt = Date.now();
+          } else {
+            if (state.pausedAt) {
+              const delta = Math.max(0, Date.now() - state.pausedAt);
+              Object.values(state.spaces || {}).forEach(s => {
+                Object.values(s.progress || {}).forEach(pr => {
+                  if (pr && pr.dueAt && pr.dueAt > 0) pr.dueAt += delta;
+                });
+              });
+            }
+            state.pausedAt = null;
+          }
           saveState();
           renderHome();
-          showToast(state.paused ? '已開啟暫停模式' : '已恢復學習排程');
+          showToast(state.paused ? '已開啟暫停模式（到期時間已凍結）' : '已恢復學習排程（到期時間已順延）');
         });
         document.querySelectorAll('[data-target-score]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -2017,14 +2088,13 @@
           });
         });
         document.getElementById('home-wrong-btn').addEventListener('click', () => {
-          if (!sp.wrongQueue.length) {
+          if (!validWrongIds.length) {
             showToast('目前沒有待複習的錯題！');
             return;
           }
           quizUI.onlyWrong = true;
-          quizUI.count = Math.min(10, sp.wrongQueue.length);
-          startQuizSession();
-          switchTab('quiz');
+          quizUI.count = Math.min(10, validWrongIds.length);
+          if (startQuizSession()) switchTab('quiz');
         });
         document.getElementById('home-copy-report').addEventListener('click', () => copyReport());
       }
@@ -2546,20 +2616,24 @@
 
         // Event bindings
         document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
+          stopSpeech();
           vocabUI.mode = b.dataset.vmode;
           vocabUI.flipped = false;
           vocabUI.blindSelected = null;
+          vocabUI.startedAt = Date.now();
           if (vocabUI.mode === 'blind') setupBlindQuestion(list);
           saveVocabSession();
           renderVocab();
         }));
         document.querySelectorAll('[data-vfilter]').forEach(b => b.addEventListener('click', () => {
+          stopSpeech();
           vocabUI.filter = b.dataset.vfilter;
           vocabUI.index = 0;
           vocabUI.currentId = null;
           vocabUI.flipped = false;
           vocabUI.blindItem = null;
           vocabUI.blindSelected = null;
+          vocabUI.startedAt = Date.now();
           saveVocabSession();
           renderVocab();
         }));
@@ -2604,6 +2678,7 @@
           const prevIdx = vocabUI.index;
           const item = list[prevIdx];
           if (!item) return;
+          stopSpeech();
           const rating = b.dataset.srs;
           updateSM2(item.id, rating, nowTs - (vocabUI.startedAt || nowTs));
           const afterP = getProgress(item.id);
@@ -2660,6 +2735,7 @@
         }));
         const blindNext = document.getElementById('blind-next-btn');
         if (blindNext) blindNext.addEventListener('click', () => {
+          stopSpeech();
           const prevId = vocabUI.blindItem ? vocabUI.blindItem.id : null;
           const nextList = getFilteredVocab().list;
           if (!nextList.length) {
@@ -2826,7 +2902,7 @@
         }
         if (!pool.length) {
           showToast('此條件下目前沒有符合目標分數的題目');
-          return;
+          return false;
         }
         quizUI.questions = pickWeightedQuizzes(pool, quizUI.count);
         quizUI.stage = 'running';
@@ -2836,21 +2912,32 @@
         quizUI.showDetail = false;
         quizUI.startedAt = Date.now();
         quizUI.answers = [];
+        return true;
       }
 
       function highlightQuestion(q, showClue) {
-        let html = esc(q.question).replace('_____', `<span class="blank-pill">_____</span>`);
+        const raw = String(q.question || '');
+        const blankIdx = raw.indexOf('_____');
+        if (blankIdx === -1) return esc(raw);
+        let beforeHtml = esc(raw.slice(0, blankIdx));
+        let afterHtml = esc(raw.slice(blankIdx + 5));
         if (showClue) {
           if (q.clue_before) {
             const eb = esc(q.clue_before);
-            html = html.replace(eb, `<span class="clue-pill">${eb}</span>`);
+            const pos = beforeHtml.lastIndexOf(eb);
+            if (pos >= 0) {
+              beforeHtml = beforeHtml.slice(0, pos) + `<span class="clue-pill">${eb}</span>` + beforeHtml.slice(pos + eb.length);
+            }
           }
           if (q.clue_after && q.clue_after !== '句尾句號') {
             const ea = esc(q.clue_after);
-            html = html.replace(ea, `<span class="clue-pill">${ea}</span>`);
+            const pos = afterHtml.indexOf(ea);
+            if (pos >= 0) {
+              afterHtml = afterHtml.slice(0, pos) + `<span class="clue-pill">${ea}</span>` + afterHtml.slice(pos + ea.length);
+            }
           }
         }
-        return html;
+        return beforeHtml + `<span class="blank-pill">_____</span>` + afterHtml;
       }
 
       function renderReadingSetsView() {
@@ -2926,7 +3013,9 @@
             readingUI.elapsedSec = 0;
             stopReadingTimer();
             readingUI.timerHandle = setInterval(() => {
-              readingUI.elapsedSec = Math.floor((Date.now() - readingUI.startedAt) / 1000);
+              if (readingUI.selected === null) {
+                readingUI.elapsedSec += 1;
+              }
               const timerEl = document.getElementById('reading-timer-val');
               if (timerEl) {
                 const s = (getSpace().items || []).find(x => x.id === readingUI.setId);
@@ -3166,7 +3255,7 @@
         const readingSetCount = (sp.items || []).filter(x => x.type === 'reading_set' && (Number(x.level_score) || 500) <= sp.targetScore).length;
 
         if (quizUI.stage === 'setup') {
-          const cats = ['all', '字尾認詞性', '四大詞性位置', '動詞五步秒殺', '代名詞位置', '介系詞/連接詞與配對', '閱讀'];
+          const cats = ['all', '字尾認詞性', '四大詞性位置', '動詞五步秒殺', '代名詞位置', '介系詞/連接詞與配對', '單字語意', '閱讀'];
           document.getElementById('view-quiz').innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4 max-w-2xl mx-auto">
               <div class="flex gap-2">
@@ -3492,7 +3581,27 @@
         `;
 
         if (listeningUI.tab === 'quiz') {
-          const list = listeningUI.partFilter === 'all' ? lqAll : lqAll.filter(x => x.part === listeningUI.partFilter);
+          const rawList = listeningUI.partFilter === 'all' ? lqAll : lqAll.filter(x => x.part === listeningUI.partFilter);
+          const orderKey = `${sp.id}|${sp.targetScore}|${listeningUI.partFilter}|${rawList.length}`;
+          if (listeningUI.orderKey !== orderKey || !listeningUI.orderIds.length) {
+            // Prioritize unseen questions first, then wrong/unmastered, then least-recently-seen
+            const sorted = rawList.slice().sort((a, b) => {
+              const pa = getProgress(a.id), pb = getProgress(b.id);
+              const aNew = !pa.lastSeen ? 0 : 1;
+              const bNew = !pb.lastSeen ? 0 : 1;
+              if (aNew !== bNew) return aNew - bNew;
+              if (aNew === 0) return (Number(a.level_score) || 500) - (Number(b.level_score) || 500);
+              const aWeak = (pa.reps || 0) === 0 ? 0 : 1;
+              const bWeak = (pb.reps || 0) === 0 ? 0 : 1;
+              if (aWeak !== bWeak) return aWeak - bWeak;
+              return (pa.lastSeen || 0) - (pb.lastSeen || 0);
+            });
+            listeningUI.orderIds = sorted.map(x => x.id);
+            listeningUI.orderKey = orderKey;
+            listeningUI.idx = 0;
+          }
+          const byId = new Map(rawList.map(x => [x.id, x]));
+          const list = listeningUI.orderIds.map(id => byId.get(id)).filter(Boolean);
           if (listeningUI.idx >= list.length) listeningUI.idx = 0;
           const item = list[listeningUI.idx];
           const answered = listeningUI.selected !== null;
@@ -3514,7 +3623,7 @@
 
               ${item ? `
                 <div class="card-2 p-4 space-y-3 text-center">
-                  <div class="text-xs font-bold accent">${esc(item.part)} · ${item.level_score || 500} 分</div>
+                  <div class="text-xs font-bold accent">${esc(item.part)} · ${item.level_score || 500} 分 · ${!getProgress(item.id).lastSeen ? '🆕 新題' : (getProgress(item.id).reps || 0) === 0 ? '🔴 待補強' : '✅ 已練過'}</div>
                   <button id="lq-play-btn" class="btn-primary px-6 py-3 text-sm sm:text-base font-bold">
                     🔊 ${isPart2 ? '播放題目與 A / B / C 選項' : '播放獨白廣播'}
                   </button>
@@ -3579,6 +3688,7 @@
           `;
 
           document.querySelectorAll('[data-ltab]').forEach(b => b.addEventListener('click', () => {
+            stopSpeech();
             listeningUI.tab = b.dataset.ltab;
             renderListening();
           }));
@@ -3593,7 +3703,9 @@
             renderListening();
           }));
           document.querySelectorAll('[data-lpart]').forEach(b => b.addEventListener('click', () => {
+            stopSpeech();
             listeningUI.partFilter = b.dataset.lpart;
+            listeningUI.orderKey = '';
             listeningUI.idx = 0;
             listeningUI.hintLevel = 0;
             listeningUI.selected = null;
@@ -3645,6 +3757,7 @@
           }));
           const nextBtn = document.getElementById('lq-next-btn');
           if (nextBtn) nextBtn.addEventListener('click', () => {
+            stopSpeech();
             listeningUI.idx = list.length ? (listeningUI.idx + 1) % list.length : 0;
             listeningUI.hintLevel = 0;
             listeningUI.selected = null;
@@ -4146,6 +4259,7 @@
             runImportGatekeeper(String(reader.result || ''), sp);
           };
           reader.readAsText(file, 'utf-8');
+          ev.target.value = '';
         });
 
         document.getElementById('check-import-btn').addEventListener('click', () => {
@@ -4382,12 +4496,15 @@
         pumpUI.stage = 'setup';
         quizUI.stage = 'setup';
         quizUI.selected = null;
+        quizUI.recentIds = [];
         stopReadingTimer();
         readingUI.setId = null;
         readingUI.qIdx = 0;
         readingUI.hintLevel = 0;
         readingUI.selected = null;
         listeningUI.idx = 0;
+        listeningUI.orderIds = [];
+        listeningUI.orderKey = '';
         listeningUI.hintLevel = 0;
         listeningUI.selected = null;
         listeningUI.search = '';
@@ -4442,7 +4559,7 @@
             const cur = list[vocabUI.index] || list[0];
             if (cur) speak(cur.word);
           }
-        } else if (state.activeTab === 'quiz' && quizUI.stage === 'running') {
+        } else if (state.activeTab === 'quiz' && quizTabMode === 'part5' && quizUI.stage === 'running') {
           if (['1', '2', '3', '4'].includes(e.key) && quizUI.selected === null) {
             selectQuizOption(Number(e.key) - 1);
           } else if (e.key === 'Enter' && quizUI.selected !== null) {
