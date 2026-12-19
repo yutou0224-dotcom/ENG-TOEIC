@@ -1975,7 +1975,7 @@
 
               <div class="card p-4 text-xs muted space-y-1.5">
                 <div class="font-bold text-sm" style="color: var(--text);">閉環小提示</div>
-                <div>① 在這裡刷完題按「複製學習回報」→ ② 貼給你的 Gemini（v3.0 指令）→ ③ 把它吐出的 JSON 貼到「匯入/同步」，系統就會自動針對弱點進化。</div>
+                <div>① 在這裡刷完題按「複製學習回報」→ ② 貼給你的 Gemini（v3.1 指令）→ ③ 把它吐出的 JSON 貼到「匯入/同步」，系統就會自動針對弱點進化。</div>
               </div>
             </div>
           </div>
@@ -2427,7 +2427,7 @@
                 <div class="lg:col-span-5 card p-5 space-y-3">
                   <h3 class="font-bold text-sm">同字根家族 ＆ 易混淆對照</h3>
                   <div>
-                    <div class="text-xs font-semibold muted mb-1.5">同家族不同詞性</div>
+                    <div class="text-xs font-semibold muted mb-1.5">同家族詞性 ＆ 換句話說（同義替換）</div>
                     <div class="flex flex-wrap gap-1.5">
                       ${(item.word_family || []).map(w => `<span class="text-xs px-2.5 py-1 rounded-lg card-2">${esc(w)}</span>`).join('') || '<span class="text-xs muted">無</span>'}
                     </div>
@@ -2903,7 +2903,7 @@
                       <button data-start-rset="${esc(s.id)}" class="btn-primary py-2 text-xs sm:text-sm font-bold">開始閱讀測驗</button>
                     </div>
                   `;
-                }).join('') || `<div class="col-span-full text-center py-8 muted text-sm">目前此分類沒有開放的閱讀題組，可用 v3.0 指令匯入新題組！</div>`}
+                }).join('') || `<div class="col-span-full text-center py-8 muted text-sm">目前此分類沒有開放的閱讀題組，可用 v3.1 指令匯入新題組！</div>`}
               </div>
             </div>
           `;
@@ -4044,7 +4044,7 @@
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 class="text-lg font-bold">📥 JSON 資料匯入（確定性安檢門）</h2>
-                  <p class="text-xs muted mt-1">把 Gemini 依照 v3.0 指令產出的 JSON 貼在下面，或直接選取 .json 檔案。系統會自動檢查語法、答案與 ✅ 一致性、挖空相容性與重複項目，通過後才入庫。</p>
+                  <p class="text-xs muted mt-1">把 Gemini 依照 v3.1 指令產出的 JSON 貼在下面，或直接選取 .json 檔案。系統會自動檢查語法、答案與 ✅ 一致性、挖空相容性與重複項目，通過後才入庫。</p>
                 </div>
                 <label class="btn-ghost px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
                   📂 選取 .json 檔
@@ -4297,7 +4297,7 @@
             return it ? `${it.category || it.type}(${it.level_score})` : id;
           })
           .join(', ');
-        const text = `分析回報 [空間: ${sp.name} | 目標分數: ${sp.targetScore} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 待加強錯題: ${wrongSample || '無'}] 請針對我的弱點提高比重，依照 v3.0 指令產出下一包 JSON 練習資料。`;
+        const text = `分析回報 [空間: ${sp.name} | 目標分數: ${sp.targetScore} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 待加強錯題: ${wrongSample || '無'}] 請針對我的弱點提高比重，依照 v3.1 指令產出下一包 JSON 練習資料。`;
         copyText(text, '已複製學習回報，直接貼給 Gemini 即可進化！');
       }
 
