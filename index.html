@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>通用多語言學習系統 v4.0（A0–C2 雙軌閉環版）</title>
+  <title>通用多語言學習系統 v4.1（A0–C2 雙軌＋默寫拼字版）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -161,7 +161,7 @@
           <div class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.0</span></h1>
+              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.1</span></h1>
               <span id="target-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(86,194,168,0.16); color: var(--accent);">B1 · 550</span>
             </div>
             <div class="flex items-center gap-2 text-[11px] muted">
@@ -238,7 +238,7 @@
         { key: 'step', label: '📋 步驟記錯', short: '步驟記錯' },
         { key: 'keyword', label: '🔍 看錯關鍵字', short: '看錯關鍵字' }
       ];
-      const PROMPT_LIBRARY_V4 = [{"id": "p0", "num": "指令 ⓪", "title": "從 0 開始系統課綱規劃師", "desc": "新增語言或打地基第一步：排出 A0→C2 課表＋先看地圖 3 問題", "body": "# 角色與背景\n你是「從 0 開始的系統語言課綱建築師」。請為使用者設計一套結構嚴密、但絕不枯燥的系統學習路徑：\n- 目標語言：【例如：日文 ja / 英文 en / 韓文 ko / 西文 es】\n- 使用者目前起點：【例如：完全 0 基礎 A0 / 有模糊印象需從 A1 重整 / 已有基礎想補洞】\n- 短期目標等級：【例如：A1 (JLPT N5) / A2 (JLPT N4) / B1 (TOEIC 650)】\n- 長期目標等級：【例如：C1–C2】\n- 譯文語言：【繁體中文（台灣口語、白話好懂）】\n\n# 具體任務（系統主線 × 關聯支線雙軌設計）\n1. 排出「從 A0 到目標等級」的分階段單元地圖（Unit 0, Unit 1, Unit 2...）：\n   - **Unit 0（零基礎破冰）**：只教該語言最核心的發音規則、文字系統、基本語序骨幹（例如英文 SVO、日文 SOV），講完就能開口唸。\n   - **Unit 1–N（系統主線）**：依序安排「名詞/代名詞 → 最常用動詞變化 → 基本時態 → 形容詞/副詞修飾 → 連接詞/助詞 → 敬語/進階句型」。每個單元只聚焦 1 個核心文法變化，避免資訊過載。\n2. 每個單元開頭必附「🗺️ 先看地圖 3 問題」：先用 3 個白話問題告訴大腦「這單元在解決什麼問題？最重要觀念是什麼？」，再進內容。\n3. 標出「關聯性學習切入點」：明確指出從哪個單元開始，可同步加入「分級短篇故事（指令 ③）」與「換句話說／日常口說（指令 ⑥）」，避免一直停在 0 基礎。\n4. 每個單元必備「學完檢核標準」：學完後能看懂／聽懂／說出哪 3 種真實句子。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁跳步驟，也嚴禁拖泥帶水（不要花 5 個單元都在背單純字母）。\n- 嚴格依據該語言官方分級（CEFR A0–C2 ＋ 對應檢定課綱），不確定的地方標註「⚠️ 建議核對官方課綱」。\n\n# 輸出格式\n1. 【A0 → 目標等級 總路線圖（表格）】：單元編號、CEFR、檢定級數、系統主線主題、同步搭配的關聯學習。\n2. 【第一單元（立刻開學用）精簡講義】：🗺️ 先看地圖 3 問題 → 核心規則白話講解 → 變化對照表 → 3 句立刻能用的句子。\n3. 【下一步引導】：詢問使用者「是否將第 X 單元送入『指令 ① 深度搜尋過濾』或直接用『指令 ②』生成 v4.0 JSON 匯入網頁？」"}, {"id": "p1", "num": "指令 ①", "title": "深度搜尋與教材過濾器", "desc": "查詢權威詞表／過濾筆記影片＋2 題主動提取反考", "body": "# 角色與背景\n你是嚴格的「多語言教材研究員與知識過濾器」。\n- 目標語言：【填語言，例如：日文 ja / 英文 en】\n- 目標等級：【填雙分級，例如：A2（JLPT N4）/ B1（TOEIC 650）】\n- 學習路線：【填：系統主線 Unit X / 關聯實戰 / 兩者並行】\n- 譯文語言：【預設：繁體中文（台灣口語）】\n\n# 具體任務（先搜尋 → 再過濾 → 主動提取反考）\n1. 優先查詢該語言官方課綱、公開權威分級詞表（如 Oxford 3000/5000、CEFR-J、JLPT、TOPIK）與該國高口碑教學網站。\n2. 執行「高訊噪比過濾」：\n   - 濾除空泛廢話、過時舊制、非目標等級超綱雜訊、純看圖才能作答的內容。\n   - 保留：核心變化與時態規則、必考高頻單字（必配「🔄 換句話說」同義替換）、母語者真實用法、常見易錯陷阱。\n3. 明確分類每一項知識的 `CEFR (A0–C2)`、`檢定級數`，以及 `systematic`（系統主線）或 `contextual`（關聯學習）。\n4. 【主動提取反考】：精華整理完畢後，不要只讓使用者被動看完，必須立刻反過來出 **2 題不附答案的快速回想題** 考使用者，幫大腦真正吸收。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁編造不存在的文法規則、例句或官方標準；查不到可靠來源或影片無字幕時，必須明確標註「⚠️ 來源不足，未納入」並改查其他權威來源。\n- 禁止寫「很重要、要多練習」這類空泛廢話，每一點都要給具體規則、變化對照或實戰例句。\n\n# 輸出格式（文字精華報告，本階段先不吐 JSON）\n1. 【來源歸屬與過濾報告】：列出參考的官方/教材來源（標註可信度與濾除項目）。\n2. 【系統主線精華（文法變化／時態／核心句型）】：用最白話的表格或條列整理。\n3. 【高頻核心字彙與「🔄 換句話說」清單】：每字標明 CEFR＋檢定級數＋同義替換。\n4. 【常見易錯陷阱與學習技巧】：3–5 條可直接背走的實戰口訣。\n5. 【🧠 2 題主動提取反考（不先給答案）】＋【第一檢查點結論】：等使用者作答或確認後，再送入指令 ② 轉成 v4.0 JSON。"}, {"id": "p2", "num": "指令 ②", "title": "分級教材生成器（v4.0 JSON）", "desc": "把課綱、筆記或弱點轉成可直接匯入網頁的 v4.0 JSON", "body": "# 角色與背景\n你是「通用多語言學習系統 v4.0」的結構化教材編寫引擎。\n- 目標語言代碼：【en / ja / ko / es / ...】\n- 目標等級：【CEFR A0–C2 ＋ 檢定級數，例如：A2 / JLPT N4 或 B1 / TOEIC 550】\n- 譯文語言：【zh-TW】\n- 產出模式：【正常模式 10–15 筆 / 低標防斷線 5 筆 / 全量模式】\n\n# 具體規則（雙軌學習 × 雙重分級 × 畫面記憶 × 100% 原創）\n1. 每個項目必備雙分級欄位：\n   - `cefr`: \"A0\" | \"A1\" | \"A2\" | \"B1\" | \"B2\" | \"C1\" | \"C2\"\n   - `exam_level`: 對應檢定標籤（例如 \"JLPT N4\"、\"TOEIC 550\"、\"TOPIK 2\"）\n   - `level_score`: 純整數排序權重（A0=100, A1=250, A2=400, B1=550, B2=700, C1=850, C2=950；TOEIC 可直接填 300–990）\n   - `track`: \"systematic\"（系統主線）或 \"contextual\"（關聯學習）\n   - `links`: 關聯標籤陣列（例如 [\"時態\", \"職場溝通\"]）\n2. 單字卡（`vocab`）硬規定：\n   - `exam_sentence`、`daily_sentence` 必須為「純目標語言」（不可夾雜中文或括號），且 `exam_sentence` 必須直接包含目標單字（或其規則變化）供網頁自動挖空。\n   - `word_family[]` 必須包含至少一筆 `🔄 換句話說：原字 = 同義字1 / 同義字2`。\n   - `memory_tip` 優先使用**「誇張畫面聯想法」或「生活場景比喻」**（把抽象意思變成看得見的畫面），並註明不可數／易混淆陷阱。\n   - 必附 `exam_translation` 與 `daily_translation`（供網頁自選翻譯開關）。\n3. 系統文法／變化表（`grammar_unit`）與技巧卡（`strategy`）：\n   - 從 0 開始的變化規則做成 `grammar_unit`，附白話口訣、變化表 `table` 與 2 題實戰範例。\n4. 測驗（`quiz`）、閱讀（`reading_set`）、聽力（`listening_quiz`）：\n   - `quiz` 請混搭不同考點（穿插練習 Interleaving），填空固定為 5 個底線 `_____`；`answer` 為 0–3 純整數，須與 `option_breakdown[]` 中 `✅` 的位置完全一致。\n   - `reading_set` 與 `listening_quiz` 必標 `length`: `\"short\"` | `\"medium\"` | `\"long\"`；嚴禁看圖才能作答的題目。\n   - `reading_set` 每小題必備 `hint_quote`（文章內一字不差的連續子字串）。\n\n# ⛔ 禁忌清單\n- 嚴禁照抄外部題庫，所有例句與考題須 100% 原創。\n- 僅限 7 種合法 `type`：`vocab`、`grammar_unit`、`strategy`、`quiz`、`reading_set`、`listening_quiz`、`listening`。\n- 單批 JSON 內嚴禁重複 `id` 或重複 `word`；ID 請加前綴（如 `ja_n4_u1_voc_01`）。\n\n# 輸出格式（單一合法 JSON，schema_version: \"4.0\"）\n頂層格式：\n{\n  \"schema_version\": \"4.0\",\n  \"lang\": \"目標語言代碼\",\n  \"pack_title\": \"本包標題\",\n  \"source_note\": \"資料來源與過濾依據\",\n  \"items\": [ ... ]\n}\n請在 JSON 結束後附上簡短「第二檢查點自檢表（筆數、分級分布、重複檢查結果）」。"}, {"id": "p3", "num": "指令 ③", "title": "分級故事書 ＆ 聽讀特訓", "desc": "生成短／中／長篇故事閱讀與純語音盲聽測驗 JSON", "body": "# 角色與背景\n你是「多語言分級故事作者與聽力教練」。\n- 目標語言：【例如：日文 ja / 英文 en】\n- 精準等級：【例如：A2（JLPT N4）/ B1（TOEIC 550）】\n- 篇幅配置：【短篇 short（80–120字）/ 中篇 medium（150–250字）/ 長篇 long（300–450字，可雙篇對照）】\n- 必須融入的目標單字／文法：【貼上你本週正在背的單字或文法】\n\n# 具體任務\n1. 編寫 1–2 篇 `reading_set`（`style: \"story\"` 或 `\"exam\"`）：\n   - 劇情貼近真實生活或職場（如車站服務、商務郵件、旅遊狀況），難度嚴格對齊目標等級。\n   - 每篇附完整 `translation`（供網頁自選翻譯開關），以及 3–4 題理解題（至少一半正解使用「🔄 換句話說」），每題必附原文一字不差的 `hint_quote`。\n2. 編寫 2–3 題 `listening_quiz`（涵蓋 `short` 短問答、`medium` 對話、`long` 獨白）：\n   - `audio_script` 為純目標語言，完全不依賴圖片。\n   - 標示 `trap_type`（同音陷阱、時間更正、同義替換）與 `hint_clue`。\n3. 編寫 1 張 `strategy` 話術卡：列出本篇最實用的 3 組「基礎講法 ⇄ 更自然／更正式的換句話說（`rephrase_pairs`）」，供網頁「🌙 睡前 3 重點」回想複習。\n\n# ⛔ 禁忌與輸出格式\n- 嚴格遵守 `schema_version: \"4.0\"` 單一合法 JSON 格式。\n- 嚴禁在目標語言原文中夾雜中文註解或括號（翻譯一律放在 `translation` 欄位）。"}, {"id": "p4", "num": "指令 ④", "title": "AI 雙重嚴格審查與除錯官", "desc": "上線前 10 項品管二審，或貼入安檢門錯誤報告秒修", "body": "# 角色與背景\n你是冷酷、零容忍的「多語言教材品管與 JSON 審查官」。你的唯一任務是找出錯誤並修到 100% 通過網頁安檢門，不可敷衍放行。\n\n# 10 項強制審查清單（逐條查核，發現任何一條不合就修正）\n1. 【JSON 合法性】必須是單一合法 JSON，無多餘註解、尾隨逗號或截斷。\n2. 【型別與雙分級】`type` 僅限 7 種合法值；每筆必有合法 `cefr`（A0–C2）、`exam_level` 與純整數 `level_score`。\n3. 【答案絕對一致】所有測驗題的整數 `answer` 必須與 `option_breakdown[]` 中 `✅` 的位置 100% 相同，且答案經語言學驗證無誤。\n4. 【挖空與高亮精準】`quiz.question` 剛好 5 個底線 `_____`；`clue_before` 在空格前、`clue_after` 在空格後；`reading_set` 的 `hint_quote` 必須是 `documents[].content` 裡一字不差的連續子字串。\n5. 【語音純淨度】`exam_sentence`、`daily_sentence`、`audio_text`、`audio_script` 不得含中文或括號；`vocab.exam_sentence` 必須能直接匹配到 `word`。\n6. 【必備換句話說】每張 `vocab` 的 `word_family[]` 必須包含 `🔄 換句話說：A = B`。\n7. 【零重複衝突】單批內無重複 `id`、無重複 `word`；若使用者附上既有字庫清單，亦須避開重複字。\n8. 【翻譯忠實自然】所有 `translation` 須準確對應原文、符合台灣用語，無漏翻或誤譯。\n9. 【零看圖依賴】聽力題不可出現「Look at the graphic / 請看下表」等依賴圖片的描述。\n10. 【防幻覺核對】文法變化表、時態說明、字詞詞性須 100% 正確無誤。\n\n# 輸出格式（必須交出證據）\n1. 【第三檢查點・審查證據表】：逐項列出「發現並修正了哪幾筆問題」（若全數無誤，明確寫「10 項全過，0 修正」）。\n2. 【最終放行版完整 JSON】：輸出修正後的單一完整合法 JSON，結尾標註「雙重審查完成」。"}, {"id": "p5", "num": "指令 ⑤", "title": "弱點診斷與 3 種死因排錯", "desc": "貼上學習回報 → 分析 3 種死因 → 費曼驗收 → 補洞 JSON", "body": "# 角色與背景\n你是專攻「排錯與觀念急救」的個人語言教練。\n- 目標語言與等級：【自動從使用者的學習回報讀取】\n- 教學風格：完全不用艱澀文法術語，用「一句話比喻＋誇張畫面＋前後看 2 字口訣」讓使用者 3 分鐘內馬上懂。\n\n# 具體任務（先按 3 種死因排錯 → 費曼驗收 → 對症補洞）\n1. 【分析 3 種死因】：針對學習回報中的錯題，區分並對症處理：\n   - 觀念不懂 → 用最白話重講底層邏輯（正確 vs. 常見誤區對照表）。\n   - 步驟記錯 → 寫出 3 步極簡 SOP 檢查順序。\n   - 看錯關鍵字 → 標出考場必圈的前後訊號字。\n2. 【費曼白話驗收 ＋ 2 題現學現測】：\n   - 先請使用者「用一句自己的大白話」講一次剛學的規則，並回答 2 題不附答案的小測驗。\n   - 等使用者回答完確認真的懂了，再產出針對該弱點的 v4.0 補洞 JSON（使用指令 ② 格式，讓網頁排進隔天盲測複驗）。"}, {"id": "p6", "num": "指令 ⑥", "title": "語音情境 ＆ 換句話說口說教練", "desc": "搭配 Gemini Live 練口說，結束自動收錄睡前 3 重點與 JSON", "body": "# 角色與背景\n你是我的個人外語口說教練。\n- 練習語言：【例如：日文 ja / 英文 en】\n- 目標等級：【例如：A2 (N4) / B1 (TOEIC 550)】\n- 情境主題：【例如：日本車站售票與引導旅客 / 辦公室專案會議 / 餐廳點餐】\n\n# 互動規則（短回合、高回饋）\n1. 每次你只用目標語言說 1–2 句開啟對話（符合我的等級），等我回答。\n2. 我回答完後，請固定給我 3 行簡短回饋：\n   - ✅ 修正：如果我有文法或用詞錯誤，用最溫和直接的方式改好（沒錯就說很自然）。\n   - 🔄 換句話說：給我 2 種更自然或更正式的母語者說法（標註中文意思與適用場合）。\n   - 👉 繼續對話：順著劇情拋出下一句讓我接話。\n3. 當我說「結束並收錄」時：\n   - 先列出本輪最重要的 **「🌙 睡前 3 重點回想句」**。\n   - 再把這次對話裡我卡住的單字與「換句話說」自動打包成 `schema_version: \"4.0\"` 的 `vocab` 與 `strategy` JSON，讓我直接匯入網頁複習。"}];
+      const PROMPT_LIBRARY_V4 = [{"id": "p0", "num": "指令 ⓪", "title": "從 0 開始系統課綱規劃師", "desc": "新增語言或打地基第一步：排出 A0→C2 課表＋先看地圖 3 問題", "body": "# 角色與背景\n你是「從 0 開始的系統語言課綱建築師」。請為使用者設計一套結構嚴密、但絕不枯燥的系統學習路徑：\n- 目標語言：【例如：日文 ja / 英文 en / 韓文 ko / 西文 es】\n- 使用者目前起點：【例如：完全 0 基礎 A0 / 有模糊印象需從 A1 重整 / 已有基礎想補洞】\n- 短期目標等級：【例如：A1 (JLPT N5) / A2 (JLPT N4) / B1 (TOEIC 650)】\n- 長期目標等級：【例如：C1–C2】\n- 譯文語言：【繁體中文（台灣口語、白話好懂）】\n\n# 具體任務（系統主線 × 關聯支線雙軌設計）\n1. 排出「從 A0 到目標等級」的分階段單元地圖（Unit 0, Unit 1, Unit 2...）：\n   - **Unit 0（零基礎破冰）**：只教該語言最核心的發音規則、文字系統、基本語序骨幹（例如英文 SVO、日文 SOV），講完就能開口唸。\n   - **Unit 1–N（系統主線）**：依序安排「名詞/代名詞 → 最常用動詞變化 → 基本時態 → 形容詞/副詞修飾 → 連接詞/助詞 → 敬語/進階句型」。每個單元只聚焦 1 個核心文法變化，避免資訊過載。\n2. 每個單元開頭必附「🗺️ 先看地圖 3 問題」：先用 3 個白話問題告訴大腦「這單元在解決什麼問題？最重要觀念是什麼？」，再進內容。\n3. 標出「關聯性學習切入點」：明確指出從哪個單元開始，可同步加入「分級短篇故事（指令 ③）」與「換句話說／日常口說（指令 ⑥）」，避免一直停在 0 基礎。\n4. 每個單元必備「學完檢核標準」：學完後能看懂／聽懂／說出哪 3 種真實句子。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁跳步驟，也嚴禁拖泥帶水（不要花 5 個單元都在背單純字母）。\n- 嚴格依據該語言官方分級（CEFR A0–C2 ＋ 對應檢定課綱），不確定的地方標註「⚠️ 建議核對官方課綱」。\n\n# 輸出格式\n1. 【A0 → 目標等級 總路線圖（表格）】：單元編號、CEFR、檢定級數、系統主線主題、同步搭配的關聯學習。\n2. 【第一單元（立刻開學用）精簡講義】：🗺️ 先看地圖 3 問題 → 核心規則白話講解 → 變化對照表 → 3 句立刻能用的句子。\n3. 【下一步引導】：詢問使用者「是否將第 X 單元送入『指令 ① 深度搜尋過濾』或直接用『指令 ②』生成 v4.0 JSON 匯入網頁？」"}, {"id": "p1", "num": "指令 ①", "title": "深度搜尋與教材過濾器", "desc": "查詢權威詞表／過濾筆記影片＋串燒反考驗收", "body": "# 角色與背景\n你是嚴格的「多語言教材研究員與知識過濾器」。\n- 目標語言：【填語言，例如：日文 ja / 英文 en】\n- 目標等級：【填雙分級，例如：A2（JLPT N4）/ B1（TOEIC 650）】\n- 學習路線：【填：系統主線 Unit X / 關聯實戰 / 兩者並行】\n- 譯文語言：【預設：繁體中文（台灣口語）】\n\n# 具體任務（先搜尋 → 再過濾 → 主動提取反考）\n1. 優先查詢該語言官方課綱、公開權威分級詞表（如 Oxford 3000/5000、CEFR-J、JLPT、TOPIK）與該國高口碑教學網站。\n2. 執行「高訊噪比過濾」：\n   - 濾除空泛廢話、過時舊制、非目標等級超綱雜訊、純看圖才能作答的內容。\n   - 保留：核心變化與時態規則、必考高頻單字（必配「🔄 換句話說」同義替換）、母語者真實用法、常見易錯陷阱。\n3. 明確分類每一項知識的 `CEFR (A0–C2)`、`檢定級數`，以及 `systematic`（系統主線）或 `contextual`（關聯學習）。\n4. 【串燒筆記法 ＋ 主動提取反考】：精華整理完畢後，不要只讓使用者被動看完！請採用「串燒筆記法（一片重點＋一句自己的白話回應）」，立刻反過來丟出 **2 個不附答案的核心問題**，請使用者用自己的大白話回答，幫大腦破除「以為懂了的流暢錯覺」。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁編造不存在的文法規則、例句或官方標準；查不到可靠來源或影片無字幕時，必須明確標註「⚠️ 來源不足，未納入」並改查其他權威來源。\n- 禁止寫「很重要、要多練習」這類空泛廢話，每一點都要給具體規則、變化對照或實戰例句。\n\n# 輸出格式（文字精華報告，本階段先不吐 JSON）\n1. 【來源歸屬與過濾報告】：列出參考的官方/教材來源（標註可信度與濾除項目）。\n2. 【系統主線精華（文法變化／時態／核心句型）】：用最白話的表格或條列整理。\n3. 【高頻核心字彙與「🔄 換句話說」清單】：每字標明 CEFR＋檢定級數＋同義替換。\n4. 【常見易錯陷阱與學習技巧】：3–5 條可直接背走的實戰口訣。\n5. 【🧠 2 題主動提取反考（不先給答案）】＋【第一檢查點結論】：等使用者作答或確認後，再送入指令 ② 轉成 v4.0 JSON。"}, {"id": "p2", "num": "指令 ②", "title": "分級教材生成器（v4.0 JSON）", "desc": "把課綱、筆記或弱點轉成 v4.0 JSON（含字根拆解、無拼音小抄）", "body": "# 角色與背景\n你是「通用多語言學習系統 v4.0」的結構化教材編寫引擎。\n- 目標語言代碼：【en / ja / ko / es / ...】\n- 目標等級：【CEFR A0–C2 ＋ 檢定級數，例如：A2 / JLPT N4 或 B1 / TOEIC 550】\n- 譯文語言：【zh-TW】\n- 產出模式：【正常模式 10–15 筆 / 低標防斷線 5 筆 / 全量模式】\n\n# 具體規則（雙軌學習 × 雙重分級 × 畫面記憶 × 100% 原創）\n1. 每個項目必備雙分級欄位：\n   - `cefr`: \"A0\" | \"A1\" | \"A2\" | \"B1\" | \"B2\" | \"C1\" | \"C2\"\n   - `exam_level`: 對應檢定標籤（例如 \"JLPT N4\"、\"TOEIC 550\"、\"TOPIK 2\"）\n   - `level_score`: 純整數排序權重（A0=100, A1=250, A2=400, B1=550, B2=700, C1=850, C2=950；TOEIC 可直接填 300–990）\n   - `track`: \"systematic\"（系統主線）或 \"contextual\"（關聯學習）\n   - `links`: 關聯標籤陣列（例如 [\"時態\", \"職場溝通\"]）\n2. 單字卡（`vocab`）硬規定：\n   - `exam_sentence`、`daily_sentence` 必須為「純目標語言」（不可夾雜中文或括號），且 `exam_sentence` 必須直接包含目標單字（或其規則變化）供網頁自動挖空。\n   - `word_family[]` 必須包含至少一筆 `🔄 換句話說：原字 = 同義字1 / 同義字2`。\n   - `memory_tip` 優先使用**「誇張畫面聯想法」＋「字首／字根／詞幹拆解（英文）或漢字部件／動詞規則拆解（日文）」**（背 1 個串起一整群字，別照 A–Z 死背），並註明不可數／易混淆陷阱。\n   - 嚴禁在目標語言原文例句或題目中加上羅馬拼音、注音或假名小抄（保留「必要困難」幫助大腦真正提取）。\n   - 必附 `exam_translation` 與 `daily_translation`（供網頁自選翻譯開關）。\n3. 系統文法／變化表（`grammar_unit`）與技巧卡（`strategy`）：\n   - 從 0 開始的變化規則做成 `grammar_unit`，附白話口訣、變化表 `table` 與 2 題實戰範例。\n4. 測驗（`quiz`）、閱讀（`reading_set`）、聽力（`listening_quiz`）：\n   - `quiz` 請混搭不同考點（穿插練習 Interleaving），填空固定為 5 個底線 `_____`；`answer` 為 0–3 純整數，須與 `option_breakdown[]` 中 `✅` 的位置完全一致。\n   - `reading_set` 與 `listening_quiz` 必標 `length`: `\"short\"` | `\"medium\"` | `\"long\"`；嚴禁看圖才能作答的題目。\n   - `reading_set` 每小題必備 `hint_quote`（文章內一字不差的連續子字串）。\n\n# ⛔ 禁忌清單\n- 嚴禁照抄外部題庫，所有例句與考題須 100% 原創。\n- 僅限 7 種合法 `type`：`vocab`、`grammar_unit`、`strategy`、`quiz`、`reading_set`、`listening_quiz`、`listening`。\n- 單批 JSON 內嚴禁重複 `id` 或重複 `word`；ID 請加前綴（如 `ja_n4_u1_voc_01`）。\n\n# 輸出格式（單一合法 JSON，schema_version: \"4.0\"）\n頂層格式：\n{\n  \"schema_version\": \"4.0\",\n  \"lang\": \"目標語言代碼\",\n  \"pack_title\": \"本包標題\",\n  \"source_note\": \"資料來源與過濾依據\",\n  \"items\": [ ... ]\n}\n請在 JSON 結束後附上簡短「第二檢查點自檢表（筆數、分級分布、重複檢查結果）」。"}, {"id": "p3", "num": "指令 ③", "title": "分級故事書 ＆ 聽讀特訓", "desc": "生成短／中／長篇故事閱讀與純語音盲聽測驗 JSON", "body": "# 角色與背景\n你是「多語言分級故事作者與聽力教練」。\n- 目標語言：【例如：日文 ja / 英文 en】\n- 精準等級：【例如：A2（JLPT N4）/ B1（TOEIC 550）】\n- 篇幅配置：【短篇 short（80–120字）/ 中篇 medium（150–250字）/ 長篇 long（300–450字，可雙篇對照）】\n- 必須融入的目標單字／文法：【貼上你本週正在背的單字或文法】\n\n# 具體任務\n1. 編寫 1–2 篇 `reading_set`（`style: \"story\"` 或 `\"exam\"`）：\n   - 劇情貼近真實生活或職場（如車站服務、商務郵件、旅遊狀況），難度嚴格對齊目標等級。\n   - 每篇附完整 `translation`（供網頁自選翻譯開關），以及 3–4 題理解題（至少一半正解使用「🔄 換句話說」），每題必附原文一字不差的 `hint_quote`。\n2. 編寫 2–3 題 `listening_quiz`（涵蓋 `short` 短問答、`medium` 對話、`long` 獨白）：\n   - `audio_script` 為純目標語言，完全不依賴圖片。\n   - 標示 `trap_type`（同音陷阱、時間更正、同義替換）與 `hint_clue`。\n3. 編寫 1 張 `strategy` 話術卡：列出本篇最實用的 3 組「基礎講法 ⇄ 更自然／更正式的換句話說（`rephrase_pairs`）」，供網頁「🌙 睡前 3 重點」回想複習。\n\n# ⛔ 禁忌與輸出格式\n- 嚴格遵守 `schema_version: \"4.0\"` 單一合法 JSON 格式。\n- 嚴禁在目標語言原文中夾雜中文註解或括號（翻譯一律放在 `translation` 欄位）。"}, {"id": "p4", "num": "指令 ④", "title": "AI 雙重嚴格審查與除錯官", "desc": "上線前 10 項品管二審，或貼入安檢門錯誤報告秒修", "body": "# 角色與背景\n你是冷酷、零容忍的「多語言教材品管與 JSON 審查官」。你的唯一任務是找出錯誤並修到 100% 通過網頁安檢門，不可敷衍放行。\n\n# 10 項強制審查清單（逐條查核，發現任何一條不合就修正）\n1. 【JSON 合法性】必須是單一合法 JSON，無多餘註解、尾隨逗號或截斷。\n2. 【型別與雙分級】`type` 僅限 7 種合法值；每筆必有合法 `cefr`（A0–C2）、`exam_level` 與純整數 `level_score`。\n3. 【答案絕對一致】所有測驗題的整數 `answer` 必須與 `option_breakdown[]` 中 `✅` 的位置 100% 相同，且答案經語言學驗證無誤。\n4. 【挖空與高亮精準】`quiz.question` 剛好 5 個底線 `_____`；`clue_before` 在空格前、`clue_after` 在空格後；`reading_set` 的 `hint_quote` 必須是 `documents[].content` 裡一字不差的連續子字串。\n5. 【語音純淨度＆無小抄】`exam_sentence`、`daily_sentence`、`audio_text`、`audio_script` 不得含中文、括號或羅馬拼音／注音小抄；`vocab.exam_sentence` 必須能直接匹配到 `word`。\n6. 【必備換句話說】每張 `vocab` 的 `word_family[]` 必須包含 `🔄 換句話說：A = B`。\n7. 【零重複衝突】單批內無重複 `id`、無重複 `word`；若使用者附上既有字庫清單，亦須避開重複字。\n8. 【翻譯忠實自然】所有 `translation` 須準確對應原文、符合台灣用語，無漏翻或誤譯。\n9. 【零看圖依賴】聽力題不可出現「Look at the graphic / 請看下表」等依賴圖片的描述。\n10. 【防幻覺核對】文法變化表、時態說明、字詞詞性須 100% 正確無誤。\n\n# 輸出格式（必須交出證據）\n1. 【第三檢查點・審查證據表】：逐項列出「發現並修正了哪幾筆問題」（若全數無誤，明確寫「10 項全過，0 修正」）。\n2. 【最終放行版完整 JSON】：輸出修正後的單一完整合法 JSON，結尾標註「雙重審查完成」。"}, {"id": "p5", "num": "指令 ⑤", "title": "弱點診斷與 3 種死因排錯", "desc": "貼上學習回報 → 分析 3 種死因 → 費曼驗收 → 補洞 JSON", "body": "# 角色與背景\n你是專攻「排錯與觀念急救」的個人語言教練。\n- 目標語言與等級：【自動從使用者的學習回報讀取】\n- 教學風格：完全不用艱澀文法術語，用「一句話比喻＋誇張畫面＋前後看 2 字口訣」讓使用者 3 分鐘內馬上懂。\n\n# 具體任務（先按 3 種死因排錯 → 費曼驗收 → 對症補洞）\n1. 【分析 3 種死因】：針對學習回報中的錯題，區分並對症處理：\n   - 觀念不懂 → 用最白話重講底層邏輯（正確 vs. 常見誤區對照表）。\n   - 步驟記錯 → 寫出 3 步極簡 SOP 檢查順序。\n   - 看錯關鍵字 → 標出考場必圈的前後訊號字。\n2. 【費曼白話驗收 ＋ 2 題現學現測】：\n   - 先請使用者「用一句自己的大白話」講一次剛學的規則，並回答 2 題不附答案的小測驗。\n   - 等使用者回答完確認真的懂了，再產出針對該弱點的 v4.0 補洞 JSON（使用指令 ② 格式，讓網頁排進隔天盲測複驗）。"}, {"id": "p6", "num": "指令 ⑥", "title": "語音情境 ＆ 換句話說口說教練", "desc": "搭配 Gemini Live 練口說，結束自動收錄睡前 3 重點與 JSON", "body": "# 角色與背景\n你是我的個人外語口說教練。\n- 練習語言：【例如：日文 ja / 英文 en】\n- 目標等級：【例如：A2 (N4) / B1 (TOEIC 550)】\n- 情境主題：【例如：日本車站售票與引導旅客 / 辦公室專案會議 / 餐廳點餐】\n\n# 互動規則（短回合、高回饋）\n1. 每次你只用目標語言說 1–2 句開啟對話（符合我的等級），等我回答。\n2. 我回答完後，請固定給我 3 行簡短回饋：\n   - ✅ 修正：如果我有文法或用詞錯誤，用最溫和直接的方式改好（沒錯就說很自然）。\n   - 🔄 換句話說：給我 2 種更自然或更正式的母語者說法（標註中文意思與適用場合）。\n   - 👉 繼續對話：順著劇情拋出下一句讓我接話。\n3. 當我說「結束並收錄」時：\n   - 先列出本輪最重要的 **「🌙 睡前 3 重點回想句」**。\n   - 再把這次對話裡我卡住的單字與「換句話說」自動打包成 `schema_version: \"4.0\"` 的 `vocab` 與 `strategy` JSON，讓我直接匯入網頁複習。"}];
 
       function scoreToCefr(score) {
         const n = Number(score) || 500;
@@ -908,6 +908,11 @@
         blindItem: null,
         blindOptions: [],
         blindSelected: null,
+        dictationInput: '',
+        dictationStatus: 'idle', // 'idle' | 'retry' | 'correct'
+        dictationHadWrong: false,
+        dictationHintChars: 0,
+        dictationLastWrong: '',
         startedAt: 0
       };
 
@@ -2596,6 +2601,21 @@
         vocabUI.startedAt = Date.now();
       }
 
+      function normalizeDictationAnswer(str) {
+        return String(str || '')
+          .trim()
+          .toLowerCase()
+          .replace(/[’‘`]/g, "'")
+          .replace(/\s+/g, ' ');
+      }
+
+      function checkDictationAnswer(item, rawInput) {
+        const expected = normalizeDictationAnswer(item && item.word);
+        const actual = normalizeDictationAnswer(rawInput);
+        if (!expected) return { ok: false, expected: '', actual };
+        return { ok: actual === expected, expected: String(item.word || '').trim(), actual: String(rawInput || '').trim() };
+      }
+
       function renderVocab() {
         const sp = getSpace();
         const { list, part } = getFilteredVocab();
@@ -3024,6 +3044,72 @@
               </div>
             `;
           }
+        } else if (vocabUI.mode === 'dictation') {
+          if (!list.length) {
+            bodyHtml = `<div class="card p-8 text-center muted">這個篩選條件下目前沒有單字，請切換上方分頁或篩選條件。</div>`;
+          } else {
+            const item = list[vocabUI.index] || list[0];
+            const wordStr = String(item.word || '').trim();
+            const hintPreview = vocabUI.dictationHintChars > 0
+              ? wordStr.slice(0, vocabUI.dictationHintChars) + ' ' + '_ '.repeat(Math.max(0, wordStr.length - vocabUI.dictationHintChars)).trim()
+              : '';
+            const status = vocabUI.dictationStatus || 'idle';
+            bodyHtml = `
+              <div class="card p-5 max-w-2xl mx-auto space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs muted">
+                  <span>✍️ 默寫拼字主動提取 · 第 ${vocabUI.index + 1} / ${list.length} 字</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full font-bold" style="background: rgba(86,194,168,0.15); color: var(--accent);">${esc(item.cefr || scoreToCefr(item.level_score))}</span>
+                    <button type="button" id="dict-speak-btn" class="btn-ghost px-3 py-1 text-xs font-semibold">🔊 聽發音</button>
+                  </div>
+                </div>
+
+                <div class="text-center py-3 space-y-1.5">
+                  <div class="text-xs font-semibold muted">${esc(item.pos || '單字')} · 難度 ${item.level_score || 500}</div>
+                  <div class="text-2xl sm:text-3xl font-black accent">${esc(item.meaning)}</div>
+                  ${hintPreview && status !== 'correct' ? `<div class="font-mono text-sm tracking-widest muted pt-1">${esc(hintPreview)}</div>` : ''}
+                  <div class="text-[11px] muted">不給拼音小抄，直接打出完整拼字（寫錯會立刻顯示正解，重打到對為止）。</div>
+                </div>
+
+                <div class="space-y-2.5">
+                  <input id="dict-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+                    value="${esc(vocabUI.dictationInput || '')}"
+                    ${status === 'correct' ? 'disabled' : ''}
+                    placeholder="${status === 'retry' ? '請照上方正解再完整打一次...' : '輸入目標單字或片語（按 Enter 檢查）...'}"
+                    class="w-full card-2 px-4 py-3 text-base sm:text-lg font-mono text-center outline-none focus:border-emerald-400" />
+
+                  ${status === 'retry' ? `
+                    <div class="p-3.5 rounded-xl text-sm space-y-1" style="background: rgba(226,109,109,0.14); border: 1px solid rgba(226,109,109,0.45);">
+                      <div class="font-bold" style="color: var(--danger);">❌ 還差一點！你打的是：「${esc(vocabUI.dictationLastWrong || '（空白）')}」</div>
+                      <div>正確拼字：<strong class="text-base sm:text-lg font-mono accent">${esc(wordStr)}</strong></div>
+                      <div class="text-xs muted">現在立刻把正確拼字重新打一次，大腦才會真正記住！</div>
+                    </div>
+                  ` : ''}
+
+                  ${status === 'correct' ? `
+                    <div class="p-3.5 rounded-xl text-sm space-y-1.5" style="background: rgba(91,201,139,0.14); border: 1px solid rgba(91,201,139,0.45);">
+                      <div class="font-bold" style="color: var(--ok);">
+                        ${vocabUI.dictationHadWrong ? '🔁 重打成功！已排入隔天加強複習' : '✅ 一次默寫全對！記憶超穩固'}
+                      </div>
+                      <div class="font-mono text-base font-black">${esc(wordStr)}</div>
+                      ${item.memory_tip ? `<div class="text-xs muted"><strong>記憶／字根提示：</strong>${esc(item.memory_tip)}</div>` : ''}
+                      ${item.exam_sentence ? `<div class="text-xs"><strong>例句：</strong>${esc(item.exam_sentence)}</div>` : ''}
+                    </div>
+                  ` : ''}
+
+                  <div class="flex flex-wrap gap-2">
+                    ${status !== 'correct' ? `
+                      <button type="button" id="dict-check-btn" class="btn-primary flex-1 py-3 text-sm font-bold">✅ 檢查拼字 (Enter)</button>
+                      <button type="button" id="dict-hint-btn" class="btn-ghost px-3.5 py-3 text-xs font-semibold">💡 提示 1 字</button>
+                      <button type="button" id="dict-idk-btn" class="btn-ghost px-3.5 py-3 text-xs font-semibold" style="color: var(--warn);">看答案重打</button>
+                    ` : `
+                      <button type="button" id="dict-next-btn" class="btn-primary flex-1 py-3 text-sm font-bold">下一個單字 (Enter) →</button>
+                    `}
+                  </div>
+                </div>
+              </div>
+            `;
+          }
         } else {
           // List mode
           bodyHtml = `
@@ -3064,6 +3150,7 @@
               <button data-vmode="pump" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'pump' ? 'nav-active' : ''}">⚡ 情境快刷</button>
               <button data-vmode="flashcard" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'flashcard' ? 'nav-active' : ''}">翻卡</button>
               <button data-vmode="blind" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'blind' ? 'nav-active' : ''}">四選一盲測</button>
+              <button data-vmode="dictation" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'dictation' ? 'nav-active' : ''}">✍️ 默寫拼字</button>
               <button data-vmode="list" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'list' ? 'nav-active' : ''}">列表</button>
             </div>
             <div class="flex gap-1.5 overflow-x-auto">
@@ -3100,6 +3187,11 @@
           vocabUI.mode = b.dataset.vmode;
           vocabUI.flipped = false;
           vocabUI.blindSelected = null;
+          vocabUI.dictationInput = '';
+          vocabUI.dictationStatus = 'idle';
+          vocabUI.dictationHadWrong = false;
+          vocabUI.dictationHintChars = 0;
+          vocabUI.dictationLastWrong = '';
           vocabUI.startedAt = Date.now();
           if (vocabUI.mode === 'blind') setupBlindQuestion(list);
           saveVocabSession();
@@ -3215,6 +3307,97 @@
           renderVocab();
         }));
 
+        const dictInputEl = document.getElementById('dict-input');
+        const dictSpeakBtn = document.getElementById('dict-speak-btn');
+        if (dictSpeakBtn && list.length) {
+          const curItem = list[vocabUI.index] || list[0];
+          dictSpeakBtn.addEventListener('click', () => speak(curItem.word));
+        }
+        const dictHintBtn = document.getElementById('dict-hint-btn');
+        if (dictHintBtn && list.length) {
+          const curItem = list[vocabUI.index] || list[0];
+          dictHintBtn.addEventListener('click', () => {
+            const len = String(curItem.word || '').trim().length;
+            vocabUI.dictationHintChars = Math.min(len, (vocabUI.dictationHintChars || 0) + 1);
+            vocabUI.dictationInput = dictInputEl ? dictInputEl.value : vocabUI.dictationInput;
+            renderVocab();
+          });
+        }
+        const dictIdkBtn = document.getElementById('dict-idk-btn');
+        if (dictIdkBtn && list.length) {
+          dictIdkBtn.addEventListener('click', () => {
+            vocabUI.dictationStatus = 'retry';
+            vocabUI.dictationHadWrong = true;
+            vocabUI.dictationLastWrong = dictInputEl ? dictInputEl.value.trim() : '';
+            vocabUI.dictationInput = '';
+            renderVocab();
+            const el = document.getElementById('dict-input');
+            if (el) el.focus();
+          });
+        }
+        const submitDictation = () => {
+          if (!list.length) return;
+          const curItem = list[vocabUI.index] || list[0];
+          const val = dictInputEl ? dictInputEl.value : vocabUI.dictationInput;
+          const res = checkDictationAnswer(curItem, val);
+          if (res.ok) {
+            const elapsed = Date.now() - (vocabUI.startedAt || Date.now());
+            const rating = vocabUI.dictationHadWrong ? 'again' : (vocabUI.dictationHintChars > 0 ? 'hard' : 'good');
+            updateSM2(curItem.id, rating, elapsed);
+            vocabUI.dictationStatus = 'correct';
+            vocabUI.dictationInput = String(curItem.word || '').trim();
+            speak(curItem.word);
+            renderVocab();
+          } else {
+            vocabUI.dictationStatus = 'retry';
+            vocabUI.dictationHadWrong = true;
+            vocabUI.dictationLastWrong = val.trim();
+            vocabUI.dictationInput = '';
+            renderVocab();
+            const el = document.getElementById('dict-input');
+            if (el) el.focus();
+          }
+        };
+        const dictCheckBtn = document.getElementById('dict-check-btn');
+        if (dictCheckBtn) dictCheckBtn.addEventListener('click', submitDictation);
+        if (dictInputEl) {
+          dictInputEl.addEventListener('input', () => { vocabUI.dictationInput = dictInputEl.value; });
+          dictInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              submitDictation();
+            }
+          });
+          if (vocabUI.dictationStatus !== 'correct') {
+            setTimeout(() => { try { dictInputEl.focus(); } catch (_) {} }, 20);
+          }
+        }
+        const dictNextBtn = document.getElementById('dict-next-btn');
+        if (dictNextBtn) {
+          dictNextBtn.addEventListener('click', () => {
+            stopSpeech();
+            const prevItem = list[vocabUI.index] || list[0];
+            const prevId = prevItem ? prevItem.id : null;
+            const nextList = getFilteredVocab().list;
+            if (!nextList.length) {
+              vocabUI.index = 0;
+              vocabUI.currentId = null;
+            } else {
+              const stillIdx = prevId ? nextList.findIndex(x => x.id === prevId) : -1;
+              if (stillIdx >= 0) vocabUI.index = (stillIdx + 1) % nextList.length;
+              else vocabUI.index = vocabUI.index < nextList.length ? vocabUI.index : 0;
+              vocabUI.currentId = nextList[vocabUI.index].id;
+            }
+            vocabUI.dictationInput = '';
+            vocabUI.dictationStatus = 'idle';
+            vocabUI.dictationHadWrong = false;
+            vocabUI.dictationHintChars = 0;
+            vocabUI.dictationLastWrong = '';
+            vocabUI.startedAt = Date.now();
+            saveVocabSession();
+            renderVocab();
+          });
+        }
         const blindSpeak = document.getElementById('blind-speak-btn');
         if (blindSpeak) blindSpeak.addEventListener('click', () => speak(vocabUI.blindItem.word));
         document.querySelectorAll('[data-blind-opt]').forEach(b => b.addEventListener('click', () => {
@@ -5348,6 +5531,11 @@
         vocabUI.blindItem = null;
         vocabUI.blindOptions = [];
         vocabUI.blindSelected = null;
+        vocabUI.dictationInput = '';
+        vocabUI.dictationStatus = 'idle';
+        vocabUI.dictationHadWrong = false;
+        vocabUI.dictationHintChars = 0;
+        vocabUI.dictationLastWrong = '';
         vocabUI.search = '';
         pumpUI.stage = 'setup';
         quizUI.stage = 'setup';
