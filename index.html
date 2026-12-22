@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>通用多語言學習系統 v4.1（A0–C2 雙軌＋默寫拼字版）</title>
+  <title>通用多語言學習系統 v4.2（Learning Hub 四維篩選＋默寫拼字版）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -161,7 +161,7 @@
           <div class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.1</span></h1>
+              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.2</span></h1>
               <span id="target-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(86,194,168,0.16); color: var(--accent);">B1 · 550</span>
             </div>
             <div class="flex items-center gap-2 text-[11px] muted">
@@ -1211,7 +1211,7 @@
       let importRawText = '';
       let importReport = null;
       let homeUI = { weakTab: 'grammar', wakeupRevealed: {}, focusSec: 0, focusRunning: false, focusPreset: 15, focusHandle: null };
-      let notesUI = { tab: 'all', cefrFilter: 'all' };
+      let notesUI = { tab: 'all', cefrFilter: 'all', skill: 'all', context: 'all', typeFilter: 'all', topicFilter: 'all', showLimit: 36 };
       let readingUI = {
         partFilter: 'all',
         lengthFilter: 'all',
@@ -4586,55 +4586,350 @@
       // ============================================================
       // 11. View: NOTES (Grammar Shortcut Cards)
       // ============================================================
+      const HUB_SKILLS = [
+        { k: 'all', label: 'Learning hub', zh: '全部', icon: '🧭' },
+        { k: 'listening', label: 'Listening', zh: '聽力', icon: '🎧' },
+        { k: 'reading', label: 'Reading', zh: '閱讀', icon: '📖' },
+        { k: 'writing', label: 'Writing', zh: '寫作', icon: '✍️' },
+        { k: 'speaking', label: 'Speaking', zh: '口說', icon: '🗣️' },
+        { k: 'grammar', label: 'Grammar', zh: '文法', icon: '🧱' },
+        { k: 'vocabulary', label: 'Vocabulary', zh: '單字', icon: '📘' }
+      ];
+      const HUB_CONTEXTS = [
+        { k: 'all', label: '全部情境' },
+        { k: 'general', label: 'General 一般日常' },
+        { k: 'business', label: 'Business 商務／TOEIC' }
+      ];
+      const HUB_LEVEL_LABELS = {
+        A0: 'A0 Starter',
+        A1: 'A1 Elementary',
+        A2: 'A2 Pre-intermediate',
+        B1: 'B1 Intermediate',
+        B2: 'B2 Upper intermediate',
+        C1: 'C1 Advanced',
+        C2: 'C2 Proficiency'
+      };
+      const HUB_TYPE_LABELS = {
+        vocab: '單字卡',
+        grammar_unit: '文法表',
+        strategy: '換句話說策略',
+        formulas: '速查公式',
+        quiz: '測驗題',
+        reading_set: '閱讀題組',
+        listening_quiz: '聽力盲測',
+        listening: '聽力語塊'
+      };
+
+      function inferHubSkill(x) {
+        const valid = new Set(['listening', 'reading', 'writing', 'speaking', 'grammar', 'vocabulary']);
+        if (x && x.skill && valid.has(String(x.skill).toLowerCase())) {
+          return String(x.skill).toLowerCase();
+        }
+        const t = x && x.type;
+        if (t === 'listening' || t === 'listening_quiz') return 'listening';
+        if (t === 'reading_set') return 'reading';
+        if (t === 'vocab') return 'vocabulary';
+        if (t === 'strategy') {
+          const blob = `${x.title || ''} ${x.summary || ''}`.toLowerCase();
+          if (blob.includes('寫作') || blob.includes('writing') || blob.includes('信件') || blob.includes('email')) {
+            return 'writing';
+          }
+          return 'speaking';
+        }
+        if (t === 'quiz') {
+          const cat = String(x.category || '');
+          if (cat.includes('閱讀')) return 'reading';
+          if (cat.includes('單字')) return 'vocabulary';
+          return 'grammar';
+        }
+        return 'grammar';
+      }
+
+      function inferHubContext(x) {
+        const c = x && x.context ? String(x.context).toLowerCase() : '';
+        if (c === 'business' || c === 'general') return c;
+        const blob = `${x.category || ''} ${x.part || ''} ${x.title || ''} ${x.topic || ''} ${x.summary || ''}`;
+        const bizRe = /(商務|行銷|辦公|人事|財務|合約|會議|信件|報價|外燴|搬遷|預算|客戶|公司|員工|薪資|履歷|黃本|TOEIC|Part\s*[2-7]|業務|物流|採購|審計|商旅|差旅)/i;
+        return bizRe.test(blob) ? 'business' : 'general';
+      }
+
+      function inferHubTopic(x) {
+        if (x && x.topic && String(x.topic).trim()) return String(x.topic).trim();
+        if (x && x.category && String(x.category).trim()) return String(x.category).trim();
+        if (x && x.part && String(x.part).trim()) return String(x.part).trim();
+        if (x && x.type === 'formulas') return '公式速查';
+        if (x && x.type === 'grammar_unit') return '基礎文法';
+        if (x && x.type === 'strategy') return '換句話說策略';
+        if (x && x.type === 'listening') return '聽力同義替換';
+        return '一般主題';
+      }
+
+      function getHubNormalizedEntries(sp) {
+        const items = (sp.items || []).map(x => ({
+          kind: x.type || 'vocab',
+          raw: x,
+          cefr: x.cefr || scoreToCefr(x.level_score),
+          level_score: x.level_score || 500,
+          skill: inferHubSkill(x),
+          context: inferHubContext(x),
+          topic: inferHubTopic(x)
+        }));
+        const formulas = (sp.formulas || []).map(f => ({
+          kind: 'formulas',
+          raw: Object.assign({ type: 'formulas' }, f),
+          cefr: f.cefr || scoreToCefr(f.level_score || 500),
+          level_score: f.level_score || 500,
+          skill: inferHubSkill(Object.assign({ type: 'formulas' }, f)),
+          context: inferHubContext(f),
+          topic: inferHubTopic(Object.assign({ type: 'formulas' }, f))
+        }));
+        return [...items, ...formulas];
+      }
+
+      function buildHubCoachPrompt(skillKey, sp) {
+        const langName = sp.name || '英文';
+        const lv = notesUI.cefrFilter !== 'all' ? (HUB_LEVEL_LABELS[notesUI.cefrFilter] || notesUI.cefrFilter) : (sp.targetCefr || 'A2');
+        const ctx = notesUI.context === 'business' ? '商務／職場情境' : (notesUI.context === 'general' ? '日常生活情境' : '生活與職場皆可');
+        if (skillKey === 'writing') {
+          return `請當我的 ${langName} 寫作陪練老師（程度：${lv}，情境：${ctx}）。\n每次請給我 1 個簡短的寫作題目（2–4 句就能回答），等我寫完後：\n1. 用最白話的台灣繁體中文指出我哪裡錯了（最多 3 個重點）。\n2. 給我 1 版更自然的「換句話說」示範句。\n3. 最後再幫我出一題類似的句子讓我立刻重寫一次。`;
+        }
+        return `請當我的 ${langName} 口說陪練夥伴（程度：${lv}，情境：${ctx}）。\n請一次只問我 1 個簡單問題，等我用 ${langName} 回答後：\n1. 先簡短回應我的內容。\n2. 溫柔修正 1–2 個最關鍵的文法或用字（附上白話原因）。\n3. 示範 1 句更道地的「換句話說」，讓我照著唸一次。`;
+      }
+
+      function renderHubPracticeCard(entry) {
+        const x = entry.raw;
+        const lvBadge = `${esc(entry.cefr)}${x.exam_level ? ' · ' + esc(x.exam_level) : ''}`;
+        const ctxLabel = entry.context === 'business' ? 'Business' : 'General';
+        const typeLabel = HUB_TYPE_LABELS[entry.kind] || entry.kind;
+
+        if (entry.kind === 'vocab') {
+          return `
+            <div class="card p-4 space-y-2.5 flex flex-col justify-between" style="border-color: rgba(56,189,248,0.32);">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(56,189,248,0.16); color: #38bdf8;">📘 ${typeLabel} · ${lvBadge}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full card-2 muted">${ctxLabel} · ${esc(entry.topic)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-base">${esc(x.word || '')} <span class="text-xs font-normal muted">${esc(x.pos || '')}</span></h3>
+                  ${x.word ? `<button data-note-speak="${esc(x.word)}" class="btn-ghost px-2 py-0.5 text-[11px]">🔊</button>` : ''}
+                </div>
+                <div class="text-sm font-medium">${esc(x.meaning || '')}</div>
+                ${x.exam_sentence ? `<div class="text-xs muted leading-relaxed">${esc(x.exam_sentence)}</div>` : ''}
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                <button data-hub-jump="vocab" data-hub-mode="flash" class="btn-ghost px-2.5 py-1 text-[11px] font-bold">📘 去單字練習</button>
+                <button data-hub-jump="vocab" data-hub-mode="dictation" class="btn-primary px-2.5 py-1 text-[11px] font-bold">✍️ 去默寫拼字</button>
+              </div>
+            </div>
+          `;
+        }
+
+        if (entry.kind === 'quiz') {
+          return `
+            <div class="card p-4 space-y-2.5 flex flex-col justify-between" style="border-color: rgba(245,158,11,0.35);">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(245,158,11,0.16); color: #f59e0b;">📝 ${typeLabel} · ${lvBadge}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full card-2 muted">${ctxLabel} · ${esc(entry.topic)}</span>
+                </div>
+                <p class="text-xs sm:text-sm font-medium leading-relaxed">${esc(x.question || '')}</p>
+                ${x.brief_explanation ? renderControlledTranslation(x.brief_explanation) : ''}
+              </div>
+              <div class="pt-1">
+                <button data-hub-jump="quiz" class="btn-primary px-2.5 py-1 text-[11px] font-bold">📝 直接去測驗</button>
+              </div>
+            </div>
+          `;
+        }
+
+        if (entry.kind === 'reading_set') {
+          const qCount = Array.isArray(x.questions) ? x.questions.length : 0;
+          return `
+            <div class="card p-4 space-y-2.5 flex flex-col justify-between" style="border-color: rgba(52,211,153,0.35);">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(52,211,153,0.16); color: #34d399;">📖 ${typeLabel} · ${lvBadge}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full card-2 muted">${ctxLabel} · ${esc(entry.topic)}</span>
+                </div>
+                <h3 class="font-bold text-sm sm:text-base">${esc(x.title || '閱讀題組')}</h3>
+                <div class="text-xs muted">${qCount} 題閱讀理解 · 建議時間 ${x.suggested_seconds || 120} 秒</div>
+              </div>
+              <div class="pt-1">
+                <button data-hub-jump="quiz" data-hub-reading="1" class="btn-primary px-2.5 py-1 text-[11px] font-bold">📖 直接去閱讀</button>
+              </div>
+            </div>
+          `;
+        }
+
+        if (entry.kind === 'listening_quiz') {
+          return `
+            <div class="card p-4 space-y-2.5 flex flex-col justify-between" style="border-color: rgba(244,114,182,0.35);">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(244,114,182,0.16); color: #f472b6;">🎧 ${typeLabel} · ${lvBadge}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full card-2 muted">${ctxLabel} · ${esc(entry.topic)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-sm">${esc(x.trap_type || x.part || '聽力盲測題')}</h3>
+                  ${x.audio_script ? `<button data-note-speak="${esc(x.audio_script)}" class="btn-ghost px-2 py-0.5 text-[11px]">🔊</button>` : ''}
+                </div>
+                <div class="text-xs muted">${esc(x.prompt || '')}</div>
+              </div>
+              <div class="pt-1">
+                <button data-hub-jump="listening" class="btn-primary px-2.5 py-1 text-[11px] font-bold">🎧 直接去聽力</button>
+              </div>
+            </div>
+          `;
+        }
+
+        // listening chunk
+        return `
+          <div class="card p-4 space-y-2.5 flex flex-col justify-between" style="border-color: rgba(168,85,247,0.35);">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(168,85,247,0.16); color: #c084fc;">👂 ${typeLabel} · ${lvBadge}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full card-2 muted">${ctxLabel} · ${esc(entry.topic)}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-sm">${esc(x.audio_text || '')}</h3>
+                ${x.audio_text ? `<button data-note-speak="${esc(x.audio_text)}" class="btn-ghost px-2 py-0.5 text-[11px]">🔊</button>` : ''}
+              </div>
+              <div class="text-xs accent font-semibold">🔄 換句話說：${esc(x.paraphrase || '')}</div>
+              <div class="text-xs muted">${esc(x.meaning || '')}</div>
+            </div>
+            <div class="pt-1">
+              <button data-hub-jump="listening" class="btn-ghost px-2.5 py-1 text-[11px] font-bold">🎧 去聽力庫</button>
+            </div>
+          </div>
+        `;
+      }
+
       function renderNotes() {
         const sp = getSpace();
-        const grammarUnits = (sp.items || []).filter(x => x.type === 'grammar_unit');
-        const strategies = (sp.items || []).filter(x => x.type === 'strategy');
-        const formulas = sp.formulas || [];
-        const filterCefr = (arr) => (notesUI.cefrFilter === 'all' ? arr : arr.filter(x => (x.cefr || scoreToCefr(x.level_score)) === notesUI.cefrFilter));
+        const allEntries = getHubNormalizedEntries(sp);
+        const allTopics = Array.from(new Set(allEntries.map(e => e.topic).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
 
-        const gList = filterCefr(grammarUnits);
-        const sList = filterCefr(strategies);
-        const fList = filterCefr(formulas);
-        const showG = notesUI.tab === 'all' || notesUI.tab === 'grammar_unit';
-        const showS = notesUI.tab === 'all' || notesUI.tab === 'strategy';
-        const showF = notesUI.tab === 'all' || notesUI.tab === 'formulas';
+        const skillCounts = {};
+        HUB_SKILLS.forEach(s => { skillCounts[s.k] = s.k === 'all' ? allEntries.length : allEntries.filter(e => e.skill === s.k).length; });
+
+        const filtered = allEntries.filter(e => {
+          if (notesUI.skill !== 'all' && e.skill !== notesUI.skill) return false;
+          if (notesUI.context !== 'all' && e.context !== notesUI.context) return false;
+          if (notesUI.cefrFilter !== 'all' && e.cefr !== notesUI.cefrFilter) return false;
+          if (notesUI.typeFilter !== 'all' && e.kind !== notesUI.typeFilter) return false;
+          if (notesUI.topicFilter !== 'all' && e.topic !== notesUI.topicFilter) return false;
+          return true;
+        });
+
+        const hasActiveFilter = (
+          notesUI.skill !== 'all' || notesUI.context !== 'all' ||
+          notesUI.cefrFilter !== 'all' || notesUI.typeFilter !== 'all' ||
+          notesUI.topicFilter !== 'all'
+        );
+
+        const gList = filtered.filter(e => e.kind === 'grammar_unit').map(e => e.raw);
+        const sList = filtered.filter(e => e.kind === 'strategy').map(e => e.raw);
+        const fList = filtered.filter(e => e.kind === 'formulas').map(e => e.raw);
+        const coreCount = gList.length + sList.length + fList.length;
+
+        // Show practice items (vocab/quiz/reading_set/listening/listening_quiz) when a skill/type/topic/context filter is active,
+        // or inside the dedicated Learning Hub browsing grid below core curriculum cards.
+        const practiceFiltered = filtered.filter(e => e.kind !== 'grammar_unit' && e.kind !== 'strategy' && e.kind !== 'formulas');
+        const showPractice = hasActiveFilter || notesUI.typeFilter !== 'all';
+        const showLimit = notesUI.showLimit || 36;
+        const visiblePractice = showPractice ? practiceFiltered.slice(0, showLimit) : [];
+        const showCoachBox = notesUI.skill === 'writing' || notesUI.skill === 'speaking';
 
         document.getElementById('view-notes').innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-lg sm:text-xl font-bold">📚 系統課綱 ＆ 技巧公式庫</h2>
-              <p class="text-xs muted">整合「從 0 系統文法變化表」、「換句話說技巧卡」與「考場速查公式」。</p>
+              <h2 class="text-lg sm:text-xl font-bold">📚 學習中心 Learning Hub ＆ 系統課綱</h2>
+              <p class="text-xs muted">依等級（A0–C2）、6 大技能、教材型態與主題快速篩選，點「直接開練」立刻進入對應練習。</p>
             </div>
-            <button id="add-formula-btn" class="btn-primary px-3.5 py-2 text-xs sm:text-sm">＋ 新增速查卡</button>
+            <div class="flex flex-wrap gap-2">
+              ${hasActiveFilter ? `<button id="hub-reset-btn" class="btn-ghost px-3 py-2 text-xs font-bold">↺ 重設篩選</button>` : ''}
+              <button id="add-formula-btn" class="btn-primary px-3.5 py-2 text-xs sm:text-sm">＋ 新增速查卡</button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="card p-4 space-y-3" style="border-color: rgba(86,194,168,0.28);">
             <div class="flex flex-wrap gap-1.5">
-              ${[
-                { k: 'all', l: `全部 (${grammarUnits.length + strategies.length + formulas.length})` },
-                { k: 'grammar_unit', l: `🧱 系統單元 (${grammarUnits.length})` },
-                { k: 'strategy', l: `🔄 換句話說技巧 (${strategies.length})` },
-                { k: 'formulas', l: `⚡ 速查公式 (${formulas.length})` }
-              ].map(t => `
-                <button data-ntab="${t.k}" class="px-3 py-1.5 rounded-lg text-xs font-bold ${notesUI.tab === t.k ? 'nav-active' : 'btn-ghost'}">${t.l}</button>
+              ${HUB_SKILLS.map(sk => `
+                <button data-hskill="${sk.k}" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${notesUI.skill === sk.k ? 'nav-active' : 'btn-ghost'}" style="${notesUI.skill === sk.k ? 'border-color: var(--accent);' : 'border-color: var(--border);'}">
+                  ${sk.icon} ${sk.k === 'all' ? 'Learning hub 全部' : `${sk.label} ${sk.zh}`} <span class="opacity-75">(${skillCounts[sk.k] || 0})</span>
+                </button>
               `).join('')}
             </div>
-            <div class="flex flex-wrap gap-1 text-[11px]">
-              ${['all', ...CEFR_LEVELS].map(lv => `
-                <button data-ncefr="${lv}" class="px-2 py-1 rounded-lg font-bold ${notesUI.cefrFilter === lv ? 'nav-active' : 'btn-ghost'}">${lv === 'all' ? '全 CEFR' : lv}</button>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${HUB_CONTEXTS.map(ct => `
+                <button data-hctx="${ct.k}" class="px-3 py-1 rounded-lg text-xs font-bold ${notesUI.context === ct.k ? 'nav-active' : 'btn-ghost'}">
+                  ${ct.label}
+                </button>
               `).join('')}
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+              <label class="space-y-1 text-[11px] font-bold muted">
+                <span>Level 等級</span>
+                <select id="hub-sel-level" class="w-full card-2 px-2.5 py-2 rounded-lg text-xs font-semibold outline-none">
+                  <option value="all" ${notesUI.cefrFilter === 'all' ? 'selected' : ''}>- 全部 (Any) -</option>
+                  ${CEFR_LEVELS.map(lv => `<option value="${lv}" ${notesUI.cefrFilter === lv ? 'selected' : ''}>${HUB_LEVEL_LABELS[lv] || lv}</option>`).join('')}
+                </select>
+              </label>
+
+              <label class="space-y-1 text-[11px] font-bold muted">
+                <span>Skill 技能</span>
+                <select id="hub-sel-skill" class="w-full card-2 px-2.5 py-2 rounded-lg text-xs font-semibold outline-none">
+                  ${HUB_SKILLS.map(sk => `<option value="${sk.k}" ${notesUI.skill === sk.k ? 'selected' : ''}>${sk.k === 'all' ? '- 全部 (Any) -' : `${sk.label} ${sk.zh}`}</option>`).join('')}
+                </select>
+              </label>
+
+              <label class="space-y-1 text-[11px] font-bold muted">
+                <span>Type 教材型態</span>
+                <select id="hub-sel-type" class="w-full card-2 px-2.5 py-2 rounded-lg text-xs font-semibold outline-none">
+                  <option value="all" ${notesUI.typeFilter === 'all' ? 'selected' : ''}>- 全部 (Any) -</option>
+                  ${Object.entries(HUB_TYPE_LABELS).map(([k, lbl]) => `<option value="${k}" ${notesUI.typeFilter === k ? 'selected' : ''}>${lbl}</option>`).join('')}
+                </select>
+              </label>
+
+              <label class="space-y-1 text-[11px] font-bold muted">
+                <span>Topics 主題</span>
+                <select id="hub-sel-topic" class="w-full card-2 px-2.5 py-2 rounded-lg text-xs font-semibold outline-none">
+                  <option value="all" ${notesUI.topicFilter === 'all' ? 'selected' : ''}>- 全部 (Any) -</option>
+                  ${allTopics.map(tp => `<option value="${esc(tp)}" ${notesUI.topicFilter === tp ? 'selected' : ''}>${esc(tp)}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs muted pt-0.5">
+              <span>符合條件：共 <strong class="accent">${filtered.length}</strong> 筆（課綱／技巧／公式 ${coreCount} 筆 · 題庫／單字／聽讀 ${practiceFiltered.length} 筆）</span>
+              ${!hasActiveFilter ? `<span class="text-[11px]">點上方任一技能或改選篩選器，即可展開對應單字與練習題卡片。</span>` : ''}
             </div>
           </div>
+
+          ${showCoachBox ? `
+            <div class="card p-4 space-y-2.5" style="border-color: rgba(139,92,246,0.45); background: rgba(139,92,246,0.08);">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold">${notesUI.skill === 'writing' ? '✍️ 寫作批改陪練（零成本搭 Gemini）' : '🗣️ 口說對話陪練（零成本搭 Gemini Live）'}</div>
+                  <p class="text-xs muted">本網頁為零成本純靜態版，無內建付費 AI 批改；點右側按鈕一鍵複製對應你目前等級的專屬陪練指令，直接貼給 Gemini 就能練。</p>
+                </div>
+                <button id="hub-copy-coach-btn" class="btn-primary px-3.5 py-2 text-xs font-bold shrink-0">📋 一鍵複製陪練指令</button>
+              </div>
+            </div>
+          ` : ''}
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${showG ? gList.map(g => `
+            ${gList.map(g => `
               <div class="card p-5 space-y-3" style="border-color: rgba(86,194,168,0.4);">
                 <div class="flex items-start justify-between gap-2">
                   <div>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(86,194,168,0.18); color: var(--accent);">🧱 系統單元 · ${esc(g.cefr || scoreToCefr(g.level_score))}${g.exam_level ? ' · ' + esc(g.exam_level) : ''}</span>
                     <h3 class="font-bold text-base mt-1">${esc(g.title)}</h3>
                   </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full card-2 muted shrink-0">${inferHubContext(g) === 'business' ? 'Business' : 'General'}</span>
                 </div>
                 ${g.summary ? `<p class="text-xs sm:text-sm muted">${esc(g.summary)}</p>` : ''}
                 ${(g.bullets && g.bullets.length) ? `
@@ -4670,15 +4965,16 @@
                   </div>
                 ` : ''}
               </div>
-            `).join('') : ''}
+            `).join('')}
 
-            ${showS ? sList.map(st => `
+            ${sList.map(st => `
               <div class="card p-5 space-y-3" style="border-color: rgba(139,92,246,0.4);">
                 <div class="flex items-start justify-between gap-2">
                   <div>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(139,92,246,0.18); color: #a78bfa;">🔄 技巧 ＆ 換句話說 · ${esc(st.cefr || scoreToCefr(st.level_score))}</span>
                     <h3 class="font-bold text-base mt-1">${esc(st.title)}</h3>
                   </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full card-2 muted shrink-0">${inferHubContext(st) === 'business' ? 'Business' : 'General'}</span>
                 </div>
                 ${st.summary ? `<p class="text-xs sm:text-sm muted">${esc(st.summary)}</p>` : ''}
                 ${(st.rephrase_pairs && st.rephrase_pairs.length) ? `
@@ -4704,9 +5000,9 @@
                   </ul>
                 ` : ''}
               </div>
-            `).join('') : ''}
+            `).join('')}
 
-            ${showF ? fList.map(f => `
+            ${fList.map(f => `
               <div class="card p-5 space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
                   <h3 class="font-bold text-base accent">${esc(f.title)}</h3>
@@ -4733,15 +5029,25 @@
                   </div>
                 ` : ''}
               </div>
-            `).join('') : ''}
+            `).join('')}
 
-            ${((!showG || !gList.length) && (!showS || !sList.length) && (!showF || !fList.length)) ? `
+            ${visiblePractice.map(renderHubPracticeCard).join('')}
+
+            ${(!gList.length && !sList.length && !fList.length && !visiblePractice.length) ? `
               <div class="card p-6 text-center muted col-span-full space-y-2">
-                <div>目前此分類還沒有課綱或技巧卡。</div>
-                <div class="text-xs">可到「匯入/指令」複製「指令 ⓪ / ②」請 Gemini 生成系統單元與換句話說卡！</div>
+                <div>目前這個篩選條件下還沒有教材卡片。</div>
+                <div class="text-xs">可先點「重設篩選」，或到「匯入/指令」複製「指令 ⓪ / ②」請 Gemini 生成對應等級的新教材！</div>
               </div>
             ` : ''}
           </div>
+
+          ${(showPractice && practiceFiltered.length > visiblePractice.length) ? `
+            <div class="text-center pt-2">
+              <button id="hub-load-more-btn" class="btn-ghost px-4 py-2 text-xs font-bold">
+                顯示更多（目前 ${visiblePractice.length} / ${practiceFiltered.length} 筆）
+              </button>
+            </div>
+          ` : ''}
         `;
 
         function openFormulaEditor(existing) {
@@ -4783,14 +5089,86 @@
           });
         }
 
-        document.querySelectorAll('[data-ntab]').forEach(b => b.addEventListener('click', () => {
-          notesUI.tab = b.dataset.ntab;
+        // Bind Learning Hub filters
+        document.querySelectorAll('[data-hskill]').forEach(b => b.addEventListener('click', () => {
+          notesUI.skill = b.dataset.hskill;
+          notesUI.showLimit = 36;
           renderNotes();
         }));
-        document.querySelectorAll('[data-ncefr]').forEach(b => b.addEventListener('click', () => {
-          notesUI.cefrFilter = b.dataset.ncefr;
+        document.querySelectorAll('[data-hctx]').forEach(b => b.addEventListener('click', () => {
+          notesUI.context = b.dataset.hctx;
+          notesUI.showLimit = 36;
           renderNotes();
         }));
+        const selLevel = document.getElementById('hub-sel-level');
+        if (selLevel) selLevel.addEventListener('change', (e) => {
+          notesUI.cefrFilter = e.target.value;
+          notesUI.showLimit = 36;
+          renderNotes();
+        });
+        const selSkill = document.getElementById('hub-sel-skill');
+        if (selSkill) selSkill.addEventListener('change', (e) => {
+          notesUI.skill = e.target.value;
+          notesUI.showLimit = 36;
+          renderNotes();
+        });
+        const selType = document.getElementById('hub-sel-type');
+        if (selType) selType.addEventListener('change', (e) => {
+          notesUI.typeFilter = e.target.value;
+          notesUI.showLimit = 36;
+          renderNotes();
+        });
+        const selTopic = document.getElementById('hub-sel-topic');
+        if (selTopic) selTopic.addEventListener('change', (e) => {
+          notesUI.topicFilter = e.target.value;
+          notesUI.showLimit = 36;
+          renderNotes();
+        });
+        const resetBtn = document.getElementById('hub-reset-btn');
+        if (resetBtn) resetBtn.addEventListener('click', () => {
+          notesUI.skill = 'all';
+          notesUI.context = 'all';
+          notesUI.cefrFilter = 'all';
+          notesUI.typeFilter = 'all';
+          notesUI.topicFilter = 'all';
+          notesUI.tab = 'all';
+          notesUI.showLimit = 36;
+          renderNotes();
+        });
+        const loadMoreBtn = document.getElementById('hub-load-more-btn');
+        if (loadMoreBtn) loadMoreBtn.addEventListener('click', () => {
+          notesUI.showLimit = (notesUI.showLimit || 36) + 36;
+          renderNotes();
+        });
+        const copyCoachBtn = document.getElementById('hub-copy-coach-btn');
+        if (copyCoachBtn) copyCoachBtn.addEventListener('click', async () => {
+          const text = buildHubCoachPrompt(notesUI.skill, sp);
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast('已複製陪練指令！直接貼給 Gemini 就能練');
+          } catch {
+            showToast('複製失敗，請手動開啟「匯入/指令」複製指令 ⑥');
+          }
+        });
+        document.querySelectorAll('[data-hub-jump]').forEach(b => b.addEventListener('click', () => {
+          const dest = b.dataset.hubJump;
+          if (dest === 'vocab' && b.dataset.hubMode && typeof vocabUI === 'object' && vocabUI) {
+            vocabUI.mode = b.dataset.hubMode;
+            vocabUI.idx = 0;
+            vocabUI.revealed = false;
+            if (b.dataset.hubMode === 'dictation') {
+              vocabUI.dictInput = '';
+              vocabUI.dictStatus = 'idle';
+              vocabUI.dictRetryNeeded = false;
+            }
+          }
+          if (dest === 'quiz' && b.dataset.hubReading === '1' && typeof quizUI === 'object' && quizUI) {
+            quizUI.mode = 'reading';
+          }
+          switchTab(dest);
+        }));
+
+        // Existing bindings preserved 100%
         document.querySelectorAll('[data-note-speak]').forEach(b => b.addEventListener('click', () => {
           speak(b.dataset.noteSpeak);
         }));
