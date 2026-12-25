@@ -150,31 +150,42 @@
     .cloze-blank { display: inline-block; min-width: 72px; padding: 0 10px; margin: 0 3px; border-bottom: 2px dashed #8b5cf6; color: #a78bfa; font-weight: 800; text-align: center; border-radius: 6px; background: rgba(139,92,246,0.14); }
     .cloze-revealed { display: inline-block; padding: 1px 10px; margin: 0 2px; border-radius: 8px; background: rgba(86,194,168,0.22); color: var(--accent); font-weight: 900; border: 1px solid rgba(86,194,168,0.45); }
 
+    /* Y14: Minimal fallback rules so views, modal & toast never leak if Tailwind CDN is offline */
+    .hidden:not(.md\:block) { display: none !important; }
+    @media (max-width: 767px) {
+      .hidden.md\:block { display: none !important; }
+    }
+    @media (min-width: 768px) {
+      .md\:block { display: block !important; }
+      .md\:hidden { display: none !important; }
+    }
+    #modal-root:not(.hidden) { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    #toast:not(.hidden) { position: fixed; left: 50%; bottom: 5rem; transform: translateX(-50%); z-index: 50; padding: 0.625rem 1rem; border-radius: 0.75rem; }
   </style>
 </head>
 <body>
   <div id="app" class="min-h-screen flex flex-col">
     <!-- Top Header -->
     <header class="sticky top-0 z-30 border-b" style="background: var(--bg); border-color: var(--border);">
-      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
+      <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-2">
+        <div class="flex items-center gap-2.5 min-w-0 w-full sm:w-auto sm:flex-1">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-black text-sm sm:text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 min-w-0">
               <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.2</span></h1>
               <span id="target-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(86,194,168,0.16); color: var(--accent);">B1 · 550</span>
             </div>
-            <div class="flex items-center gap-2 text-[11px] muted">
-              <span id="sync-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+            <div class="flex items-center gap-1.5 text-[11px] muted min-w-0">
+              <span id="sync-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
               <span id="sync-label" class="truncate">本機快取模式</span>
             </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <select id="lang-switcher" aria-label="切換語言空間" class="btn-ghost text-xs sm:text-sm px-2 py-1.5 outline-none max-w-[115px] sm:max-w-none"></select>
-          <button id="trans-mode-toggle" class="btn-ghost text-[11px] sm:text-xs px-2 py-1.5 font-semibold" title="切換翻譯顯示模式（點擊顯示／全部顯示／隱藏翻譯）">譯:點擊</button>
-          <button id="theme-toggle" class="btn-ghost text-[11px] sm:text-xs px-2 py-1.5" title="切換深色／護眼模式">護眼</button>
+        <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end shrink-0">
+          <select id="lang-switcher" aria-label="切換語言空間" class="btn-ghost text-xs sm:text-sm px-2 py-1.5 outline-none flex-1 sm:flex-initial min-w-0 sm:max-w-none"></select>
+          <button id="trans-mode-toggle" class="btn-ghost text-[11px] sm:text-xs px-2.5 py-1.5 font-semibold shrink-0" title="切換翻譯顯示模式（點擊顯示／全部顯示／隱藏翻譯）">譯:點擊</button>
+          <button id="theme-toggle" class="btn-ghost text-[11px] sm:text-xs px-2.5 py-1.5 shrink-0" title="切換深色／護眼模式">護眼</button>
         </div>
       </div>
 
@@ -231,6 +242,7 @@
 
       const STORAGE_KEY = 'personal_lang_loop_v1';
       const SNAPSHOT_KEY = 'personal_lang_loop_snapshots_v4';
+      const CORRUPTED_BACKUP_KEY = STORAGE_KEY + '_corrupted_backup';
       const CEFR_LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
       const CEFR_SCORE_MAP = { A0: 100, A1: 250, A2: 400, B1: 550, B2: 700, C1: 850, C2: 950 };
       const MISTAKE_CAUSES = [
@@ -283,17 +295,38 @@
       }
 
       function saveSnapshot(reason) {
+        let entry;
         try {
-          const snaps = getSnapshots();
-          snaps.unshift({
+          entry = {
             id: 'snap_' + Date.now(),
             createdAt: new Date().toISOString(),
             reason: reason || '自動備份',
             data: JSON.stringify(state)
-          });
-          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snaps.slice(0, 5)));
+          };
         } catch (e) {
-          // ignore quota error
+          showToast('⚠️ 快照序列化失敗，無法建立安全快照');
+          return { ok: false, trimmed: false, count: 0 };
+        }
+        const snaps = getSnapshots();
+        const candidate = [entry, ...snaps].slice(0, 5);
+        try {
+          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(candidate));
+          return { ok: true, trimmed: false, count: candidate.length };
+        } catch (e) {
+          const prevRaw = (() => { try { return localStorage.getItem(SNAPSHOT_KEY); } catch (_) { return null; } })();
+          try { localStorage.removeItem(SNAPSHOT_KEY); } catch (_) {}
+          for (let k = Math.min(4, candidate.length); k >= 1; k--) {
+            try {
+              localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(candidate.slice(0, k)));
+              showToast(`⚠️ 本機空間吃緊，已自動清理最舊快照以保留最新安全快照（目前保留 ${k} 份）`);
+              return { ok: true, trimmed: true, count: k };
+            } catch (_) {}
+          }
+          if (prevRaw) {
+            try { localStorage.setItem(SNAPSHOT_KEY, prevRaw); } catch (_) {}
+          }
+          showToast('⚠️ 本機儲存空間不足，無法建立安全快照（建議立即下載完整備份檔）');
+          return { ok: false, trimmed: false, count: 0 };
         }
       }
 
@@ -359,24 +392,40 @@
         return rows;
       }
 
-      function parseNotebookLmCsvToItems(csvText, sp) {
-        const rows = parseCsvRows(csvText);
-        if (!rows.length) return [];
-        const firstLower = rows[0].map(c => c.toLowerCase());
-        const hasHeader = firstLower.some(c =>
+      function hasNotebookLmCsvHeader(firstRow) {
+        if (!Array.isArray(firstRow) || firstRow.length < 2) return false;
+        const firstLower = firstRow.map(c => String(c || '').trim().toLowerCase());
+        return firstLower.some(c =>
           ['front', 'term', 'word', 'question', '正面', '單字', '題目'].includes(c)
         ) && firstLower.some(c =>
           ['back', 'definition', 'meaning', 'answer', '背面', '中文', '意思', '答案'].includes(c)
         );
+      }
+
+      function parseNotebookLmCsvToItems(csvText, sp) {
+        const rows = parseCsvRows(csvText);
+        if (!rows.length) return [];
+        const hasHeader = hasNotebookLmCsvHeader(rows[0]);
         const dataRows = hasHeader ? rows.slice(1) : rows;
         const ts = Date.now();
         const cefr = scoreToCefr(sp.targetScore);
+        const existingWords = new Set(
+          (sp.items || []).filter(x => x && x.type === 'vocab' && x.word).map(x => String(x.word).trim().toLowerCase())
+        );
+        const seenInBatch = new Set();
+        const skippedDupWords = [];
         const items = [];
         dataRows.forEach((cols, idx) => {
           const front = (cols[0] || '').trim();
           const back = (cols[1] || '').trim();
           const extra = (cols[2] || '').trim();
           if (!front || !back) return;
+          const wordKey = front.toLowerCase();
+          if (existingWords.has(wordKey) || seenInBatch.has(wordKey)) {
+            skippedDupWords.push(front);
+            return;
+          }
+          seenInBatch.add(wordKey);
           items.push({
             id: `${sp.id}_nlm_${ts}_${idx + 1}`,
             lang: sp.id,
@@ -400,11 +449,32 @@
             memory_tip: extra || '由 NotebookLM 閃卡匯入，建議搭配主動回想與例句朗讀。'
           });
         });
+        items.skippedDupWords = skippedDupWords;
         return items;
       }
 
+      function getLocalTodayStr(dateObj) {
+        const d = dateObj instanceof Date ? dateObj : new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function ensureTodayStats(sp) {
+        const today = getLocalTodayStr();
+        if (!sp || typeof sp !== 'object') return today;
+        if (!sp.stats || typeof sp.stats !== 'object') {
+          sp.stats = { todayCount: 0, todayDate: today, totalAnswered: 0, totalCorrect: 0, byCategory: {} };
+        } else if (sp.stats.todayDate !== today) {
+          sp.stats.todayDate = today;
+          sp.stats.todayCount = 0;
+        }
+        return today;
+      }
+
       function getNextDayBlindIds(sp) {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = getLocalTodayStr();
         const wd = sp.wrongDates || {};
         return (sp.wrongQueue || []).filter(id =>
           wd[id] && wd[id] < today && (sp.items || []).some(x => x.id === id && x.type === 'quiz')
@@ -412,7 +482,7 @@
       }
 
       function getBedtimeThreeItems(sp) {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = getLocalTodayStr();
         const picked = [];
         const usedIds = new Set();
         const add = (it, reason) => {
@@ -861,7 +931,7 @@
               progress: {}, // itemId -> { reps, interval, ease, dueAt, archived, wrongCount, correctCount, fastCount, lastSeen }
               stats: {
                 todayCount: 0,
-                todayDate: new Date().toISOString().slice(0, 10),
+                todayDate: getLocalTodayStr(),
                 totalAnswered: 0,
                 totalCorrect: 0,
                 byCategory: {} // cat -> { correct, total }
@@ -874,10 +944,32 @@
         };
       }
 
+      let bootCorruptionNotice = '';
       let state = loadState();
       let db = null;
       let unsubscribeSync = null;
       let isRemoteApplying = false;
+      let cloudPushTimer = null;
+      let lastPushedTs = 0;
+      let declinedRemoteKeyTs = '';
+      const CLOUD_PUSH_DEBOUNCE_MS = 350;
+
+      function hasMeaningfulLocalProgress(st) {
+        if (!st || !st.spaces) return false;
+        const spaceKeys = Object.keys(st.spaces);
+        if (spaceKeys.some(k => k !== 'en')) return true;
+        return spaceKeys.some(k => {
+          const sp = st.spaces[k];
+          if (!sp) return false;
+          if (sp.stats && (sp.stats.totalAnswered || 0) > 0) return true;
+          if (Array.isArray(sp.wrongQueue) && sp.wrongQueue.length > 0) return true;
+          if (k === 'en' && Array.isArray(sp.items) && sp.items.length > SEED_ITEMS_EN.length) return true;
+          if (k !== 'en' && Array.isArray(sp.items) && sp.items.length > 0) return true;
+          return Object.values(sp.progress || {}).some(p =>
+            p && ((p.lastSeen || 0) > 0 || (p.reps || 0) > 0 || (p.correctCount || 0) > 0 || (p.wrongCount || 0) > 0 || p.archived)
+          );
+        });
+      }
 
       // Persisted Vocab Session UI state (remembers filter/mode/currentId across reloads)
       const VOCAB_SESSION_KEY = 'lang_app_vocab_session_v1';
@@ -910,6 +1002,8 @@
         blindSelected: null,
         dictationInput: '',
         dictationStatus: 'idle', // 'idle' | 'retry' | 'correct'
+        dictationItemId: null, // id of the word just answered correctly (pinned while the result panel shows)
+        dictationCorrectAt: 0,
         dictationHadWrong: false,
         dictationHintChars: 0,
         dictationLastWrong: '',
@@ -1258,23 +1352,52 @@
 
       function normalizeAndMergeSeeds(parsed) {
         if (!parsed || !parsed.spaces || !parsed.spaces.en) return defaultState();
-        const today = new Date().toISOString().slice(0, 10);
+        parsed.dailyLimit = Math.max(5, Math.min(200, Math.round(safeNum(parsed.dailyLimit, 20))));
+        parsed.speechRate = safeNum(parsed.speechRate, 0.95);
+        const today = getLocalTodayStr();
         Object.values(parsed.spaces).forEach(sp => {
-          if (!sp.stats) sp.stats = { todayCount: 0, todayDate: today, totalAnswered: 0, totalCorrect: 0, byCategory: {} };
-          if (!sp.stats.byCategory) sp.stats.byCategory = {};
+          if (!sp || typeof sp !== 'object') return;
+          sp.targetScore = safeNum(sp.targetScore, 550);
+          sp.maxScore = safeNum(sp.maxScore, 990);
+          if (!sp.stats || typeof sp.stats !== 'object') sp.stats = { todayCount: 0, todayDate: today, totalAnswered: 0, totalCorrect: 0, byCategory: {} };
+          sp.stats.todayCount = safeNum(sp.stats.todayCount, 0);
+          sp.stats.totalAnswered = safeNum(sp.stats.totalAnswered, 0);
+          sp.stats.totalCorrect = safeNum(sp.stats.totalCorrect, 0);
+          if (!sp.stats.byCategory || typeof sp.stats.byCategory !== 'object') sp.stats.byCategory = {};
           if (sp.stats.todayDate !== today) {
             sp.stats.todayDate = today;
             sp.stats.todayCount = 0;
           }
-          if (!sp.progress) sp.progress = {};
-          if (!sp.wrongQueue) sp.wrongQueue = [];
-          if (!sp.wrongDates) sp.wrongDates = {};
-          if (!sp.mistakeReasons) sp.mistakeReasons = {};
+          if (!sp.progress || typeof sp.progress !== 'object') sp.progress = {};
+          Object.values(sp.progress).forEach(p => {
+            if (!p || typeof p !== 'object') return;
+            p.reps = safeNum(p.reps, 0);
+            p.interval = safeNum(p.interval, 0);
+            p.ease = safeNum(p.ease, 2.5);
+            p.dueAt = safeNum(p.dueAt, 0);
+            p.wrongCount = safeNum(p.wrongCount, 0);
+            p.correctCount = safeNum(p.correctCount, 0);
+            p.fastCount = safeNum(p.fastCount, 0);
+            p.lastSeen = safeNum(p.lastSeen, 0);
+          });
+          if (!Array.isArray(sp.wrongQueue)) sp.wrongQueue = [];
+          if (!sp.wrongDates || typeof sp.wrongDates !== 'object') sp.wrongDates = {};
+          if (!sp.mistakeReasons || typeof sp.mistakeReasons !== 'object') sp.mistakeReasons = {};
           if (!sp.examSystem) sp.examSystem = sp.id === 'en' ? 'TOEIC' : sp.id === 'ja' ? 'JLPT' : sp.id === 'ko' ? 'TOPIK' : 'CEFR';
-          if (!sp.formulas) sp.formulas = [];
+          if (!Array.isArray(sp.formulas)) sp.formulas = [];
+          sp.formulas.forEach(f => {
+            if (f && typeof f === 'object') {
+              f.level_score = safeNum(f.level_score, f.cefr ? cefrToScore(f.cefr) : 500);
+            }
+          });
           if (!Array.isArray(sp.deletedFormulaIds)) sp.deletedFormulaIds = [];
           (sp.items || []).forEach(it => {
             if (!it || typeof it !== 'object') return;
+            it.level_score = safeNum(it.level_score, it.cefr ? cefrToScore(it.cefr) : 500);
+            if (it.suggested_seconds !== undefined && it.suggested_seconds !== null) {
+              const ss = Number(it.suggested_seconds);
+              it.suggested_seconds = (Number.isFinite(ss) && ss > 0) ? Math.round(ss) : 120;
+            }
             if (!it.cefr) it.cefr = scoreToCefr(it.level_score || 500);
             if (!it.track) {
               it.track = (it.type === 'grammar_unit' || ['字尾認詞性', '四大詞性位置', '動詞五步秒殺', '代名詞位置', '介系詞/連接詞與配對'].includes(it.category))
@@ -1321,30 +1444,56 @@
         return parsed;
       }
 
-      function loadState() {
+      function backupCorruptedRawState(raw) {
+        if (!raw) return false;
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          localStorage.setItem(CORRUPTED_BACKUP_KEY, raw);
+          bootCorruptionNotice = `⚠️ 偵測到本機存檔損毀，原始資料已自動備份至 ${CORRUPTED_BACKUP_KEY}（若有快照可至同步頁一鍵復原）`;
+          return true;
+        } catch (e) {
+          bootCorruptionNotice = '⚠️ 偵測到本機存檔損毀（因本機空間已滿無法另存備份，請查看同步頁是否有歷史快照可復原）';
+          return false;
+        }
+      }
+
+      function loadState() {
+        let raw = null;
+        try {
+          raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return defaultState();
           const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || !parsed.spaces || !parsed.spaces.en) {
+            backupCorruptedRawState(raw);
+            return defaultState();
+          }
           return normalizeAndMergeSeeds(parsed);
         } catch (e) {
+          backupCorruptedRawState(raw);
           return defaultState();
         }
       }
 
       function saveState(skipCloud) {
+        if (!skipCloud && !isRemoteApplying) {
+          state.localModifiedAt = Date.now();
+        }
+        let savedOk = true;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
-          // ignore storage quota errors
+          savedOk = false;
+          showToast('⚠️ 本機儲存空間不足，最新進度無法寫入本機，請先下載備份檔！');
         }
         if (!skipCloud && !isRemoteApplying && state.syncKey && db) {
-          pushToCloud(true);
+          scheduleCloudPush(true);
         }
+        return savedOk;
       }
 
       function getSpace() {
-        return state.spaces[state.activeLang] || state.spaces.en;
+        const sp = state.spaces[state.activeLang] || state.spaces.en;
+        ensureTodayStats(sp);
+        return sp;
       }
 
       function getProgress(itemId) {
@@ -1368,17 +1517,24 @@
       // ============================================================
       // 4. Utilities (Toast, Modal, Speech, Copy, Escape)
       // ============================================================
+      function safeNum(v, fallback) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fallback;
+      }
+
       function esc(str) {
         return String(str ?? '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       let toastTimer = null;
       function showToast(msg) {
         const el = document.getElementById('toast');
+        if (!el) return;
         el.textContent = msg;
         el.classList.remove('hidden');
         clearTimeout(toastTimer);
@@ -1580,6 +1736,52 @@
         return String(k || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
       }
 
+      function scheduleCloudPush(silent) {
+        if (cloudPushTimer) clearTimeout(cloudPushTimer);
+        cloudPushTimer = setTimeout(() => {
+          cloudPushTimer = null;
+          pushToCloud(silent !== false);
+        }, CLOUD_PUSH_DEBOUNCE_MS);
+      }
+
+      function applyRemoteStatePayload(parsed, remoteTs, snapshotReason) {
+        const snaps = getSnapshots();
+        const latestSnap = snaps[0];
+        const latestCreated = latestSnap && latestSnap.createdAt ? Date.parse(latestSnap.createdAt) : 0;
+        const latestAge = latestCreated ? (Date.now() - latestCreated) : Infinity;
+        const isBurstSameReason = latestSnap && latestSnap.reason === snapshotReason && latestAge >= 0 && latestAge < 60000
+          && !((state.localModifiedAt || 0) > latestCreated);
+        const snapRes = isBurstSameReason
+          ? { ok: true, trimmed: false, coalesced: true }
+          : saveSnapshot(snapshotReason || '雲端同步覆蓋前自動備份');
+        if (cloudPushTimer) {
+          clearTimeout(cloudPushTimer);
+          cloudPushTimer = null;
+        }
+        isRemoteApplying = true;
+        try {
+          const keepTab = state.activeTab;
+          const keepKey = state.syncKey;
+          state = normalizeAndMergeSeeds(parsed);
+          state.activeTab = keepTab;
+          state.syncKey = keepKey;
+          state.lastSyncAt = remoteTs || Date.now();
+          state.localModifiedAt = 0;
+          saveState(true);
+          applyTheme();
+          renderAll();
+        } finally {
+          isRemoteApplying = false;
+        }
+        return snapRes;
+      }
+
+      window.addEventListener('online', () => {
+        if (db && state.syncKey && (state.localModifiedAt || 0) > (state.lastSyncAt || 0)) {
+          scheduleCloudPush(true);
+        }
+      });
+
       function attachSyncListener() {
         if (!db || !state.syncKey) return;
         if (unsubscribeSync) {
@@ -1600,29 +1802,46 @@
                 pushToCloud(true);
                 return;
               }
+              if (doc.metadata && doc.metadata.hasPendingWrites) return;
               const remote = doc.data();
               if (!remote || !remote.payload) return;
               const remoteTs = remote.updatedAt || 0;
+              if (remoteTs && remoteTs === lastPushedTs) {
+                updateSyncIndicator('synced', `已同步 · ${key}`);
+                return;
+              }
               const localTs = state.lastSyncAt || 0;
+              const hasUnsyncedLocal = (state.localModifiedAt || 0) > localTs;
               if (remoteTs > localTs) {
                 try {
                   const parsed = JSON.parse(remote.payload);
                   if (parsed && parsed.spaces) {
-                    isRemoteApplying = true;
-                    const keepTab = state.activeTab;
-                    const keepKey = state.syncKey;
-                    state = normalizeAndMergeSeeds(parsed);
-                    state.activeTab = keepTab;
-                    state.syncKey = keepKey;
-                    state.lastSyncAt = remoteTs;
-                    saveState(true);
-                    applyTheme();
-                    renderAll();
-                    isRemoteApplying = false;
+                    const needConfirm = (localTs === 0 && hasMeaningfulLocalProgress(state)) || (localTs > 0 && hasUnsyncedLocal);
+                    if (needConfirm) {
+                      const token = `${key}:${remoteTs}`;
+                      if (declinedRemoteKeyTs === token) {
+                        updateSyncIndicator('local', `已保留本機進度 · ${key}`);
+                        return;
+                      }
+                      const msg = localTs === 0
+                        ? `偵測到同步金鑰「${key}」在雲端已有資料，但你這台裝置目前也有本機學習進度。\n\n按「確定」：先自動存一份本機安全快照，再套用雲端資料（之後可點「一鍵復原」救回）。\n按「取消」：保留本機進度（若想改用本機進度覆蓋雲端，請點「立即上傳」）。`
+                        : `偵測到雲端有較新進度，但本機也有尚未上傳的離線作答紀錄。\n\n按「確定」：先自動存一份本機安全快照，再套用雲端資料。\n按「取消」：保留本機離線進度（請點「立即上傳」同步到雲端）。`;
+                      if (!confirm(msg)) {
+                        declinedRemoteKeyTs = token;
+                        updateSyncIndicator('local', `已保留本機進度 · ${key}`);
+                        showToast('已保留本機進度（未套用雲端覆蓋；如需上傳本機請點「立即上傳」）');
+                        return;
+                      }
+                    }
+                    applyRemoteStatePayload(parsed, remoteTs, localTs === 0 ? `首次啟用同步碼 (${key}) 覆蓋前` : '套用雲端同步更新前');
                   }
                 } catch (err) {
-                  isRemoteApplying = false;
+                  updateSyncIndicator('error', '雲端資料套用異常');
+                  return;
                 }
+              } else if (hasUnsyncedLocal) {
+                scheduleCloudPush(true);
+                return;
               }
               updateSyncIndicator('synced', `已同步 · ${key}`);
             },
@@ -1636,6 +1855,10 @@
       }
 
       function pushToCloud(silent) {
+        if (cloudPushTimer) {
+          clearTimeout(cloudPushTimer);
+          cloudPushTimer = null;
+        }
         if (!db || !state.syncKey) {
           if (!silent) showToast('請先設定同步金鑰');
           return;
@@ -1646,17 +1869,29 @@
           return;
         }
         const now = Date.now();
-        state.lastSyncAt = now;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        lastPushedTs = now;
         const copy = JSON.parse(JSON.stringify(state));
+        copy.lastSyncAt = now;
+        delete copy.localModifiedAt;
         updateSyncIndicator('syncing', '上傳中...');
         db.collection('lang_sync').doc(key).set({
           payload: JSON.stringify(copy),
           updatedAt: now
         }).then(() => {
+          state.lastSyncAt = Math.max(state.lastSyncAt || 0, now);
+          if ((state.localModifiedAt || 0) <= now) {
+            state.localModifiedAt = 0;
+          }
+          declinedRemoteKeyTs = '';
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           updateSyncIndicator('synced', `已同步 · ${key}`);
           if (!silent) showToast('已成功同步至雲端');
         }).catch(() => {
+          if (lastPushedTs === now) lastPushedTs = 0;
+          if (!state.localModifiedAt) {
+            state.localModifiedAt = now;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          }
           updateSyncIndicator('error', '上傳失敗（已存本機）');
           if (!silent) showToast('雲端上傳失敗，資料已安全保存在本機');
         });
@@ -1676,21 +1911,26 @@
             return;
           }
           const remote = doc.data();
+          if (!remote || !remote.payload) {
+            showToast('雲端資料為空，已保留本機資料');
+            return;
+          }
           const parsed = JSON.parse(remote.payload);
           if (parsed && parsed.spaces) {
-            isRemoteApplying = true;
-            const keepTab = state.activeTab;
-            const keepKey = state.syncKey;
-            state = normalizeAndMergeSeeds(parsed);
-            state.activeTab = keepTab;
-            state.syncKey = keepKey;
-            state.lastSyncAt = remote.updatedAt || Date.now();
-            saveState(true);
-            applyTheme();
-            renderAll();
-            isRemoteApplying = false;
+            if ((!state.lastSyncAt || (state.localModifiedAt || 0) > (state.lastSyncAt || 0)) && hasMeaningfulLocalProgress(state)) {
+              if (!confirm(`確定要從雲端下載並覆蓋目前本機進度嗎？\n（覆蓋前會先自動建立本機安全快照，可隨時一鍵復原）`)) {
+                updateSyncIndicator('local', `已保留本機進度 · ${key}`);
+                showToast('已取消下載，保留本機進度');
+                return;
+              }
+            }
+            const snapRes = applyRemoteStatePayload(parsed, remote.updatedAt || Date.now(), `手動從雲端下載 (${key}) 覆蓋前`);
             updateSyncIndicator('synced', `已同步 · ${key}`);
-            showToast('已從雲端拉取最新進度');
+            showToast(snapRes && !snapRes.ok
+              ? '⚠️ 已從雲端拉取進度，但因本機空間不足未能建立快照（建議下載備份檔）'
+              : (snapRes && snapRes.trimmed
+                ? '已從雲端拉取最新進度（空間吃緊，已自動清理最舊快照）'
+                : '已從雲端拉取最新進度（原狀態已存快照）'));
           }
         }).catch(() => {
           updateSyncIndicator('error', '讀取失敗');
@@ -2616,7 +2856,7 @@
         return { ok: actual === expected, expected: String(item.word || '').trim(), actual: String(rawInput || '').trim() };
       }
 
-      function renderVocab() {
+      function renderVocab(preserveSearchInput) {
         const sp = getSpace();
         const { list, part } = getFilteredVocab();
         if (vocabUI.mode !== 'blind' || vocabUI.blindSelected === null) {
@@ -2771,7 +3011,7 @@
             if (card.kind === 'new') {
               cardInner = `
                 <div class="text-center py-4 space-y-2">
-                  <span class="text-xs font-bold px-2.5 py-1 rounded-lg accent" style="background: rgba(86,194,168,0.14);">${esc(item.pos)} · 難度 ${item.level_score}</span>
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-lg accent" style="background: rgba(86,194,168,0.14);">${esc(item.pos)} · 難度 ${safeNum(item.level_score, 500)}</span>
                   <div class="text-3xl sm:text-4xl font-black tracking-wide pt-1">${esc(item.word)}</div>
                   ${item.ipa ? `<div class="text-xs muted">${esc(item.ipa)}</div>` : ''}
                   <div class="text-lg font-bold accent pt-1">${esc(item.meaning)}</div>
@@ -2923,7 +3163,7 @@
                         <div class="flex items-center gap-2 muted text-[11px]">
                           <span class="inline-flex items-center gap-1" title="遺忘曲線熟練度 Lv.${st.lv}/5">${dots}</span>
                           <span>對 ${p.correctCount || 0} / 錯 ${p.wrongCount || 0}</span>
-                          <span class="font-semibold px-2 py-0.5 rounded-full" style="background: var(--surface-2);">難度 ${item.level_score} 分</span>
+                          <span class="font-semibold px-2 py-0.5 rounded-full" style="background: var(--surface-2);">難度 ${safeNum(item.level_score, 500)} 分</span>
                         </div>
                       </div>
                     `;
@@ -3017,7 +3257,7 @@
                 </div>
                 <div class="text-center py-4">
                   <div class="text-3xl sm:text-4xl font-black">${esc(item.word)}</div>
-                  <div class="text-xs muted mt-1">${esc(item.pos)} · 難度 ${item.level_score} 分</div>
+                  <div class="text-xs muted mt-1">${esc(item.pos)} · 難度 ${safeNum(item.level_score, 500)} 分</div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   ${vocabUI.blindOptions.map((opt, idx) => {
@@ -3045,10 +3285,16 @@
             `;
           }
         } else if (vocabUI.mode === 'dictation') {
-          if (!list.length) {
+          if (!list.length && !(vocabUI.dictationStatus === 'correct' && vocabUI.dictationItemId)) {
             bodyHtml = `<div class="card p-8 text-center muted">這個篩選條件下目前沒有單字，請切換上方分頁或篩選條件。</div>`;
           } else {
-            const item = list[vocabUI.index] || list[0];
+            // R1 fix: after a correct answer SM-2 may drop the word out of the current filter (e.g. '到期'),
+            // so list[index] would already be the NEXT word. Pin the answered word while showing the result.
+            const dictFrozen = (vocabUI.dictationStatus === 'correct' && vocabUI.dictationItemId)
+              ? (getSpace().items.find(x => x.id === vocabUI.dictationItemId) || null)
+              : null;
+            const item = dictFrozen || list[vocabUI.index] || list[0];
+            const dictFrozenGone = !!dictFrozen && !list.some(x => x.id === dictFrozen.id);
             const wordStr = String(item.word || '').trim();
             const hintPreview = vocabUI.dictationHintChars > 0
               ? wordStr.slice(0, vocabUI.dictationHintChars) + ' ' + '_ '.repeat(Math.max(0, wordStr.length - vocabUI.dictationHintChars)).trim()
@@ -3057,7 +3303,7 @@
             bodyHtml = `
               <div class="card p-5 max-w-2xl mx-auto space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs muted">
-                  <span>✍️ 默寫拼字主動提取 · 第 ${vocabUI.index + 1} / ${list.length} 字</span>
+                  <span>✍️ 默寫拼字主動提取 · ${dictFrozenGone ? '✔ 本字已完成（已移出目前清單）' : `第 ${vocabUI.index + 1} / ${list.length} 字`}</span>
                   <div class="flex items-center gap-1.5">
                     <span class="px-2 py-0.5 rounded-full font-bold" style="background: rgba(86,194,168,0.15); color: var(--accent);">${esc(item.cefr || scoreToCefr(item.level_score))}</span>
                     <button type="button" id="dict-speak-btn" class="btn-ghost px-3 py-1 text-xs font-semibold">🔊 聽發音</button>
@@ -3065,7 +3311,7 @@
                 </div>
 
                 <div class="text-center py-3 space-y-1.5">
-                  <div class="text-xs font-semibold muted">${esc(item.pos || '單字')} · 難度 ${item.level_score || 500}</div>
+                  <div class="text-xs font-semibold muted">${esc(item.pos || '單字')} · 難度 ${safeNum(item.level_score, 500)}</div>
                   <div class="text-2xl sm:text-3xl font-black accent">${esc(item.meaning)}</div>
                   ${hintPreview && status !== 'correct' ? `<div class="font-mono text-sm tracking-widest muted pt-1">${esc(hintPreview)}</div>` : ''}
                   <div class="text-[11px] muted">不給拼音小抄，直接打出完整拼字（寫錯會立刻顯示正解，重打到對為止）。</div>
@@ -3089,7 +3335,7 @@
                   ${status === 'correct' ? `
                     <div class="p-3.5 rounded-xl text-sm space-y-1.5" style="background: rgba(91,201,139,0.14); border: 1px solid rgba(91,201,139,0.45);">
                       <div class="font-bold" style="color: var(--ok);">
-                        ${vocabUI.dictationHadWrong ? '🔁 重打成功！已排入隔天加強複習' : '✅ 一次默寫全對！記憶超穩固'}
+                        ${vocabUI.dictationHadWrong ? '🔁 重打成功！已排入 5 分鐘後再複習一次' : (vocabUI.dictationHintChars > 0 ? '✅ 答對了（有用提示，已記為「偏難」排程）' : '✅ 一次默寫全對！記憶超穩固')}
                       </div>
                       <div class="font-mono text-base font-black">${esc(wordStr)}</div>
                       ${item.memory_tip ? `<div class="text-xs muted"><strong>記憶／字根提示：</strong>${esc(item.memory_tip)}</div>` : ''}
@@ -3125,13 +3371,13 @@
                       </div>
                       <div class="flex items-center gap-1 shrink-0">
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background: rgba(86,194,168,0.15); color: var(--accent);">${esc(item.cefr || scoreToCefr(item.level_score))}</span>
-                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full card-2">${item.level_score}</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full card-2">${safeNum(item.level_score, 500)}</span>
                       </div>
                     </div>
                     ${state.translationMode === 'hide' ? `<div class="text-xs muted italic">（翻譯已隱藏）</div>` : state.translationMode === 'toggle' ? `<details class="text-sm"><summary class="cursor-pointer accent font-semibold text-xs select-none">👀 點擊看中文</summary><div class="font-semibold accent mt-1">${esc(item.meaning)}</div></details>` : `<div class="text-sm font-semibold accent">${esc(item.meaning)}</div>`}
                     <div class="text-xs muted">${esc(item.memory_tip || '')}</div>
                     <div class="flex items-center justify-between pt-1 text-[11px] muted">
-                      <span>${vocabUI.filter === 'locked' ? `🔒 目標調高至 ${item.level_score} 分後解鎖` : `答對 ${p.correctCount} / 錯 ${p.wrongCount}`}</span>
+                      <span>${vocabUI.filter === 'locked' ? `🔒 目標調高至 ${safeNum(item.level_score, 500)} 分後解鎖` : `答對 ${safeNum(p.correctCount, 0)} / 錯 ${safeNum(p.wrongCount, 0)}`}</span>
                       <div class="flex gap-1.5">
                         <button data-list-speak="${esc(item.word)}" class="btn-ghost px-2 py-1">🔊</button>
                         <button data-list-archive="${esc(item.id)}" class="btn-ghost px-2 py-1">${p.archived ? '解除' : '封存'}</button>
@@ -3144,93 +3390,117 @@
           `;
         }
 
-        document.getElementById('view-vocab').innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap gap-1.5">
-              <button data-vmode="pump" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'pump' ? 'nav-active' : ''}">⚡ 情境快刷</button>
-              <button data-vmode="flashcard" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'flashcard' ? 'nav-active' : ''}">翻卡</button>
-              <button data-vmode="blind" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'blind' ? 'nav-active' : ''}">四選一盲測</button>
-              <button data-vmode="dictation" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'dictation' ? 'nav-active' : ''}">✍️ 默寫拼字</button>
-              <button data-vmode="list" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'list' ? 'nav-active' : ''}">列表</button>
-            </div>
-            <div class="flex gap-1.5 overflow-x-auto">
-              <button data-vfilter="due" class="btn-ghost px-2.5 py-1 text-xs font-semibold ${vocabUI.filter === 'due' ? 'nav-active' : ''}">🧠 科學待複習 (${part.due.length})</button>
-              <button data-vfilter="active" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'active' ? 'nav-active' : ''}">全部開放 (${part.active.length})</button>
-              <button data-vfilter="locked" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'locked' ? 'nav-active' : ''}">🔒 進階 (${part.locked.length})</button>
-              <button data-vfilter="archived" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'archived' ? 'nav-active' : ''}">封存 (${part.archived.length})</button>
-            </div>
-          </div>
-
-          ${vocabUI.mode === 'pump' ? '' : `
-            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span class="muted font-semibold">等級：</span>
-              ${['all', ...CEFR_LEVELS].map(lv => `
-                <button data-vcefr="${lv}" class="px-2 py-1 rounded-lg font-bold ${vocabUI.cefrFilter === lv ? 'nav-active' : 'btn-ghost'}">${lv === 'all' ? '全 CEFR' : lv}</button>
-              `).join('')}
-              <span class="muted font-semibold ml-1">路線：</span>
-              ${[
-                { k: 'all', l: '全部' },
-                { k: 'systematic', l: '系統主線' },
-                { k: 'contextual', l: '關聯實戰' }
-              ].map(t => `
-                <button data-vtrack="${t.k}" class="px-2 py-1 rounded-lg font-bold ${vocabUI.trackFilter === t.k ? 'nav-active' : 'btn-ghost'}">${t.l}</button>
-              `).join('')}
-            </div>
-            <input id="vocab-search" value="${esc(vocabUI.search)}" placeholder="搜尋單字或中文..." class="w-full card-2 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400" />
-          `}
-          ${bodyHtml}
-        `;
-
-        // Event bindings
-        document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
-          stopSpeech();
-          vocabUI.mode = b.dataset.vmode;
-          vocabUI.flipped = false;
-          vocabUI.blindSelected = null;
+        const existingBodySlot = preserveSearchInput && document.getElementById('vocab-body-slot');
+        const existingSearchEl = preserveSearchInput && document.getElementById('vocab-search');
+        const resetDictationTransient = () => {
           vocabUI.dictationInput = '';
           vocabUI.dictationStatus = 'idle';
+          vocabUI.dictationItemId = null;
           vocabUI.dictationHadWrong = false;
           vocabUI.dictationHintChars = 0;
           vocabUI.dictationLastWrong = '';
-          vocabUI.startedAt = Date.now();
-          if (vocabUI.mode === 'blind') setupBlindQuestion(list);
-          saveVocabSession();
-          renderVocab();
-        }));
-        document.querySelectorAll('[data-vfilter]').forEach(b => b.addEventListener('click', () => {
-          stopSpeech();
-          vocabUI.filter = b.dataset.vfilter;
-          vocabUI.index = 0;
-          vocabUI.currentId = null;
-          vocabUI.flipped = false;
-          vocabUI.blindItem = null;
-          vocabUI.blindSelected = null;
-          vocabUI.startedAt = Date.now();
-          saveVocabSession();
-          renderVocab();
-        }));
-        document.querySelectorAll('[data-vcefr]').forEach(b => b.addEventListener('click', () => {
-          vocabUI.cefrFilter = b.dataset.vcefr;
-          vocabUI.index = 0;
-          vocabUI.currentId = null;
-          renderVocab();
-        }));
-        document.querySelectorAll('[data-vtrack]').forEach(b => b.addEventListener('click', () => {
-          vocabUI.trackFilter = b.dataset.vtrack;
-          vocabUI.index = 0;
-          vocabUI.currentId = null;
-          renderVocab();
-        }));
-        const vSearchEl = document.getElementById('vocab-search');
-        if (vSearchEl) vSearchEl.addEventListener('input', (e) => {
-          vocabUI.search = e.target.value;
-          vocabUI.index = 0;
-          vocabUI.currentId = null;
-          renderVocab();
-          const inp = document.getElementById('vocab-search');
-          inp.focus();
-          inp.setSelectionRange(inp.value.length, inp.value.length);
-        });
+        };
+
+        if (existingBodySlot && existingSearchEl) {
+          existingBodySlot.innerHTML = bodyHtml;
+        } else {
+          document.getElementById('view-vocab').innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <button data-vmode="pump" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'pump' ? 'nav-active' : ''}">⚡ 情境快刷</button>
+                <button data-vmode="flashcard" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'flashcard' ? 'nav-active' : ''}">翻卡</button>
+                <button data-vmode="blind" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'blind' ? 'nav-active' : ''}">四選一盲測</button>
+                <button data-vmode="dictation" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'dictation' ? 'nav-active' : ''}">✍️ 默寫拼字</button>
+                <button data-vmode="list" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'list' ? 'nav-active' : ''}">列表</button>
+              </div>
+              <div class="flex gap-1.5 overflow-x-auto">
+                <button data-vfilter="due" class="btn-ghost px-2.5 py-1 text-xs font-semibold ${vocabUI.filter === 'due' ? 'nav-active' : ''}">🧠 科學待複習 (${part.due.length})</button>
+                <button data-vfilter="active" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'active' ? 'nav-active' : ''}">全部開放 (${part.active.length})</button>
+                <button data-vfilter="locked" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'locked' ? 'nav-active' : ''}">🔒 進階 (${part.locked.length})</button>
+                <button data-vfilter="archived" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'archived' ? 'nav-active' : ''}">封存 (${part.archived.length})</button>
+              </div>
+            </div>
+
+            ${vocabUI.mode === 'pump' ? '' : `
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="muted font-semibold">等級：</span>
+                ${['all', ...CEFR_LEVELS].map(lv => `
+                  <button data-vcefr="${lv}" class="px-2 py-1 rounded-lg font-bold ${vocabUI.cefrFilter === lv ? 'nav-active' : 'btn-ghost'}">${lv === 'all' ? '全 CEFR' : lv}</button>
+                `).join('')}
+                <span class="muted font-semibold ml-1">路線：</span>
+                ${[
+                  { k: 'all', l: '全部' },
+                  { k: 'systematic', l: '系統主線' },
+                  { k: 'contextual', l: '關聯實戰' }
+                ].map(t => `
+                  <button data-vtrack="${t.k}" class="px-2 py-1 rounded-lg font-bold ${vocabUI.trackFilter === t.k ? 'nav-active' : 'btn-ghost'}">${t.l}</button>
+                `).join('')}
+              </div>
+              <input id="vocab-search" value="${esc(vocabUI.search)}" placeholder="搜尋單字或中文..." class="w-full card-2 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400" />
+            `}
+            <div id="vocab-body-slot" class="space-y-4">${bodyHtml}</div>
+          `;
+
+          // Header / filter event bindings (only bound when outer view is rendered)
+          document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
+            stopSpeech();
+            vocabUI.mode = b.dataset.vmode;
+            vocabUI.flipped = false;
+            vocabUI.blindSelected = null;
+            resetDictationTransient();
+            vocabUI.startedAt = Date.now();
+            if (vocabUI.mode === 'blind') setupBlindQuestion(getFilteredVocab().list);
+            saveVocabSession();
+            renderVocab();
+          }));
+          document.querySelectorAll('[data-vfilter]').forEach(b => b.addEventListener('click', () => {
+            stopSpeech();
+            vocabUI.filter = b.dataset.vfilter;
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            vocabUI.flipped = false;
+            vocabUI.blindItem = null;
+            vocabUI.blindSelected = null;
+            resetDictationTransient();
+            vocabUI.startedAt = Date.now();
+            saveVocabSession();
+            renderVocab();
+          }));
+          document.querySelectorAll('[data-vcefr]').forEach(b => b.addEventListener('click', () => {
+            vocabUI.cefrFilter = b.dataset.vcefr;
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            resetDictationTransient();
+            renderVocab();
+          }));
+          document.querySelectorAll('[data-vtrack]').forEach(b => b.addEventListener('click', () => {
+            vocabUI.trackFilter = b.dataset.vtrack;
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            resetDictationTransient();
+            renderVocab();
+          }));
+          const vSearchEl = document.getElementById('vocab-search');
+          if (vSearchEl) {
+            const applyVocabSearch = (val) => {
+              vocabUI.search = val;
+              vocabUI.index = 0;
+              vocabUI.currentId = null;
+              resetDictationTransient();
+              if (vocabUI.mode === 'blind') setupBlindQuestion(getFilteredVocab().list);
+              renderVocab(true);
+            };
+            vSearchEl.addEventListener('compositionstart', () => { vSearchEl._composing = true; });
+            vSearchEl.addEventListener('compositionend', () => {
+              vSearchEl._composing = false;
+              applyVocabSearch(vSearchEl.value);
+            });
+            vSearchEl.addEventListener('input', (e) => {
+              if (e.isComposing || vSearchEl._composing) return;
+              applyVocabSearch(vSearchEl.value);
+            });
+          }
+        }
 
         const cardArea = document.getElementById('flashcard-area');
         if (cardArea) {
@@ -3309,9 +3579,12 @@
 
         const dictInputEl = document.getElementById('dict-input');
         const dictSpeakBtn = document.getElementById('dict-speak-btn');
-        if (dictSpeakBtn && list.length) {
-          const curItem = list[vocabUI.index] || list[0];
-          dictSpeakBtn.addEventListener('click', () => speak(curItem.word));
+        if (dictSpeakBtn) {
+          const pinned = (vocabUI.dictationStatus === 'correct' && vocabUI.dictationItemId)
+            ? sp.items.find(x => x.id === vocabUI.dictationItemId)
+            : null;
+          const curItem = pinned || list[vocabUI.index] || list[0];
+          if (curItem) dictSpeakBtn.addEventListener('click', () => speak(curItem.word));
         }
         const dictHintBtn = document.getElementById('dict-hint-btn');
         if (dictHintBtn && list.length) {
@@ -3337,6 +3610,7 @@
         }
         const submitDictation = () => {
           if (!list.length) return;
+          if (vocabUI.dictationStatus === 'correct') return; // already answered; wait for「下一個」
           const curItem = list[vocabUI.index] || list[0];
           const val = dictInputEl ? dictInputEl.value : vocabUI.dictationInput;
           const res = checkDictationAnswer(curItem, val);
@@ -3345,6 +3619,8 @@
             const rating = vocabUI.dictationHadWrong ? 'again' : (vocabUI.dictationHintChars > 0 ? 'hard' : 'good');
             updateSM2(curItem.id, rating, elapsed);
             vocabUI.dictationStatus = 'correct';
+            vocabUI.dictationItemId = curItem.id; // R1: pin the answered word (list may shift after SM-2)
+            vocabUI.dictationCorrectAt = Date.now();
             vocabUI.dictationInput = String(curItem.word || '').trim();
             speak(curItem.word);
             renderVocab();
@@ -3364,7 +3640,9 @@
           dictInputEl.addEventListener('input', () => { vocabUI.dictationInput = dictInputEl.value; });
           dictInputEl.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
+              if (e.isComposing || e.keyCode === 229) return; // IME 選字確認，不算送出答案
               e.preventDefault();
+              e.stopPropagation(); // 避免同一次 Enter 又被全域快捷鍵當成「下一個」
               submitDictation();
             }
           });
@@ -3376,8 +3654,9 @@
         if (dictNextBtn) {
           dictNextBtn.addEventListener('click', () => {
             stopSpeech();
-            const prevItem = list[vocabUI.index] || list[0];
-            const prevId = prevItem ? prevItem.id : null;
+            // R1: use the pinned answered word (not list[index], which has already shifted if the word left the list)
+            const prevItem = vocabUI.dictationItemId ? null : (list[vocabUI.index] || list[0]);
+            const prevId = vocabUI.dictationItemId || (prevItem ? prevItem.id : null);
             const nextList = getFilteredVocab().list;
             if (!nextList.length) {
               vocabUI.index = 0;
@@ -3388,6 +3667,7 @@
               else vocabUI.index = vocabUI.index < nextList.length ? vocabUI.index : 0;
               vocabUI.currentId = nextList[vocabUI.index].id;
             }
+            vocabUI.dictationItemId = null;
             vocabUI.dictationInput = '';
             vocabUI.dictationStatus = 'idle';
             vocabUI.dictationHadWrong = false;
@@ -3679,7 +3959,7 @@
                       <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                           <span class="text-[11px] px-2 py-0.5 rounded-full font-bold" style="background:rgba(86,194,168,0.16);color:var(--accent);">${esc(s.part || 'Part 7 長篇')}</span>
-                          <span class="text-[11px] muted">${s.level_score || 500} 分 · ${docsCount > 1 ? '雙篇對照' : '單篇'}</span>
+                          <span class="text-[11px] muted">${safeNum(s.level_score, 500)} 分 · ${docsCount > 1 ? '雙篇對照' : '單篇'}</span>
                         </div>
                         <div class="font-bold text-sm sm:text-base">${esc(s.title)}</div>
                         <div class="text-xs muted">共 ${qCount} 題 · 建議時間 <strong>${formatMMSS(s.suggested_seconds || 150)}</strong></div>
@@ -4010,6 +4290,7 @@
           }));
           document.getElementById('start-quiz-btn').addEventListener('click', () => {
             quizUI.onlyWrong = false;
+            quizUI.blindRetestIds = null;
             startQuizSession();
             renderQuiz();
           });
@@ -4049,6 +4330,7 @@
           document.getElementById('res-copy-report').addEventListener('click', () => copyReport());
           document.getElementById('res-back-setup').addEventListener('click', () => {
             quizUI.stage = 'setup';
+            quizUI.blindRetestIds = null;
             renderQuiz();
           });
           return;
@@ -4066,7 +4348,7 @@
               <div class="flex items-center justify-between text-xs muted">
                 <div class="flex items-center gap-2">
                   <span class="font-bold accent">${esc(q.category)}</span>
-                  <span class="px-2 py-0.5 rounded-full card-2">${q.level_score} 分</span>
+                  <span class="px-2 py-0.5 rounded-full card-2">${safeNum(q.level_score, 500)} 分</span>
                 </div>
                 <span>第 ${quizUI.index + 1} / ${quizUI.questions.length} 題</span>
               </div>
@@ -4204,6 +4486,7 @@
         const quitBtn = document.getElementById('quiz-quit-btn');
         if (quitBtn) quitBtn.addEventListener('click', () => {
           quizUI.stage = 'setup';
+          quizUI.blindRetestIds = null;
           renderQuiz();
         });
         const saveVocabBtn = document.getElementById('quiz-save-vocab');
@@ -4256,7 +4539,7 @@
         sp.stats.byCategory[q.category].total += 1;
         if (correct) sp.stats.byCategory[q.category].correct += 1;
 
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayStr();
         if (!sp.wrongDates) sp.wrongDates = {};
         if (!sp.mistakeReasons) sp.mistakeReasons = {};
         if (!correct) {
@@ -4287,7 +4570,7 @@
       // ============================================================
       // 10.5. View: LISTENING (High-frequency Synonym Replacements)
       // ============================================================
-      function renderListening() {
+      function renderListening(preserveSearchInput) {
         const sp = getSpace();
         const lqAll = (sp.items || []).filter(x => x.type === 'listening_quiz' && (Number(x.level_score) || 500) <= sp.targetScore);
         const lqLocked = (sp.items || []).filter(x => x.type === 'listening_quiz' && (Number(x.level_score) || 500) > sp.targetScore);
@@ -4364,7 +4647,7 @@
 
               ${item ? `
                 <div class="card-2 p-4 space-y-3 text-center">
-                  <div class="text-xs font-bold accent">${esc(item.part)} · ${item.level_score || 500} 分 · ${!getProgress(item.id).lastSeen ? '🆕 新題' : (getProgress(item.id).reps || 0) === 0 ? '🔴 待補強' : '✅ 已練過'}</div>
+                  <div class="text-xs font-bold accent">${esc(item.part)} · ${safeNum(item.level_score, 500)} 分 · ${!getProgress(item.id).lastSeen ? '🆕 新題' : (getProgress(item.id).reps || 0) === 0 ? '🔴 待補強' : '✅ 已練過'}</div>
                   <button id="lq-play-btn" class="btn-primary px-6 py-3 text-sm sm:text-base font-bold">
                     🔊 ${isPart2 ? '播放題目與 A / B / C 選項' : '播放獨白廣播'}
                   </button>
@@ -4523,61 +4806,78 @@
           return [item.audio_text, item.paraphrase, item.meaning, item.tip].join(' ').toLowerCase().includes(q);
         });
 
-        document.getElementById('view-listening').innerHTML = `
-          ${tabHeader}
-          <div class="card p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-lg sm:text-xl font-bold">🔁 聽力高頻同義替換（開放 ${part.active.length} 組）</h2>
-                <p class="text-xs muted mt-0.5">點擊左側英文即可發音，開啟右側遮蔽可自我抽考。${part.locked.length ? `另有 ${part.locked.length} 組進階項目已鎖定。` : ''}</p>
-              </div>
-              <button id="listen-mask-btn" class="btn-ghost px-3 py-1.5 text-xs font-bold accent">
-                ${listeningUI.masked ? '👁️ 顯示答案' : '👁️ 遮蔽測驗'}
-              </button>
-            </div>
-            <input id="listen-search-input" value="${esc(listeningUI.search)}" placeholder="搜尋聽力替換（例：postpone, stock, 免費...）" class="w-full card-2 px-3.5 py-2.5 text-sm outline-none" />
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              ${list.map(item => `
+        const listItemsHtml = list.map(item => `
                 <button type="button" data-listen-speak="${esc(item.audio_text)}" class="card-2 p-3.5 text-left flex items-center justify-between gap-3 hover:border-emerald-400 transition">
                   <div class="min-w-0">
                     <div class="text-sm font-bold truncate">🔊 ${esc(item.audio_text)}</div>
-                    <div class="text-[11px] muted mt-0.5">${item.level_score || 500} 分${item.tip ? ` · ${esc(item.tip)}` : ''}</div>
+                    <div class="text-[11px] muted mt-0.5">${Number(item.level_score) || 500} 分${item.tip ? ` · ${esc(item.tip)}` : ''}</div>
                   </div>
                   <div class="text-right shrink-0 ${listeningUI.masked ? 'blur-sm select-none' : ''}">
                     <div class="text-xs sm:text-sm font-bold accent">${esc(item.paraphrase)}</div>
                     <div class="text-[11px] muted">${esc(item.meaning)}</div>
                   </div>
                 </button>
-              `).join('') || `<div class="col-span-full text-center py-6 muted text-sm">目前沒有符合條件的聽力替換項目。</div>`}
-            </div>
-          </div>
-        `;
+              `).join('') || `<div class="col-span-full text-center py-6 muted text-sm">目前沒有符合條件的聽力替換項目。</div>`;
 
-        document.querySelectorAll('[data-ltab]').forEach(b => b.addEventListener('click', () => {
-          listeningUI.tab = b.dataset.ltab;
-          renderListening();
-        }));
-        document.getElementById('listen-mask-btn').addEventListener('click', () => {
-          listeningUI.masked = !listeningUI.masked;
-          renderListening();
-        });
-        document.querySelectorAll('[data-laccent]').forEach(b => b.addEventListener('click', () => {
-          state.speechAccent = b.dataset.laccent;
-          saveState();
-          renderListening();
-          showToast(b.dataset.laccent === 'en-US' ? '已切換：美式發音' : '已切換：英式發音');
-        }));
-        document.querySelectorAll('[data-lspeed]').forEach(b => b.addEventListener('click', () => {
-          listeningUI.speed = Number(b.dataset.lspeed) || 1.0;
-          renderListening();
-        }));
-        document.getElementById('listen-search-input').addEventListener('input', (e) => {
-          listeningUI.search = e.target.value;
-          renderListening();
-          const inp = document.getElementById('listen-search-input');
-          inp.focus();
-          inp.setSelectionRange(inp.value.length, inp.value.length);
-        });
+        const existingListenSlot = preserveSearchInput && document.getElementById('listen-list-slot');
+        const existingListenInput = preserveSearchInput && document.getElementById('listen-search-input');
+        if (existingListenSlot && existingListenInput) {
+          existingListenSlot.innerHTML = listItemsHtml;
+        } else {
+          document.getElementById('view-listening').innerHTML = `
+            ${tabHeader}
+            <div class="card p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-lg sm:text-xl font-bold">🔁 聽力高頻同義替換（開放 ${part.active.length} 組）</h2>
+                  <p class="text-xs muted mt-0.5">點擊左側英文即可發音，開啟右側遮蔽可自我抽考。${part.locked.length ? `另有 ${part.locked.length} 組進階項目已鎖定。` : ''}</p>
+                </div>
+                <button id="listen-mask-btn" class="btn-ghost px-3 py-1.5 text-xs font-bold accent">
+                  ${listeningUI.masked ? '👁️ 顯示答案' : '👁️ 遮蔽測驗'}
+                </button>
+              </div>
+              <input id="listen-search-input" value="${esc(listeningUI.search)}" placeholder="搜尋聽力替換（例：postpone, stock, 免費...）" class="w-full card-2 px-3.5 py-2.5 text-sm outline-none" />
+              <div id="listen-list-slot" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                ${listItemsHtml}
+              </div>
+            </div>
+          `;
+
+          document.querySelectorAll('[data-ltab]').forEach(b => b.addEventListener('click', () => {
+            listeningUI.tab = b.dataset.ltab;
+            renderListening();
+          }));
+          document.getElementById('listen-mask-btn').addEventListener('click', () => {
+            listeningUI.masked = !listeningUI.masked;
+            renderListening();
+          });
+          document.querySelectorAll('[data-laccent]').forEach(b => b.addEventListener('click', () => {
+            state.speechAccent = b.dataset.laccent;
+            saveState();
+            renderListening();
+            showToast(b.dataset.laccent === 'en-US' ? '已切換：美式發音' : '已切換：英式發音');
+          }));
+          document.querySelectorAll('[data-lspeed]').forEach(b => b.addEventListener('click', () => {
+            listeningUI.speed = Number(b.dataset.lspeed) || 1.0;
+            renderListening();
+          }));
+          const lSearchEl = document.getElementById('listen-search-input');
+          if (lSearchEl) {
+            const applyListenSearch = (val) => {
+              listeningUI.search = val;
+              renderListening(true);
+            };
+            lSearchEl.addEventListener('compositionstart', () => { lSearchEl._composing = true; });
+            lSearchEl.addEventListener('compositionend', () => {
+              lSearchEl._composing = false;
+              applyListenSearch(lSearchEl.value);
+            });
+            lSearchEl.addEventListener('input', (e) => {
+              if (e.isComposing || lSearchEl._composing) return;
+              applyListenSearch(lSearchEl.value);
+            });
+          }
+        }
         document.querySelectorAll('[data-listen-speak]').forEach(b => {
           b.addEventListener('click', () => speak(b.dataset.listenSpeak.split('/')[0].trim(), null, listeningUI.speed));
         });
@@ -4718,7 +5018,7 @@
                 ${x.exam_sentence ? `<div class="text-xs muted leading-relaxed">${esc(x.exam_sentence)}</div>` : ''}
               </div>
               <div class="flex flex-wrap gap-1.5 pt-1">
-                <button data-hub-jump="vocab" data-hub-mode="flash" class="btn-ghost px-2.5 py-1 text-[11px] font-bold">📘 去單字練習</button>
+                <button data-hub-jump="vocab" data-hub-mode="flashcard" class="btn-ghost px-2.5 py-1 text-[11px] font-bold">📘 去單字練習</button>
                 <button data-hub-jump="vocab" data-hub-mode="dictation" class="btn-primary px-2.5 py-1 text-[11px] font-bold">✍️ 去默寫拼字</button>
               </div>
             </div>
@@ -4753,7 +5053,7 @@
                   <span class="text-[10px] px-2 py-0.5 rounded-full card-2 muted">${ctxLabel} · ${esc(entry.topic)}</span>
                 </div>
                 <h3 class="font-bold text-sm sm:text-base">${esc(x.title || '閱讀題組')}</h3>
-                <div class="text-xs muted">${qCount} 題閱讀理解 · 建議時間 ${x.suggested_seconds || 120} 秒</div>
+                <div class="text-xs muted">${qCount} 題閱讀理解 · 建議時間 ${safeNum(x.suggested_seconds, 120)} 秒</div>
               </div>
               <div class="pt-1">
                 <button data-hub-jump="quiz" data-hub-reading="1" class="btn-primary px-2.5 py-1 text-[11px] font-bold">📖 直接去閱讀</button>
@@ -5007,7 +5307,7 @@
                 <div class="flex items-start justify-between gap-2">
                   <h3 class="font-bold text-base accent">${esc(f.title)}</h3>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-[11px] px-2 py-0.5 rounded-full card-2">${esc(f.cefr || scoreToCefr(f.level_score || 500))} · ${f.level_score || 500}</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-full card-2">${esc(f.cefr || scoreToCefr(f.level_score || 500))} · ${safeNum(f.level_score, 500)}</span>
                     <button data-f-edit="${esc(f.id)}" title="編輯" class="btn-ghost px-2 py-0.5 text-[11px]">✏️</button>
                     <button data-f-del="${esc(f.id)}" title="刪除" class="btn-ghost px-2 py-0.5 text-[11px] danger">🗑️</button>
                   </div>
@@ -5055,7 +5355,7 @@
             <h3 class="text-lg font-bold">${existing ? '編輯公式速查卡' : '新增公式速查卡'}</h3>
             <div class="space-y-3 text-sm">
               <input id="f-title" value="${existing ? esc(existing.title) : ''}" class="w-full card-2 px-3 py-2 outline-none" placeholder="標題（例如：15. 常見固定介系詞）" />
-              <input id="f-level" type="number" value="${existing ? (existing.level_score || sp.targetScore) : sp.targetScore}" class="w-full card-2 px-3 py-2 outline-none" placeholder="難度分數" />
+              <input id="f-level" type="number" value="${safeNum(existing ? (existing.level_score || sp.targetScore) : sp.targetScore, 500)}" class="w-full card-2 px-3 py-2 outline-none" placeholder="難度分數" />
               <input id="f-summary" value="${existing ? esc(existing.summary || '') : ''}" class="w-full card-2 px-3 py-2 outline-none" placeholder="一句話說明" />
               <textarea id="f-bullets" rows="5" class="w-full card-2 px-3 py-2 outline-none" placeholder="每行一條重點公式...">${existing ? esc((existing.bullets || []).join('\n')) : ''}</textarea>
               <div class="flex gap-2 justify-end">
@@ -5153,17 +5453,29 @@
         document.querySelectorAll('[data-hub-jump]').forEach(b => b.addEventListener('click', () => {
           const dest = b.dataset.hubJump;
           if (dest === 'vocab' && b.dataset.hubMode && typeof vocabUI === 'object' && vocabUI) {
-            vocabUI.mode = b.dataset.hubMode;
-            vocabUI.idx = 0;
-            vocabUI.revealed = false;
-            if (b.dataset.hubMode === 'dictation') {
-              vocabUI.dictInput = '';
-              vocabUI.dictStatus = 'idle';
-              vocabUI.dictRetryNeeded = false;
-            }
+            const rawMode = b.dataset.hubMode;
+            vocabUI.mode = rawMode === 'flash' ? 'flashcard' : rawMode;
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            vocabUI.flipped = false;
+            vocabUI.blindSelected = null;
+            vocabUI.dictationInput = '';
+            vocabUI.dictationStatus = 'idle';
+            vocabUI.dictationItemId = null;
+            vocabUI.dictationHadWrong = false;
+            vocabUI.dictationHintChars = 0;
+            vocabUI.dictationLastWrong = '';
+            vocabUI.startedAt = Date.now();
+            saveVocabSession();
           }
-          if (dest === 'quiz' && b.dataset.hubReading === '1' && typeof quizUI === 'object' && quizUI) {
-            quizUI.mode = 'reading';
+          if (dest === 'quiz') {
+            stopReadingTimer();
+            if (b.dataset.hubReading === '1') {
+              quizTabMode = 'reading';
+              readingUI.setId = null;
+            } else {
+              quizTabMode = 'part5';
+            }
           }
           switchTab(dest);
         }));
@@ -5185,13 +5497,21 @@
             const target = sp.formulas.find(x => x.id === fid);
             if (!target) return;
             if (!confirm(`確定要刪除「${target.title}」嗎？`)) return;
-            saveSnapshot(`刪除速查卡：${target.title}`);
+            const snapRes = saveSnapshot(`刪除速查卡：${target.title}`);
             sp.formulas = sp.formulas.filter(x => x.id !== fid);
             if (!Array.isArray(sp.deletedFormulaIds)) sp.deletedFormulaIds = [];
             if (!sp.deletedFormulaIds.includes(fid)) sp.deletedFormulaIds.push(fid);
-            saveState();
+            const savedOk = saveState();
             renderNotes();
-            showToast('已刪除速查卡（可於匯入/指令頁一鍵復原）');
+            if (!savedOk) {
+              showToast('⚠️ 本機儲存空間不足，刪除結果無法寫入本機，請先下載備份檔');
+            } else if (!snapRes || !snapRes.ok) {
+              showToast('⚠️ 已刪除速查卡，但因本機空間不足未能建立復原快照');
+            } else {
+              showToast(snapRes.trimmed
+                ? '已刪除速查卡（空間吃緊已自動清理最舊快照，仍可一鍵復原）'
+                : '已刪除速查卡（可於匯入/指令頁一鍵復原）');
+            }
           });
         });
       }
@@ -5203,8 +5523,11 @@
         const errors = [];
         const warnings = [];
         const seenIds = new Set();
+        const existingById = new Map(
+          (sp.items || []).filter(x => x && x.id).map(x => [x.id, x])
+        );
         const existingWords = new Set(
-          (sp.items || []).filter(x => x.type === 'vocab' && x.word).map(x => String(x.word).trim().toLowerCase())
+          (sp.items || []).filter(x => x && x.type === 'vocab' && x.word).map(x => String(x.word).trim().toLowerCase())
         );
         const seenWords = new Set();
         const validTypes = ['vocab', 'grammar_unit', 'strategy', 'quiz', 'listening', 'reading_set', 'listening_quiz'];
@@ -5231,6 +5554,17 @@
               errors.push(`[${tag}] 同一批 JSON 內出現重複 id`);
             }
             seenIds.add(it.id);
+            const exItem = existingById.get(it.id);
+            if (exItem) {
+              if (exItem.type && exItem.type !== it.type) {
+                errors.push(`[${tag}] ID "${it.id}" 已存在但型別不同（既有為 "${exItem.type}"，匯入為 "${it.type}"），不可跨型別合併，請更換新 ID`);
+                return;
+              }
+              if (it.type === 'vocab' && exItem.word && it.word &&
+                  String(exItem.word).trim().toLowerCase() !== String(it.word).trim().toLowerCase()) {
+                warnings.push(`[${tag}] ID "${it.id}" 與既有單字 "${exItem.word}" 相同，但匯入單字為 "${it.word}"，確認入庫將會覆蓋原單字`);
+              }
+            }
           }
           if (it.cefr !== undefined && !validCefr.has(String(it.cefr).toUpperCase())) {
             errors.push(`[${tag}] cefr 無效（須為 A0–C2，目前為 ${JSON.stringify(it.cefr)}）`);
@@ -5340,15 +5674,45 @@
             }
           } else if (it.type === 'reading_set') {
             if (!it.title || !String(it.title).trim()) errors.push(`[${tag}] reading_set 缺少 title`);
-            if (!Array.isArray(it.documents) || !it.documents.length) errors.push(`[${tag}] reading_set 缺少 documents 陣列`);
+            if (it.suggested_seconds !== undefined && it.suggested_seconds !== null) {
+              if (typeof it.suggested_seconds !== 'number' || !Number.isFinite(it.suggested_seconds) || it.suggested_seconds <= 0) {
+                errors.push(`[${tag}] suggested_seconds 必須是正數秒數（不可填 HTML 或字串，目前為 ${JSON.stringify(it.suggested_seconds)}）`);
+              }
+            }
+            if (!Array.isArray(it.documents) || !it.documents.length) {
+              errors.push(`[${tag}] reading_set 缺少 documents 陣列`);
+            } else {
+              it.documents.forEach((docObj, di) => {
+                if (!docObj || typeof docObj !== 'object' || Array.isArray(docObj)) {
+                  errors.push(`[${tag}#Doc${di + 1}] document 格式不是有效物件（不可為 null）`);
+                } else if (!docObj.content || !String(docObj.content).trim()) {
+                  errors.push(`[${tag}#Doc${di + 1}] document 缺少 content 文章內容`);
+                }
+              });
+            }
             if (!Array.isArray(it.questions) || !it.questions.length) {
               errors.push(`[${tag}] reading_set 缺少 questions 陣列`);
             } else {
-              const fullText = (it.documents || []).map(d => d.content || '').join('\n');
+              const fullText = (Array.isArray(it.documents) ? it.documents : [])
+                .map(d => (d && typeof d === 'object' ? (d.content || '') : ''))
+                .join('\n');
+              const seenSubIds = new Set();
               it.questions.forEach((sq, qi) => {
                 const qtag = `${tag}#Q${qi + 1}`;
-                if (!sq.id) errors.push(`[${qtag}] 子題缺少 id`);
-                if (!Array.isArray(sq.options) || sq.options.length !== 4) errors.push(`[${qtag}] options 須為 4 個選項`);
+                if (!sq || typeof sq !== 'object' || Array.isArray(sq)) {
+                  errors.push(`[${qtag}] 子題格式不是有效物件（不可為 null）`);
+                  return;
+                }
+                if (!sq.id) {
+                  errors.push(`[${qtag}] 子題缺少 id`);
+                } else if (seenSubIds.has(sq.id)) {
+                  errors.push(`[${qtag}] reading_set 內出現重複子題 id "${sq.id}"`);
+                } else {
+                  seenSubIds.add(sq.id);
+                }
+                if (!Array.isArray(sq.options) || sq.options.length !== 4 || sq.options.some(o => !String(o ?? '').trim())) {
+                  errors.push(`[${qtag}] options 須為 4 個非空選項`);
+                }
                 if (typeof sq.answer !== 'number' || !Number.isInteger(sq.answer) || sq.answer < 0 || sq.answer > 3) {
                   errors.push(`[${qtag}] answer 必須為 0–3 整數`);
                 }
@@ -5387,6 +5751,123 @@
         return lines.join('\n');
       }
 
+      function scanBalancedJsonAt(text, startIdx) {
+        const openCh = text[startIdx];
+        if (openCh !== '{' && openCh !== '[') return null;
+        const stack = [openCh === '{' ? '}' : ']'];
+        let inStr = false;
+        let escNext = false;
+        for (let i = startIdx + 1; i < text.length; i++) {
+          const ch = text[i];
+          if (inStr) {
+            if (escNext) escNext = false;
+            else if (ch === '\\') escNext = true;
+            else if (ch === '"') inStr = false;
+            continue;
+          }
+          if (ch === '"') inStr = true;
+          else if (ch === '{') stack.push('}');
+          else if (ch === '[') stack.push(']');
+          else if (ch === '}' || ch === ']') {
+            if (stack[stack.length - 1] !== ch) return null;
+            stack.pop();
+            if (stack.length === 0) return text.slice(startIdx, i + 1);
+          }
+        }
+        return null;
+      }
+
+      function tryExtractBalancedJson(text) {
+        let fallbackParsed = null;
+        let fallbackBrokenSlice = null;
+        let attempts = 0;
+        for (let i = 0; i < text.length && attempts < 40; i++) {
+          const ch = text[i];
+          if (ch !== '{' && ch !== '[') continue;
+          attempts++;
+          const slice = scanBalancedJsonAt(text, i);
+          if (!slice) {
+            if (!fallbackBrokenSlice && /"(?:schema_version|items|type)"\s*:/.test(text.slice(i))) {
+              fallbackBrokenSlice = text.slice(i);
+            }
+            continue;
+          }
+          try {
+            const parsed = JSON.parse(slice);
+            if (parsed && typeof parsed === 'object') {
+              const isPackShape = (Array.isArray(parsed) && parsed.some(x => x && typeof x === 'object'))
+                || (!Array.isArray(parsed) && Array.isArray(parsed.items));
+              if (isPackShape) return { slice, parsed, isPackShape: true };
+              if (!fallbackParsed) fallbackParsed = { slice, parsed, isPackShape: false };
+            }
+            i += slice.length - 1;
+          } catch (e) {
+            if (!fallbackBrokenSlice && /"(?:schema_version|items|type)"\s*:/.test(slice)) {
+              fallbackBrokenSlice = slice;
+            }
+          }
+        }
+        if (fallbackParsed) return fallbackParsed;
+        if (fallbackBrokenSlice) return { slice: fallbackBrokenSlice, parsed: null, isPackShape: false };
+        return null;
+      }
+
+      function extractImportPayload(rawText, forceCsv) {
+        const raw = String(rawText || '').trim();
+        if (forceCsv) {
+          return { kind: 'csv', text: raw.replace(/^```(?:csv)?\s*/i, '').replace(/```$/i, '').trim() };
+        }
+        const fenceRe = /```([a-zA-Z0-9_-]*)\s*([\s\S]*?)```/g;
+        const fences = [];
+        let fm;
+        while ((fm = fenceRe.exec(raw)) !== null) {
+          fences.push({ tag: (fm[1] || '').toLowerCase(), body: (fm[2] || '').trim() });
+        }
+        if (fences.length) {
+          const csvFence = fences.find(f => f.tag === 'csv');
+          if (csvFence && !fences.some(f => f.tag === 'json')) {
+            return { kind: 'csv', text: csvFence.body };
+          }
+          const jsonFences = fences.filter(f =>
+            f.tag === 'json' || (!f.tag && (f.body.startsWith('{') || f.body.startsWith('[')))
+          );
+          for (const jf of jsonFences) {
+            const sub = tryExtractBalancedJson(jf.body);
+            if (sub && sub.parsed && sub.isPackShape) {
+              return { kind: 'json', text: sub.slice, parsed: sub.parsed };
+            }
+          }
+          if (jsonFences.length) {
+            const lastJf = jsonFences[jsonFences.length - 1];
+            const sub = tryExtractBalancedJson(lastJf.body);
+            return { kind: 'json', text: sub ? sub.slice : lastJf.body };
+          }
+        }
+
+        const extracted = tryExtractBalancedJson(raw);
+        if (extracted && extracted.parsed) {
+          return { kind: 'json', text: extracted.slice, parsed: extracted.parsed };
+        }
+        const looksIntendedAsJson = /^[{\[]/.test(raw)
+          || /"(?:schema_version|items|pack_title)"\s*:/.test(raw)
+          || /"type"\s*:\s*"(?:vocab|grammar_unit|strategy|quiz|listening|reading_set|listening_quiz)"/.test(raw);
+        if (looksIntendedAsJson) {
+          return { kind: 'json', text: extracted ? extracted.slice : raw };
+        }
+
+        if (!/```/.test(raw) && !/[{}]/.test(raw) && raw.includes(',')) {
+          const rows = parseCsvRows(raw);
+          if (rows.length >= 2 && hasNotebookLmCsvHeader(rows[0])) {
+            return { kind: 'csv', text: raw };
+          }
+        }
+
+        return {
+          kind: 'invalid',
+          error: '無法辨識輸入格式：找不到合法的 JSON 區塊（{...} 或 [...]），也不是含表頭（如 front,back 或 正面,背面）的 CSV（若為無表頭 CSV 請用右上角選取 .csv 檔上傳）。'
+        };
+      }
+
       function runImportGatekeeper(rawText, sp, forceCsv) {
         importRawText = rawText;
         const raw = String(rawText || '').trim();
@@ -5397,23 +5878,54 @@
           renderSync();
           return;
         }
-        const cleaned = raw.replace(/^```(?:json|csv)?\s*/i, '').replace(/```$/i, '').trim();
-        const looksLikeCsv = forceCsv || (!cleaned.startsWith('{') && !cleaned.startsWith('[') && cleaned.includes(','));
+        const payload = extractImportPayload(raw, forceCsv);
+        if (payload.kind === 'invalid') {
+          importPreview = null;
+          importReport = { syntaxError: payload.error, errors: [], warnings: [] };
+          renderSync();
+          showToast('格式無法辨識，請確認貼上內容為 JSON 或含表頭 CSV');
+          return;
+        }
         let items = null;
         let sourceKind = 'JSON';
+        let skippedDupWords = [];
+        let mismatchLangs = [];
         try {
-          if (looksLikeCsv) {
+          if (payload.kind === 'csv') {
             sourceKind = 'NotebookLM CSV';
-            items = parseNotebookLmCsvToItems(cleaned, sp);
-            if (!items.length) {
+            items = parseNotebookLmCsvToItems(payload.text, sp);
+            skippedDupWords = items.skippedDupWords || [];
+            if (!items.length && !skippedDupWords.length) {
               importPreview = null;
               importReport = { syntaxError: 'CSV 中找不到有效的兩欄閃卡資料（格式：正面單字, 背面意思）', errors: [], warnings: [] };
               renderSync();
               showToast('CSV 格式無法辨識');
               return;
             }
+            if (!items.length && skippedDupWords.length > 0) {
+              const dupPreview = skippedDupWords.slice(0, 6).join(', ') + (skippedDupWords.length > 6 ? '…' : '');
+              importReport = {
+                syntaxError: null,
+                errors: [],
+                warnings: [`CSV 內全部 ${skippedDupWords.length} 筆單字（${dupPreview}）皆已存在於「${sp.name}」字庫，已自動跳過重複建卡。`]
+              };
+              importPreview = {
+                items: [],
+                newCount: 0,
+                mergeCount: 0,
+                lockedCount: 0,
+                skippedDupCount: skippedDupWords.length,
+                allDuplicates: true,
+                langMismatch: [],
+                targetSpaceId: sp.id,
+                sourceKind
+              };
+              renderSync();
+              showToast(`全部 ${skippedDupWords.length} 筆單字皆已存在，無需重複入庫`);
+              return;
+            }
           } else {
-            const parsed = JSON.parse(cleaned);
+            const parsed = payload.parsed !== undefined ? payload.parsed : JSON.parse(payload.text);
             items = Array.isArray(parsed) ? parsed : parsed.items;
             if (!Array.isArray(items) || !items.length) {
               importPreview = null;
@@ -5422,8 +5934,28 @@
               showToast('JSON 中找不到 items 陣列');
               return;
             }
+            const targetLang = String(sp.id || '').trim().toLowerCase();
+            const mismatchedSet = new Set();
+            if (!Array.isArray(parsed) && parsed && typeof parsed.lang === 'string') {
+              const pl = parsed.lang.trim().toLowerCase();
+              if (pl && pl !== targetLang) mismatchedSet.add(parsed.lang.trim());
+            }
+            items.forEach(it => {
+              if (it && typeof it === 'object' && typeof it.lang === 'string') {
+                const il = it.lang.trim().toLowerCase();
+                if (il && il !== targetLang) mismatchedSet.add(it.lang.trim());
+              }
+            });
+            mismatchLangs = Array.from(mismatchedSet);
           }
           const { errors, warnings } = validateImportItems(items, sp);
+          if (skippedDupWords.length > 0) {
+            const dupPreview = skippedDupWords.slice(0, 6).join(', ') + (skippedDupWords.length > 6 ? '…' : '');
+            warnings.unshift(`已自動跳過 ${skippedDupWords.length} 筆字庫既有重複單字（${dupPreview}），不會重複建卡`);
+          }
+          if (mismatchLangs.length > 0) {
+            warnings.unshift(`語言空間不符提醒：此教材標記語言為「${mismatchLangs.join(', ')}」，但目前所在空間為「${sp.name} (${sp.id})」。若確認入庫將再次詢問是否繼續。`);
+          }
           let newCount = 0, mergeCount = 0, lockedCount = 0;
           items.forEach(it => {
             if (!it.id) it.id = `${sp.id}_${it.type || 'vocab'}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -5439,7 +5971,17 @@
             showToast(`安檢門攔截到 ${errors.length} 項錯誤，請先修正再匯入`);
             return;
           }
-          importPreview = { items, newCount, mergeCount, lockedCount, sourceKind };
+          importPreview = {
+            items,
+            newCount,
+            mergeCount,
+            lockedCount,
+            skippedDupCount: skippedDupWords.length,
+            allDuplicates: false,
+            langMismatch: mismatchLangs,
+            targetSpaceId: sp.id,
+            sourceKind
+          };
           renderSync();
           showToast(warnings.length ? `${sourceKind} 檢查通過（含 ${warnings.length} 項提醒），可確認入庫` : `${sourceKind} 安檢全數通過！請點「② 確認入庫並同步」`);
         } catch (e) {
@@ -5497,7 +6039,7 @@
                 <textarea id="json-import-input" rows="6" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='貼上 v4.0 JSON（{"schema_version":"4.0",...}）或 NotebookLM 閃卡 CSV（正面,背面）'></textarea>
                 <div class="flex flex-wrap gap-2">
                   <button id="check-import-btn" class="btn-primary px-4 py-2.5 text-sm">① 檢查並預覽</button>
-                  ${importPreview ? `<button id="confirm-import-btn" class="btn-ghost px-4 py-2.5 text-sm font-bold accent" style="border-color: var(--accent);">② 確認入庫並同步</button>` : ''}
+                  ${importPreview && importPreview.items.length > 0 ? `<button id="confirm-import-btn" class="btn-ghost px-4 py-2.5 text-sm font-bold accent" style="border-color: var(--accent);">② 確認入庫並同步</button>` : ''}
                   ${hasIssues ? `<button id="copy-import-fix-btn" class="btn-ghost px-3.5 py-2.5 text-xs font-semibold" style="border-color: rgba(245,158,11,0.6); color: #fbbf24;">📋 複製除錯報告丟給指令 ④</button>` : ''}
                   ${importRawText ? `<button id="clear-import-btn" class="btn-ghost px-3 py-2.5 text-xs muted">清空</button>` : ''}
                 </div>
@@ -5515,11 +6057,18 @@
                     ${importReport.errors.length > 12 ? `<div class="muted">… 還有 ${importReport.errors.length - 12} 項，請按上方「複製除錯報告」一次給 AI 修。</div>` : ''}
                   </div>
                 ` : ''}
+                ${importPreview && importPreview.langMismatch && importPreview.langMismatch.length > 0 ? `
+                  <div class="p-3.5 rounded-xl text-xs space-y-1" style="background: rgba(245,158,11,0.16); border: 1px solid rgba(245,158,11,0.55);">
+                    <div class="font-bold" style="color: #fbbf24;">⚠️ 語言空間不符提醒：此教材標記為「${esc(importPreview.langMismatch.join(', '))}」，目前所在空間為「${esc(sp.name)} (${esc(sp.id)})」</div>
+                    <div class="muted">若要匯入對應語言，請先從右上角切換語言空間；若確定要匯入目前空間，點「② 確認入庫並同步」確認後即可繼續。</div>
+                  </div>
+                ` : ''}
                 ${importPreview ? `
                   <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.4);">
-                    <div class="font-bold accent">✅ ${esc(importPreview.sourceKind || 'JSON')} 安檢通過：共 ${importPreview.items.length} 筆</div>
+                    <div class="font-bold accent">✅ ${esc(importPreview.sourceKind || 'JSON')} 安檢通過：${importPreview.allDuplicates ? `全部 ${importPreview.skippedDupCount} 筆已存在（自動跳過重複建卡）` : `共 ${importPreview.items.length} 筆`}</div>
                     <div>• 新增項目：<strong>${importPreview.newCount}</strong> 筆</div>
                     <div>• 合併更新（保留進度）：<strong>${importPreview.mergeCount}</strong> 筆</div>
+                    ${importPreview.skippedDupCount > 0 ? `<div>• 已存在同字自動跳過（不重複建卡）：<strong>${importPreview.skippedDupCount}</strong> 筆</div>` : ''}
                     <div>• 超過目前目標（${esc(formatTargetBadge(sp))}）將自動鎖入進階庫：<strong>${importPreview.lockedCount}</strong> 筆</div>
                   </div>
                 ` : ''}
@@ -5571,7 +6120,7 @@
                 <h3 class="text-base font-bold">🛠️ 學習設定與本機備份</h3>
                 <div class="flex items-center justify-between text-xs sm:text-sm">
                   <span>每日複習上限</span>
-                  <input id="daily-limit-input" type="number" min="5" max="200" value="${state.dailyLimit}" class="w-20 card-2 px-2 py-1 text-center outline-none" />
+                  <input id="daily-limit-input" type="number" min="5" max="200" value="${safeNum(state.dailyLimit, 20)}" class="w-20 card-2 px-2 py-1 text-center outline-none" />
                 </div>
                 <div class="flex items-center justify-between text-xs sm:text-sm">
                   <span>英文預設口音</span>
@@ -5652,24 +6201,49 @@
         const confirmBtn = document.getElementById('confirm-import-btn');
         if (confirmBtn) {
           confirmBtn.addEventListener('click', () => {
-            if (!importPreview) return;
-            saveSnapshot(`匯入 ${importPreview.items.length} 筆 (${importPreview.sourceKind || 'JSON'})`);
+            if (!importPreview || !importPreview.items.length) return;
+            const targetSp = getSpace();
+            if (importPreview.targetSpaceId && importPreview.targetSpaceId !== targetSp.id) {
+              importPreview = null;
+              importReport = null;
+              renderSync();
+              showToast('語言空間已切換，請重新按「① 檢查並預覽」後再匯入');
+              return;
+            }
+            if (importPreview.langMismatch && importPreview.langMismatch.length > 0) {
+              const okContinue = confirm(
+                `⚠️ 語言空間不符確認：\n此教材標記語言為「${importPreview.langMismatch.join(', ')}」，但目前所在空間為「${targetSp.name} (${targetSp.id})」。\n\n確定仍要將這 ${importPreview.items.length} 筆資料匯入「${targetSp.name}」嗎？`
+              );
+              if (!okContinue) {
+                showToast('已取消入庫（可從右上角切換到對應語言空間後再檢查匯入）');
+                return;
+              }
+            }
+            const snapRes = saveSnapshot(`匯入 ${importPreview.items.length} 筆 (${importPreview.sourceKind || 'JSON'})`);
             importPreview.items.forEach(it => {
-              const idx = sp.items.findIndex(ex => ex.id === it.id);
+              const idx = targetSp.items.findIndex(ex => ex.id === it.id);
               if (idx >= 0) {
-                sp.items[idx] = { ...sp.items[idx], ...it };
+                targetSp.items[idx] = { ...targetSp.items[idx], ...it };
               } else {
-                sp.items.push(it);
+                targetSp.items.push(it);
               }
             });
             const count = importPreview.items.length;
             importPreview = null;
             importReport = null;
             importRawText = '';
-            saveState();
+            const savedOk = saveState();
             renderSync();
             renderNav();
-            showToast(`已成功入庫 ${count} 筆資料（已存安全快照）！`);
+            if (!savedOk) {
+              showToast('⚠️ 本機儲存空間已滿，入庫資料無法寫入本機！請先下載完整備份檔或清理空間');
+            } else if (!snapRes || !snapRes.ok) {
+              showToast(`⚠️ 已入庫 ${count} 筆資料，但因空間不足「未能建立安全快照」（建議立即下載備份檔）`);
+            } else if (snapRes.trimmed) {
+              showToast(`已成功入庫 ${count} 筆資料（空間吃緊，已自動清理最舊快照以保留本次快照）！`);
+            } else {
+              showToast(`已成功入庫 ${count} 筆資料（已存安全快照）！`);
+            }
           });
         }
 
@@ -5678,6 +6252,10 @@
           if (!val || val.length < 4) {
             showToast('請輸入至少 4 碼英文或數字的同步金鑰');
             return;
+          }
+          if (state.syncKey !== val) {
+            state.lastSyncAt = null;
+            declinedRemoteKeyTs = '';
           }
           state.syncKey = val;
           saveState(true);
@@ -5718,7 +6296,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `language-loop-v4-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = `language-loop-v4-backup-${getLocalTodayStr()}.json`;
           a.click();
           URL.revokeObjectURL(url);
           showToast('已下載完整備份檔');
@@ -5732,13 +6310,21 @@
             try {
               const parsed = JSON.parse(reader.result);
               if (!parsed || !parsed.spaces) throw new Error('invalid');
-              saveSnapshot('還原外部備份檔前');
+              const snapRes = saveSnapshot('還原外部備份檔前');
               state = normalizeAndMergeSeeds(parsed);
               resetViewUI();
-              saveState();
+              const savedOk = saveState();
               applyTheme();
               renderAll();
-              showToast('已成功還原備份資料（原狀態已存快照）');
+              if (!savedOk) {
+                showToast('⚠️ 本機儲存空間不足，還原資料無法寫入本機！');
+              } else if (!snapRes || !snapRes.ok) {
+                showToast('⚠️ 已還原備份資料，但因空間不足未能建立原狀態快照');
+              } else {
+                showToast(snapRes.trimmed
+                  ? '已成功還原備份資料（空間吃緊，已自動清理最舊快照以保留原狀態快照）'
+                  : '已成功還原備份資料（原狀態已存快照）');
+              }
             } catch (err) {
               showToast('備份檔格式不正確');
             }
@@ -5853,7 +6439,7 @@
             items: [],
             formulas: [],
             progress: {},
-            stats: { todayCount: 0, todayDate: new Date().toISOString().slice(0, 10), totalAnswered: 0, totalCorrect: 0, byCategory: {} },
+            stats: { todayCount: 0, todayDate: getLocalTodayStr(), totalAnswered: 0, totalCorrect: 0, byCategory: {} },
             wrongQueue: [],
             wrongDates: {},
             mistakeReasons: {}
@@ -5911,6 +6497,7 @@
         vocabUI.blindSelected = null;
         vocabUI.dictationInput = '';
         vocabUI.dictationStatus = 'idle';
+        vocabUI.dictationItemId = null;
         vocabUI.dictationHadWrong = false;
         vocabUI.dictationHintChars = 0;
         vocabUI.dictationLastWrong = '';
@@ -5919,6 +6506,8 @@
         quizUI.stage = 'setup';
         quizUI.selected = null;
         quizUI.recentIds = [];
+        quizUI.blindRetestIds = null;
+        quizUI.onlyWrong = false;
         stopReadingTimer();
         readingUI.setId = null;
         readingUI.qIdx = 0;
@@ -5930,6 +6519,16 @@
         listeningUI.hintLevel = 0;
         listeningUI.selected = null;
         listeningUI.search = '';
+        importPreview = null;
+        importReport = null;
+        importRawText = '';
+        notesUI.tab = 'all';
+        notesUI.cefrFilter = 'all';
+        notesUI.skill = 'all';
+        notesUI.context = 'all';
+        notesUI.typeFilter = 'all';
+        notesUI.topicFilter = 'all';
+        notesUI.showLimit = 36;
       }
 
       document.getElementById('lang-switcher').addEventListener('change', (e) => {
@@ -5971,6 +6570,14 @@
             pumpUI.stage = 'setup';
             renderVocab();
           }
+        } else if (state.activeTab === 'vocab' && vocabUI.mode === 'dictation') {
+          // R1: dictation result panel says「下一個單字 (Enter)」— make Enter actually work
+          if (e.key === 'Enter' && !e.repeat && !e.isComposing && vocabUI.dictationStatus === 'correct'
+              && !(document.activeElement && document.activeElement.tagName === 'BUTTON')
+              && Date.now() - (vocabUI.dictationCorrectAt || 0) > 60) {
+            const nb = document.getElementById('dict-next-btn');
+            if (nb) { e.preventDefault(); nb.click(); }
+          }
         } else if (state.activeTab === 'vocab' && vocabUI.mode === 'flashcard') {
           if (e.code === 'Space') {
             e.preventDefault();
@@ -5994,6 +6601,9 @@
       applyTheme();
       switchTab(state.activeTab || 'home');
       initFirebase();
+      if (bootCorruptionNotice) {
+        showToast(bootCorruptionNotice);
+      }
     })();
   </script>
 </body>
