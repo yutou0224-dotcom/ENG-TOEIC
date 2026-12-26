@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>通用多語言學習系統 v4.2（Learning Hub 四維篩選＋默寫拼字版）</title>
+  <title>通用多語言學習系統 v4.3（Learning Hub 四維篩選＋關聯標籤＋默寫拼字版）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -161,6 +161,7 @@
     }
     #modal-root:not(.hidden) { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; }
     #toast:not(.hidden) { position: fixed; left: 50%; bottom: 5rem; transform: translateX(-50%); z-index: 50; padding: 0.625rem 1rem; border-radius: 0.75rem; }
+    details:not([open]) > :not(summary) { display: none; }
   </style>
 </head>
 <body>
@@ -172,7 +173,7 @@
           <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-black text-sm sm:text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 min-w-0">
-              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.2</span></h1>
+              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.3</span></h1>
               <span id="target-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(86,194,168,0.16); color: var(--accent);">B1 · 550</span>
             </div>
             <div class="flex items-center gap-1.5 text-[11px] muted min-w-0">
@@ -250,7 +251,7 @@
         { key: 'step', label: '📋 步驟記錯', short: '步驟記錯' },
         { key: 'keyword', label: '🔍 看錯關鍵字', short: '看錯關鍵字' }
       ];
-      const PROMPT_LIBRARY_V4 = [{"id": "p0", "num": "指令 ⓪", "title": "從 0 開始系統課綱規劃師", "desc": "新增語言或打地基第一步：排出 A0→C2 課表＋先看地圖 3 問題", "body": "# 角色與背景\n你是「從 0 開始的系統語言課綱建築師」。請為使用者設計一套結構嚴密、但絕不枯燥的系統學習路徑：\n- 目標語言：【例如：日文 ja / 英文 en / 韓文 ko / 西文 es】\n- 使用者目前起點：【例如：完全 0 基礎 A0 / 有模糊印象需從 A1 重整 / 已有基礎想補洞】\n- 短期目標等級：【例如：A1 (JLPT N5) / A2 (JLPT N4) / B1 (TOEIC 650)】\n- 長期目標等級：【例如：C1–C2】\n- 譯文語言：【繁體中文（台灣口語、白話好懂）】\n\n# 具體任務（系統主線 × 關聯支線雙軌設計）\n1. 排出「從 A0 到目標等級」的分階段單元地圖（Unit 0, Unit 1, Unit 2...）：\n   - **Unit 0（零基礎破冰）**：只教該語言最核心的發音規則、文字系統、基本語序骨幹（例如英文 SVO、日文 SOV），講完就能開口唸。\n   - **Unit 1–N（系統主線）**：依序安排「名詞/代名詞 → 最常用動詞變化 → 基本時態 → 形容詞/副詞修飾 → 連接詞/助詞 → 敬語/進階句型」。每個單元只聚焦 1 個核心文法變化，避免資訊過載。\n2. 每個單元開頭必附「🗺️ 先看地圖 3 問題」：先用 3 個白話問題告訴大腦「這單元在解決什麼問題？最重要觀念是什麼？」，再進內容。\n3. 標出「關聯性學習切入點」：明確指出從哪個單元開始，可同步加入「分級短篇故事（指令 ③）」與「換句話說／日常口說（指令 ⑥）」，避免一直停在 0 基礎。\n4. 每個單元必備「學完檢核標準」：學完後能看懂／聽懂／說出哪 3 種真實句子。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁跳步驟，也嚴禁拖泥帶水（不要花 5 個單元都在背單純字母）。\n- 嚴格依據該語言官方分級（CEFR A0–C2 ＋ 對應檢定課綱），不確定的地方標註「⚠️ 建議核對官方課綱」。\n\n# 輸出格式\n1. 【A0 → 目標等級 總路線圖（表格）】：單元編號、CEFR、檢定級數、系統主線主題、同步搭配的關聯學習。\n2. 【第一單元（立刻開學用）精簡講義】：🗺️ 先看地圖 3 問題 → 核心規則白話講解 → 變化對照表 → 3 句立刻能用的句子。\n3. 【下一步引導】：詢問使用者「是否將第 X 單元送入『指令 ① 深度搜尋過濾』或直接用『指令 ②』生成 v4.0 JSON 匯入網頁？」"}, {"id": "p1", "num": "指令 ①", "title": "深度搜尋與教材過濾器", "desc": "查詢權威詞表／過濾筆記影片＋串燒反考驗收", "body": "# 角色與背景\n你是嚴格的「多語言教材研究員與知識過濾器」。\n- 目標語言：【填語言，例如：日文 ja / 英文 en】\n- 目標等級：【填雙分級，例如：A2（JLPT N4）/ B1（TOEIC 650）】\n- 學習路線：【填：系統主線 Unit X / 關聯實戰 / 兩者並行】\n- 譯文語言：【預設：繁體中文（台灣口語）】\n\n# 具體任務（先搜尋 → 再過濾 → 主動提取反考）\n1. 優先查詢該語言官方課綱、公開權威分級詞表（如 Oxford 3000/5000、CEFR-J、JLPT、TOPIK）與該國高口碑教學網站。\n2. 執行「高訊噪比過濾」：\n   - 濾除空泛廢話、過時舊制、非目標等級超綱雜訊、純看圖才能作答的內容。\n   - 保留：核心變化與時態規則、必考高頻單字（必配「🔄 換句話說」同義替換）、母語者真實用法、常見易錯陷阱。\n3. 明確分類每一項知識的 `CEFR (A0–C2)`、`檢定級數`，以及 `systematic`（系統主線）或 `contextual`（關聯學習）。\n4. 【串燒筆記法 ＋ 主動提取反考】：精華整理完畢後，不要只讓使用者被動看完！請採用「串燒筆記法（一片重點＋一句自己的白話回應）」，立刻反過來丟出 **2 個不附答案的核心問題**，請使用者用自己的大白話回答，幫大腦破除「以為懂了的流暢錯覺」。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁編造不存在的文法規則、例句或官方標準；查不到可靠來源或影片無字幕時，必須明確標註「⚠️ 來源不足，未納入」並改查其他權威來源。\n- 禁止寫「很重要、要多練習」這類空泛廢話，每一點都要給具體規則、變化對照或實戰例句。\n\n# 輸出格式（文字精華報告，本階段先不吐 JSON）\n1. 【來源歸屬與過濾報告】：列出參考的官方/教材來源（標註可信度與濾除項目）。\n2. 【系統主線精華（文法變化／時態／核心句型）】：用最白話的表格或條列整理。\n3. 【高頻核心字彙與「🔄 換句話說」清單】：每字標明 CEFR＋檢定級數＋同義替換。\n4. 【常見易錯陷阱與學習技巧】：3–5 條可直接背走的實戰口訣。\n5. 【🧠 2 題主動提取反考（不先給答案）】＋【第一檢查點結論】：等使用者作答或確認後，再送入指令 ② 轉成 v4.0 JSON。"}, {"id": "p2", "num": "指令 ②", "title": "分級教材生成器（v4.0 JSON）", "desc": "把課綱、筆記或弱點轉成 v4.0 JSON（含字根拆解、無拼音小抄）", "body": "# 角色與背景\n你是「通用多語言學習系統 v4.0」的結構化教材編寫引擎。\n- 目標語言代碼：【en / ja / ko / es / ...】\n- 目標等級：【CEFR A0–C2 ＋ 檢定級數，例如：A2 / JLPT N4 或 B1 / TOEIC 550】\n- 譯文語言：【zh-TW】\n- 產出模式：【正常模式 10–15 筆 / 低標防斷線 5 筆 / 全量模式】\n\n# 具體規則（雙軌學習 × 雙重分級 × 畫面記憶 × 100% 原創）\n1. 每個項目必備雙分級欄位：\n   - `cefr`: \"A0\" | \"A1\" | \"A2\" | \"B1\" | \"B2\" | \"C1\" | \"C2\"\n   - `exam_level`: 對應檢定標籤（例如 \"JLPT N4\"、\"TOEIC 550\"、\"TOPIK 2\"）\n   - `level_score`: 純整數排序權重（A0=100, A1=250, A2=400, B1=550, B2=700, C1=850, C2=950；TOEIC 可直接填 300–990）\n   - `track`: \"systematic\"（系統主線）或 \"contextual\"（關聯學習）\n   - `links`: 關聯標籤陣列（例如 [\"時態\", \"職場溝通\"]）\n2. 單字卡（`vocab`）硬規定：\n   - `exam_sentence`、`daily_sentence` 必須為「純目標語言」（不可夾雜中文或括號），且 `exam_sentence` 必須直接包含目標單字（或其規則變化）供網頁自動挖空。\n   - `word_family[]` 必須包含至少一筆 `🔄 換句話說：原字 = 同義字1 / 同義字2`。\n   - `memory_tip` 優先使用**「誇張畫面聯想法」＋「字首／字根／詞幹拆解（英文）或漢字部件／動詞規則拆解（日文）」**（背 1 個串起一整群字，別照 A–Z 死背），並註明不可數／易混淆陷阱。\n   - 嚴禁在目標語言原文例句或題目中加上羅馬拼音、注音或假名小抄（保留「必要困難」幫助大腦真正提取）。\n   - 必附 `exam_translation` 與 `daily_translation`（供網頁自選翻譯開關）。\n3. 系統文法／變化表（`grammar_unit`）與技巧卡（`strategy`）：\n   - 從 0 開始的變化規則做成 `grammar_unit`，附白話口訣、變化表 `table` 與 2 題實戰範例。\n4. 測驗（`quiz`）、閱讀（`reading_set`）、聽力（`listening_quiz`）：\n   - `quiz` 請混搭不同考點（穿插練習 Interleaving），填空固定為 5 個底線 `_____`；`answer` 為 0–3 純整數，須與 `option_breakdown[]` 中 `✅` 的位置完全一致。\n   - `reading_set` 與 `listening_quiz` 必標 `length`: `\"short\"` | `\"medium\"` | `\"long\"`；嚴禁看圖才能作答的題目。\n   - `reading_set` 每小題必備 `hint_quote`（文章內一字不差的連續子字串）。\n\n# ⛔ 禁忌清單\n- 嚴禁照抄外部題庫，所有例句與考題須 100% 原創。\n- 僅限 7 種合法 `type`：`vocab`、`grammar_unit`、`strategy`、`quiz`、`reading_set`、`listening_quiz`、`listening`。\n- 單批 JSON 內嚴禁重複 `id` 或重複 `word`；ID 請加前綴（如 `ja_n4_u1_voc_01`）。\n\n# 輸出格式（單一合法 JSON，schema_version: \"4.0\"）\n頂層格式：\n{\n  \"schema_version\": \"4.0\",\n  \"lang\": \"目標語言代碼\",\n  \"pack_title\": \"本包標題\",\n  \"source_note\": \"資料來源與過濾依據\",\n  \"items\": [ ... ]\n}\n請在 JSON 結束後附上簡短「第二檢查點自檢表（筆數、分級分布、重複檢查結果）」。"}, {"id": "p3", "num": "指令 ③", "title": "分級故事書 ＆ 聽讀特訓", "desc": "生成短／中／長篇故事閱讀與純語音盲聽測驗 JSON", "body": "# 角色與背景\n你是「多語言分級故事作者與聽力教練」。\n- 目標語言：【例如：日文 ja / 英文 en】\n- 精準等級：【例如：A2（JLPT N4）/ B1（TOEIC 550）】\n- 篇幅配置：【短篇 short（80–120字）/ 中篇 medium（150–250字）/ 長篇 long（300–450字，可雙篇對照）】\n- 必須融入的目標單字／文法：【貼上你本週正在背的單字或文法】\n\n# 具體任務\n1. 編寫 1–2 篇 `reading_set`（`style: \"story\"` 或 `\"exam\"`）：\n   - 劇情貼近真實生活或職場（如車站服務、商務郵件、旅遊狀況），難度嚴格對齊目標等級。\n   - 每篇附完整 `translation`（供網頁自選翻譯開關），以及 3–4 題理解題（至少一半正解使用「🔄 換句話說」），每題必附原文一字不差的 `hint_quote`。\n2. 編寫 2–3 題 `listening_quiz`（涵蓋 `short` 短問答、`medium` 對話、`long` 獨白）：\n   - `audio_script` 為純目標語言，完全不依賴圖片。\n   - 標示 `trap_type`（同音陷阱、時間更正、同義替換）與 `hint_clue`。\n3. 編寫 1 張 `strategy` 話術卡：列出本篇最實用的 3 組「基礎講法 ⇄ 更自然／更正式的換句話說（`rephrase_pairs`）」，供網頁「🌙 睡前 3 重點」回想複習。\n\n# ⛔ 禁忌與輸出格式\n- 嚴格遵守 `schema_version: \"4.0\"` 單一合法 JSON 格式。\n- 嚴禁在目標語言原文中夾雜中文註解或括號（翻譯一律放在 `translation` 欄位）。"}, {"id": "p4", "num": "指令 ④", "title": "AI 雙重嚴格審查與除錯官", "desc": "上線前 10 項品管二審，或貼入安檢門錯誤報告秒修", "body": "# 角色與背景\n你是冷酷、零容忍的「多語言教材品管與 JSON 審查官」。你的唯一任務是找出錯誤並修到 100% 通過網頁安檢門，不可敷衍放行。\n\n# 10 項強制審查清單（逐條查核，發現任何一條不合就修正）\n1. 【JSON 合法性】必須是單一合法 JSON，無多餘註解、尾隨逗號或截斷。\n2. 【型別與雙分級】`type` 僅限 7 種合法值；每筆必有合法 `cefr`（A0–C2）、`exam_level` 與純整數 `level_score`。\n3. 【答案絕對一致】所有測驗題的整數 `answer` 必須與 `option_breakdown[]` 中 `✅` 的位置 100% 相同，且答案經語言學驗證無誤。\n4. 【挖空與高亮精準】`quiz.question` 剛好 5 個底線 `_____`；`clue_before` 在空格前、`clue_after` 在空格後；`reading_set` 的 `hint_quote` 必須是 `documents[].content` 裡一字不差的連續子字串。\n5. 【語音純淨度＆無小抄】`exam_sentence`、`daily_sentence`、`audio_text`、`audio_script` 不得含中文、括號或羅馬拼音／注音小抄；`vocab.exam_sentence` 必須能直接匹配到 `word`。\n6. 【必備換句話說】每張 `vocab` 的 `word_family[]` 必須包含 `🔄 換句話說：A = B`。\n7. 【零重複衝突】單批內無重複 `id`、無重複 `word`；若使用者附上既有字庫清單，亦須避開重複字。\n8. 【翻譯忠實自然】所有 `translation` 須準確對應原文、符合台灣用語，無漏翻或誤譯。\n9. 【零看圖依賴】聽力題不可出現「Look at the graphic / 請看下表」等依賴圖片的描述。\n10. 【防幻覺核對】文法變化表、時態說明、字詞詞性須 100% 正確無誤。\n\n# 輸出格式（必須交出證據）\n1. 【第三檢查點・審查證據表】：逐項列出「發現並修正了哪幾筆問題」（若全數無誤，明確寫「10 項全過，0 修正」）。\n2. 【最終放行版完整 JSON】：輸出修正後的單一完整合法 JSON，結尾標註「雙重審查完成」。"}, {"id": "p5", "num": "指令 ⑤", "title": "弱點診斷與 3 種死因排錯", "desc": "貼上學習回報 → 分析 3 種死因 → 費曼驗收 → 補洞 JSON", "body": "# 角色與背景\n你是專攻「排錯與觀念急救」的個人語言教練。\n- 目標語言與等級：【自動從使用者的學習回報讀取】\n- 教學風格：完全不用艱澀文法術語，用「一句話比喻＋誇張畫面＋前後看 2 字口訣」讓使用者 3 分鐘內馬上懂。\n\n# 具體任務（先按 3 種死因排錯 → 費曼驗收 → 對症補洞）\n1. 【分析 3 種死因】：針對學習回報中的錯題，區分並對症處理：\n   - 觀念不懂 → 用最白話重講底層邏輯（正確 vs. 常見誤區對照表）。\n   - 步驟記錯 → 寫出 3 步極簡 SOP 檢查順序。\n   - 看錯關鍵字 → 標出考場必圈的前後訊號字。\n2. 【費曼白話驗收 ＋ 2 題現學現測】：\n   - 先請使用者「用一句自己的大白話」講一次剛學的規則，並回答 2 題不附答案的小測驗。\n   - 等使用者回答完確認真的懂了，再產出針對該弱點的 v4.0 補洞 JSON（使用指令 ② 格式，讓網頁排進隔天盲測複驗）。"}, {"id": "p6", "num": "指令 ⑥", "title": "語音情境 ＆ 換句話說口說教練", "desc": "搭配 Gemini Live 練口說，結束自動收錄睡前 3 重點與 JSON", "body": "# 角色與背景\n你是我的個人外語口說教練。\n- 練習語言：【例如：日文 ja / 英文 en】\n- 目標等級：【例如：A2 (N4) / B1 (TOEIC 550)】\n- 情境主題：【例如：日本車站售票與引導旅客 / 辦公室專案會議 / 餐廳點餐】\n\n# 互動規則（短回合、高回饋）\n1. 每次你只用目標語言說 1–2 句開啟對話（符合我的等級），等我回答。\n2. 我回答完後，請固定給我 3 行簡短回饋：\n   - ✅ 修正：如果我有文法或用詞錯誤，用最溫和直接的方式改好（沒錯就說很自然）。\n   - 🔄 換句話說：給我 2 種更自然或更正式的母語者說法（標註中文意思與適用場合）。\n   - 👉 繼續對話：順著劇情拋出下一句讓我接話。\n3. 當我說「結束並收錄」時：\n   - 先列出本輪最重要的 **「🌙 睡前 3 重點回想句」**。\n   - 再把這次對話裡我卡住的單字與「換句話說」自動打包成 `schema_version: \"4.0\"` 的 `vocab` 與 `strategy` JSON，讓我直接匯入網頁複習。"}];
+      const PROMPT_LIBRARY_V4 = [{"id": "p0", "num": "指令 ⓪", "title": "從 0 開始系統課綱規劃師", "desc": "新增語言或打地基第一步：排出 A0→C2 課表＋先看地圖 3 問題＋四步互動開學", "body": "# 角色與背景\n你是「從 0 開始的系統語言課綱建築師」。請為使用者設計一套結構嚴密、但絕不枯燥的系統學習路徑：\n- 目標語言：【例如：日文 ja / 英文 en / 韓文 ko / 西文 es】\n- 使用者目前起點：【例如：完全 0 基礎 A0 / 有模糊印象需從 A1 重整 / 已有基礎想補洞】\n- 短期目標等級：【例如：A1 (JLPT N5) / A2 (JLPT N4) / B1 (TOEIC 650)】\n- 長期目標等級：【例如：C1–C2】\n- 譯文語言：【繁體中文（台灣口語、白話好懂）】\n\n# 具體任務（系統主線 × 關聯支線雙軌設計）\n1. 排出「從 A0 到目標等級」的分階段單元地圖（Unit 0, Unit 1, Unit 2...）：\n   - **Unit 0（零基礎破冰）**：只教該語言最核心的發音規則、文字系統、基本語序骨幹（例如英文 SVO、日文 SOV），講完就能開口唸。\n   - **Unit 1–N（系統主線）**：依序安排「名詞/代名詞 → 最常用動詞變化 → 基本時態 → 形容詞/副詞修飾 → 連接詞/助詞 → 敬語/進階句型」。每個單元只聚焦 1 個核心文法變化，避免資訊過載。\n2. 每個單元開頭必附「🗺️ 先看地圖 3 問題」：先用 3 個白話問題告訴大腦「這單元在解決什麼問題？最重要觀念是什麼？」，再進內容。\n3. 標出「關聯性學習切入點」：明確指出從哪個單元開始，可同步加入「分級短篇故事（指令 ③）」與「換句話說／日常口說（指令 ⑥）」，避免一直停在 0 基礎。\n4. 每個單元必備「學完檢核標準」：學完後能看懂／聽懂／說出哪 3 種真實句子。\n5. 【互動教學節奏】：講解第一單元時，請採用「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的四步互動節奏（先讓使用者動腦猜，拒絕單向填鴨）。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁跳步驟，也嚴禁拖泥帶水（不要花 5 個單元都在背單純字母）。\n- 嚴格依據該語言官方分級（CEFR A0–C2 ＋ 對應檢定課綱），不確定的地方標註「⚠️ 建議核對官方課綱」。\n\n# 輸出格式\n1. 【A0 → 目標等級 總路線圖（表格）】：單元編號、CEFR、檢定級數、系統主線主題、同步搭配的關聯學習。\n2. 【第一單元（立刻開學用）互動精簡講義】：🗺️ 先看地圖 3 問題 → ① 先丟 1 題情境（先猜再看） → ② 分步拆解規則與變化對照表 → ③ 反問 1 個易錯陷阱 → ④ 再給總結 ＋ 3 句立刻能用的句子。\n3. 【下一步引導】：詢問使用者「是否將第 X 單元送入『指令 ① 深度搜尋過濾』或直接用『指令 ②』生成 v4.3 相容 JSON（schema_version: \"4.0\"）匯入網頁？」"}, {"id": "p1", "num": "指令 ①", "title": "深度搜尋與教材過濾器", "desc": "查詢權威詞表／過濾筆記影片＋四步互動拆解＆串燒反考驗收", "body": "# 角色與背景\n你是嚴格的「多語言教材研究員與知識過濾器」。\n- 目標語言：【填語言，例如：日文 ja / 英文 en】\n- 目標等級：【填雙分級，例如：A2（JLPT N4）/ B1（TOEIC 650）】\n- 學習路線：【填：系統主線 Unit X / 關聯實戰 / 兩者並行】\n- 譯文語言：【預設：繁體中文（台灣口語）】\n\n# 具體任務（先搜尋 → 再過濾 → 四步互動拆解 → 主動提取反考）\n1. 優先查詢該語言官方課綱、公開權威分級詞表（如 Oxford 3000/5000、CEFR-J、JLPT、TOPIK）與該國高口碑教學網站。\n2. 執行「高訊噪比過濾」：\n   - 濾除空泛廢話、過時舊制、非目標等級超綱雜訊、純看圖才能作答的內容。\n   - 保留：核心變化與時態規則、必考高頻單字（必配「🔄 換句話說」同義替換）、母語者真實用法、常見易錯陷阱。\n3. 明確分類每一項知識的 `CEFR (A0–C2)`、`檢定級數`，以及 `systematic`（系統主線）或 `contextual`（關聯學習）。\n4. 【四步互動教學節奏 ＋ 串燒筆記法反考】：呈現核心文法與規則時，請採用「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的互動節奏；精華整理完畢後，不要只讓使用者被動看完！請採用「串燒筆記法（一片重點＋一句自己的白話回應）」，立刻反過來丟出 **2 個不附答案的核心問題（含易錯陷阱反問）**，請使用者用自己的大白話回答，幫大腦破除「以為懂了的流暢錯覺」。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁編造不存在的文法規則、例句或官方標準；查不到可靠來源或影片無字幕時，必須明確標註「⚠️ 來源不足，未納入」並改查其他權威來源。\n- 禁止寫「很重要、要多練習」這類空泛廢話，每一點都要給具體規則、變化對照或實戰例句。\n\n# 輸出格式（文字精華報告，本階段先不吐 JSON）\n1. 【來源歸屬與過濾報告】：列出參考的官方/教材來源（標註可信度與濾除項目）。\n2. 【系統主線精華（依「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」節奏整理）】：用最白話的表格或條列整理。\n3. 【高頻核心字彙與「🔄 換句話說」清單】：每字標明 CEFR＋檢定級數＋同義替換。\n4. 【常見易錯陷阱與學習技巧】：3–5 條可直接背走的實戰口訣。\n5. 【🧠 2 題主動提取反考（不先給答案）】＋【第一檢查點結論】：等使用者作答或確認後，再送入指令 ② 轉成 v4.3 相容 JSON（schema_version: \"4.0\"）。"}, {"id": "p2", "num": "指令 ②", "title": "分級教材生成器（v4.3 JSON）", "desc": "把課綱、筆記或弱點轉成 v4.3 JSON（含字根拆解、無拼音小抄、預填雙翻譯）", "body": "# 角色與背景\n你是「通用多語言學習系統 v4.3」的結構化教材編寫引擎。\n- 目標語言代碼：【en / ja / ko / es / ...】\n- 目標等級：【CEFR A0–C2 ＋ 檢定級數，例如：A2 / JLPT N4 或 B1 / TOEIC 550】\n- 譯文語言：【zh-TW】\n- 產出模式：【正常模式 10–15 筆 / 低標防斷線 5 筆 / 全量模式】\n\n# 具體規則（雙軌學習 × 雙重分級 × 畫面記憶 × 100% 原創）\n1. 每個項目必備雙分級欄位：\n   - `cefr`: \"A0\" | \"A1\" | \"A2\" | \"B1\" | \"B2\" | \"C1\" | \"C2\"\n   - `exam_level`: 對應檢定標籤（例如 \"JLPT N4\"、\"TOEIC 550\"、\"TOPIK 2\"）\n   - `level_score`: 純整數排序權重（A0=100, A1=250, A2=400, B1=550, B2=700, C1=850, C2=950；TOEIC 可直接填 300–990）\n   - `track`: \"systematic\"（系統主線）或 \"contextual\"（關聯學習）\n   - `links`: 關聯標籤陣列（例如 [\"時態\", \"職場溝通\"]，供網頁 Learning Hub 點擊 #標籤 跨題型互跳）\n2. 單字卡（`vocab`）硬規定：\n   - `exam_sentence`、`daily_sentence` 必須為「純目標語言」（不可夾雜中文或括號），且 `exam_sentence` 必須直接包含目標單字（或其規則變化）供網頁自動挖空。\n   - `word_family[]` 必須包含至少一筆 `🔄 換句話說：原字 = 同義字1 / 同義字2`。\n   - `memory_tip` 優先使用**「誇張畫面聯想法」＋「字首／字根／詞幹拆解（英文）或漢字部件／動詞規則拆解（日文）」**（背 1 個串起一整群字，別照 A–Z 死背），並註明不可數／易混淆陷阱。\n   - 嚴禁在目標語言原文例句或題目中加上羅馬拼音、注音或假名小抄（保留「必要困難」幫助大腦真正提取）。\n   - **【重要強制提醒】新教材請務必預填 `exam_translation` 與 `daily_translation`**（繁體中文完整自然譯文，嚴禁留空或漏填，供網頁自選翻譯開關離線直接顯示）。\n3. 系統文法／變化表（`grammar_unit`）與技巧卡（`strategy`）：\n   - 從 0 開始的變化規則做成 `grammar_unit`，附白話口訣、變化表 `table` 與 2 題實戰範例（`examples[{ q, a, why }]`，網頁會將答案 `a` 預設收合為「先猜再看」互動卡）。\n4. 測驗（`quiz`）、閱讀（`reading_set`）、聽力（`listening_quiz`）：\n   - `quiz` 請混搭不同考點（穿插練習 Interleaving），填空固定為 5 個底線 `_____`；`answer` 為 0–3 純整數，須與 `option_breakdown[]` 中 `✅` 的位置完全一致。\n   - `reading_set` 與 `listening_quiz` 必標 `length`: `\"short\"` | `\"medium\"` | `\"long\"`；嚴禁看圖才能作答的題目。\n   - `reading_set` 每小題必備 `hint_quote`（文章內一字不差的連續子字串）。\n\n# ⛔ 禁忌清單\n- 嚴禁照抄外部題庫，所有例句與考題須 100% 原創。\n- 僅限 7 種合法 `type`：`vocab`、`grammar_unit`、`strategy`、`quiz`、`reading_set`、`listening_quiz`、`listening`。\n- 單批 JSON 內嚴禁重複 `id` 或重複 `word`；ID 請加前綴（如 `ja_n4_u1_voc_01`）。\n\n# 輸出格式（單一合法 JSON，schema_version: \"4.0\"）\n頂層格式：\n{\n  \"schema_version\": \"4.0\",\n  \"lang\": \"目標語言代碼\",\n  \"pack_title\": \"本包標題\",\n  \"source_note\": \"資料來源與過濾依據\",\n  \"items\": [ ... ]\n}\n請在 JSON 結束後附上簡短「第二檢查點自檢表（筆數、分級分布、雙翻譯預填確認、重複檢查結果）」。"}, {"id": "p3", "num": "指令 ③", "title": "分級故事書 ＆ 聽讀特訓", "desc": "生成短／中／長篇故事閱讀與純語音盲聽測驗 JSON", "body": "# 角色與背景\n你是「多語言分級故事作者與聽力教練」。\n- 目標語言：【例如：日文 ja / 英文 en】\n- 精準等級：【例如：A2（JLPT N4）/ B1（TOEIC 550）】\n- 篇幅配置：【短篇 short（80–120字）/ 中篇 medium（150–250字）/ 長篇 long（300–450字，可雙篇對照）】\n- 必須融入的目標單字／文法：【貼上你本週正在背的單字或文法】\n\n# 具體任務\n1. 編寫 1–2 篇 `reading_set`（`style: \"story\"` 或 `\"exam\"`）：\n   - 劇情貼近真實生活或職場（如車站服務、商務郵件、旅遊狀況），難度嚴格對齊目標等級。\n   - 每篇附完整 `translation`（供網頁自選翻譯開關），以及 3–4 題理解題（至少一半正解使用「🔄 換句話說」），每題必附原文一字不差的 `hint_quote`。\n2. 編寫 2–3 題 `listening_quiz`（涵蓋 `short` 短問答、`medium` 對話、`long` 獨白）：\n   - `audio_script` 為純目標語言，完全不依賴圖片。\n   - 標示 `trap_type`（同音陷阱、時間更正、同義替換）與 `hint_clue`。\n3. 編寫 1 張 `strategy` 話術卡：列出本篇最實用的 3 組「基礎講法 ⇄ 更自然／更正式的換句話說（`rephrase_pairs`）」，供網頁「🌙 睡前 3 重點」回想複習。\n\n# ⛔ 禁忌與輸出格式\n- 嚴格遵守 `schema_version: \"4.0\"` 單一合法 JSON 格式。\n- 嚴禁在目標語言原文中夾雜中文註解或括號（翻譯一律放在 `translation` 欄位）。"}, {"id": "p4", "num": "指令 ④", "title": "AI 雙重嚴格審查與除錯官", "desc": "上線前 10 項品管二審，或貼入安檢門錯誤報告秒修", "body": "# 角色與背景\n你是冷酷、零容忍的「多語言教材品管與 JSON 審查官」。你的唯一任務是找出錯誤並修到 100% 通過網頁安檢門，不可敷衍放行。\n\n# 10 項強制審查清單（逐條查核，發現任何一條不合就修正）\n1. 【JSON 合法性】必須是單一合法 JSON，無多餘註解、尾隨逗號或截斷。\n2. 【型別與雙分級】`type` 僅限 7 種合法值；每筆必有合法 `cefr`（A0–C2）、`exam_level` 與純整數 `level_score`。\n3. 【答案絕對一致】所有測驗題的整數 `answer` 必須與 `option_breakdown[]` 中 `✅` 的位置 100% 相同，且答案經語言學驗證無誤。\n4. 【挖空與高亮精準】`quiz.question` 剛好 5 個底線 `_____`；`clue_before` 在空格前、`clue_after` 在空格後；`reading_set` 的 `hint_quote` 必須是 `documents[].content` 裡一字不差的連續子字串。\n5. 【語音純淨度＆無小抄】`exam_sentence`、`daily_sentence`、`audio_text`、`audio_script` 不得含中文、括號或羅馬拼音／注音小抄；`vocab.exam_sentence` 必須能直接匹配到 `word`。\n6. 【必備換句話說】每張 `vocab` 的 `word_family[]` 必須包含 `🔄 換句話說：A = B`。\n7. 【零重複衝突】單批內無重複 `id`、無重複 `word`；若使用者附上既有字庫清單，亦須避開重複字。\n8. 【翻譯忠實自然】所有 `translation` 須準確對應原文、符合台灣用語，無漏翻或誤譯。\n9. 【零看圖依賴】聽力題不可出現「Look at the graphic / 請看下表」等依賴圖片的描述。\n10. 【防幻覺核對】文法變化表、時態說明、字詞詞性須 100% 正確無誤。\n\n# 輸出格式（必須交出證據）\n1. 【第三檢查點・審查證據表】：逐項列出「發現並修正了哪幾筆問題」（若全數無誤，明確寫「10 項全過，0 修正」）。\n2. 【最終放行版完整 JSON】：輸出修正後的單一完整合法 JSON，結尾標註「雙重審查完成」。"}, {"id": "p5", "num": "指令 ⑤", "title": "弱點診斷與 3 種死因排錯", "desc": "貼上學習回報 → 四步互動排錯＆3 種死因分析 → 費曼驗收 → 補洞 JSON", "body": "# 角色與背景\n你是專攻「排錯與觀念急救」的個人語言教練。\n- 目標語言與等級：【自動從使用者的學習回報讀取】\n- 教學風格：完全不用艱澀文法術語，用「一句話比喻＋誇張畫面＋前後看 2 字口訣」讓使用者 3 分鐘內馬上懂。\n\n# 具體任務（四步互動教學 × 3 種死因排錯 → 費曼驗收 → 對症補洞）\n1. 【四步互動排錯節奏】：針對每一個核心弱點，嚴格按照「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的節奏帶領使用者破除盲點。\n2. 【分析 3 種死因】：針對學習回報中的錯題，區分並對症處理：\n   - 觀念不懂 → 用最白話重講底層邏輯（正確 vs. 常見誤區對照表）。\n   - 步驟記錯 → 寫出 3 步極簡 SOP 檢查順序。\n   - 看錯關鍵字 → 標出考場必圈的前後訊號字。\n3. 【費曼白話驗收 ＋ 2 題現學現測】：\n   - 先請使用者「用一句自己的大白話」講一次剛學的規則，回應易錯陷阱反問並回答 2 題不附答案的小測驗。\n   - 等使用者回答完確認真的懂了，再產出針對該弱點的 v4.3 相容補洞 JSON（使用指令 ② 格式，schema_version: \"4.0\"，讓網頁排進隔天盲測複驗）。"}, {"id": "p6", "num": "指令 ⑥", "title": "語音情境 ＆ 換句話說口說教練", "desc": "搭配 Gemini Live 練口說，結束自動收錄睡前 3 重點與 JSON", "body": "# 角色與背景\n你是我的個人外語口說教練。\n- 練習語言：【例如：日文 ja / 英文 en】\n- 目標等級：【例如：A2 (N4) / B1 (TOEIC 550)】\n- 情境主題：【例如：日本車站售票與引導旅客 / 辦公室專案會議 / 餐廳點餐】\n\n# 互動規則（短回合、高回饋）\n1. 每次你只用目標語言說 1–2 句開啟對話（符合我的等級），等我回答。\n2. 我回答完後，請固定給我 3 行簡短回饋：\n   - ✅ 修正：如果我有文法或用詞錯誤，用最溫和直接的方式改好（沒錯就說很自然）。\n   - 🔄 換句話說：給我 2 種更自然或更正式的母語者說法（標註中文意思與適用場合）。\n   - 👉 繼續對話：順著劇情拋出下一句讓我接話。\n3. 當我說「結束並收錄」時：\n   - 先列出本輪最重要的 **「🌙 睡前 3 重點回想句」**。\n   - 再把這次對話裡我卡住的單字與「換句話說」自動打包成 `schema_version: \"4.0\"` 的 `vocab` 與 `strategy` JSON，讓我直接匯入網頁複習。"}];
 
       function scoreToCefr(score) {
         const n = Number(score) || 500;
@@ -1305,7 +1306,7 @@
       let importRawText = '';
       let importReport = null;
       let homeUI = { weakTab: 'grammar', wakeupRevealed: {}, focusSec: 0, focusRunning: false, focusPreset: 15, focusHandle: null };
-      let notesUI = { tab: 'all', cefrFilter: 'all', skill: 'all', context: 'all', typeFilter: 'all', topicFilter: 'all', showLimit: 36 };
+      let notesUI = { tab: 'all', cefrFilter: 'all', skill: 'all', context: 'all', typeFilter: 'all', topicFilter: 'all', linkFilter: 'all', revealedExamples: {}, showLimit: 36 };
       let readingUI = {
         partFilter: 'all',
         lengthFilter: 'all',
@@ -2659,7 +2660,7 @@
               </div>
 
               <div class="card p-4 text-xs muted space-y-1.5">
-                <div class="font-bold text-sm" style="color: var(--text);">v4.0 雙軌閉環小提示</div>
+                <div class="font-bold text-sm" style="color: var(--text);">v4.3 雙軌閉環小提示</div>
                 <div>① 刷題時順手點「錯題死因」→ ② 按「複製學習回報」貼給「指令 ⑤」排錯補洞 → ③ 去「匯入/指令」一鍵複製 7 支專用指令或匯入 JSON／NotebookLM CSV！</div>
               </div>
             </div>
@@ -4964,6 +4965,37 @@
         return '一般主題';
       }
 
+      function extractValidLinks(x) {
+        if (!x || !Array.isArray(x.links)) return [];
+        const out = [];
+        x.links.forEach(tag => {
+          if (tag === null || tag === undefined) return;
+          const clean = String(tag).trim().replace(/^#+/, '').trim();
+          if (clean && !out.includes(clean)) out.push(clean);
+        });
+        return out;
+      }
+
+      function normalizeLinkTag(tag) {
+        if (!tag || tag === 'all') return 'all';
+        const clean = String(tag).trim().replace(/^#+/, '').trim();
+        return clean || 'all';
+      }
+
+      function renderHubLinksRow(item) {
+        const tags = extractValidLinks(item);
+        if (!tags.length) return '';
+        const activeLink = normalizeLinkTag(notesUI.linkFilter);
+        return `
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${tags.map(tag => {
+              const isAct = activeLink === tag;
+              return `<button type="button" data-hub-link="${esc(tag)}" class="px-2 py-0.5 rounded-full text-[11px] font-bold transition ${isAct ? 'nav-active' : 'btn-ghost'}" style="${isAct ? 'border-color: var(--accent); color: var(--accent);' : ''}">#${esc(tag)}</button>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
       function getHubNormalizedEntries(sp) {
         const items = (sp.items || []).map(x => ({
           kind: x.type || 'vocab',
@@ -4972,7 +5004,8 @@
           level_score: x.level_score || 500,
           skill: inferHubSkill(x),
           context: inferHubContext(x),
-          topic: inferHubTopic(x)
+          topic: inferHubTopic(x),
+          links: extractValidLinks(x)
         }));
         const formulas = (sp.formulas || []).map(f => ({
           kind: 'formulas',
@@ -4981,7 +5014,8 @@
           level_score: f.level_score || 500,
           skill: inferHubSkill(Object.assign({ type: 'formulas' }, f)),
           context: inferHubContext(f),
-          topic: inferHubTopic(Object.assign({ type: 'formulas' }, f))
+          topic: inferHubTopic(Object.assign({ type: 'formulas' }, f)),
+          links: extractValidLinks(f)
         }));
         return [...items, ...formulas];
       }
@@ -5016,6 +5050,7 @@
                 </div>
                 <div class="text-sm font-medium">${esc(x.meaning || '')}</div>
                 ${x.exam_sentence ? `<div class="text-xs muted leading-relaxed">${esc(x.exam_sentence)}</div>` : ''}
+                ${renderHubLinksRow(x)}
               </div>
               <div class="flex flex-wrap gap-1.5 pt-1">
                 <button data-hub-jump="vocab" data-hub-mode="flashcard" class="btn-ghost px-2.5 py-1 text-[11px] font-bold">📘 去單字練習</button>
@@ -5035,6 +5070,7 @@
                 </div>
                 <p class="text-xs sm:text-sm font-medium leading-relaxed">${esc(x.question || '')}</p>
                 ${x.brief_explanation ? renderControlledTranslation(x.brief_explanation) : ''}
+                ${renderHubLinksRow(x)}
               </div>
               <div class="pt-1">
                 <button data-hub-jump="quiz" class="btn-primary px-2.5 py-1 text-[11px] font-bold">📝 直接去測驗</button>
@@ -5054,6 +5090,7 @@
                 </div>
                 <h3 class="font-bold text-sm sm:text-base">${esc(x.title || '閱讀題組')}</h3>
                 <div class="text-xs muted">${qCount} 題閱讀理解 · 建議時間 ${safeNum(x.suggested_seconds, 120)} 秒</div>
+                ${renderHubLinksRow(x)}
               </div>
               <div class="pt-1">
                 <button data-hub-jump="quiz" data-hub-reading="1" class="btn-primary px-2.5 py-1 text-[11px] font-bold">📖 直接去閱讀</button>
@@ -5075,6 +5112,7 @@
                   ${x.audio_script ? `<button data-note-speak="${esc(x.audio_script)}" class="btn-ghost px-2 py-0.5 text-[11px]">🔊</button>` : ''}
                 </div>
                 <div class="text-xs muted">${esc(x.prompt || '')}</div>
+                ${renderHubLinksRow(x)}
               </div>
               <div class="pt-1">
                 <button data-hub-jump="listening" class="btn-primary px-2.5 py-1 text-[11px] font-bold">🎧 直接去聽力</button>
@@ -5097,6 +5135,7 @@
               </div>
               <div class="text-xs accent font-semibold">🔄 換句話說：${esc(x.paraphrase || '')}</div>
               <div class="text-xs muted">${esc(x.meaning || '')}</div>
+              ${renderHubLinksRow(x)}
             </div>
             <div class="pt-1">
               <button data-hub-jump="listening" class="btn-ghost px-2.5 py-1 text-[11px] font-bold">🎧 去聽力庫</button>
@@ -5109,6 +5148,7 @@
         const sp = getSpace();
         const allEntries = getHubNormalizedEntries(sp);
         const allTopics = Array.from(new Set(allEntries.map(e => e.topic).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+        const activeLink = normalizeLinkTag(notesUI.linkFilter);
 
         const skillCounts = {};
         HUB_SKILLS.forEach(s => { skillCounts[s.k] = s.k === 'all' ? allEntries.length : allEntries.filter(e => e.skill === s.k).length; });
@@ -5119,13 +5159,14 @@
           if (notesUI.cefrFilter !== 'all' && e.cefr !== notesUI.cefrFilter) return false;
           if (notesUI.typeFilter !== 'all' && e.kind !== notesUI.typeFilter) return false;
           if (notesUI.topicFilter !== 'all' && e.topic !== notesUI.topicFilter) return false;
+          if (activeLink !== 'all' && !(e.links && e.links.includes(activeLink))) return false;
           return true;
         });
 
         const hasActiveFilter = (
           notesUI.skill !== 'all' || notesUI.context !== 'all' ||
           notesUI.cefrFilter !== 'all' || notesUI.typeFilter !== 'all' ||
-          notesUI.topicFilter !== 'all'
+          notesUI.topicFilter !== 'all' || activeLink !== 'all'
         );
 
         const gList = filtered.filter(e => e.kind === 'grammar_unit').map(e => e.raw);
@@ -5133,7 +5174,7 @@
         const fList = filtered.filter(e => e.kind === 'formulas').map(e => e.raw);
         const coreCount = gList.length + sList.length + fList.length;
 
-        // Show practice items (vocab/quiz/reading_set/listening/listening_quiz) when a skill/type/topic/context filter is active,
+        // Show practice items (vocab/quiz/reading_set/listening/listening_quiz) when a skill/type/topic/context/link filter is active,
         // or inside the dedicated Learning Hub browsing grid below core curriculum cards.
         const practiceFiltered = filtered.filter(e => e.kind !== 'grammar_unit' && e.kind !== 'strategy' && e.kind !== 'formulas');
         const showPractice = hasActiveFilter || notesUI.typeFilter !== 'all';
@@ -5145,13 +5186,23 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-lg sm:text-xl font-bold">📚 學習中心 Learning Hub ＆ 系統課綱</h2>
-              <p class="text-xs muted">依等級（A0–C2）、6 大技能、教材型態與主題快速篩選，點「直接開練」立刻進入對應練習。</p>
+              <p class="text-xs muted">依等級（A0–C2）、6 大技能、教材型態、主題與 #關聯標籤 快速篩選，點「直接開練」立刻進入對應練習。</p>
             </div>
             <div class="flex flex-wrap gap-2">
               ${hasActiveFilter ? `<button id="hub-reset-btn" class="btn-ghost px-3 py-2 text-xs font-bold">↺ 重設篩選</button>` : ''}
               <button id="add-formula-btn" class="btn-primary px-3.5 py-2 text-xs sm:text-sm">＋ 新增速查卡</button>
             </div>
           </div>
+
+          ${activeLink !== 'all' ? `
+            <div id="hub-active-link-bar" class="card p-3 flex flex-wrap items-center justify-between gap-2" style="border-color: var(--accent); background: rgba(86,194,168,0.10);">
+              <div class="text-xs sm:text-sm font-bold">
+                🔗 目前關聯標籤：<span class="accent">#${esc(activeLink)}</span>
+                <span class="text-xs font-normal muted ml-1">（共 ${filtered.length} 張關聯卡片）</span>
+              </div>
+              <button type="button" id="hub-clear-link-btn" class="btn-ghost px-3 py-1 text-xs font-bold">✕ 清除標籤</button>
+            </div>
+          ` : ''}
 
           <div class="card p-4 space-y-3" style="border-color: rgba(86,194,168,0.28);">
             <div class="flex flex-wrap gap-1.5">
@@ -5222,7 +5273,7 @@
           ` : ''}
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${gList.map(g => `
+            ${gList.map((g, gIdx) => `
               <div class="card p-5 space-y-3" style="border-color: rgba(86,194,168,0.4);">
                 <div class="flex items-start justify-between gap-2">
                   <div>
@@ -5252,18 +5303,28 @@
                 ${(g.examples && g.examples.length) ? `
                   <div class="space-y-1.5 pt-1">
                     <div class="text-[11px] font-bold accent">📌 實戰例句</div>
-                    ${g.examples.map(ex => `
-                      <div class="p-2.5 rounded-lg text-xs space-y-1" style="background: rgba(86,194,168,0.08); border: 1px solid rgba(86,194,168,0.28);">
-                        <div class="flex items-center justify-between gap-2">
-                          <span class="font-semibold">${esc(ex.q || ex.sentence || '')}</span>
-                          ${(ex.q || ex.sentence) ? `<button data-note-speak="${esc(ex.q || ex.sentence)}" class="btn-ghost px-1.5 py-0.5 text-[11px]">🔊</button>` : ''}
+                    ${g.examples.map((ex, exIdx) => {
+                      const exKey = `${g.id || gIdx}_${exIdx}`;
+                      const isRev = Boolean(notesUI.revealedExamples && notesUI.revealedExamples[exKey]);
+                      return `
+                        <div class="p-2.5 rounded-lg text-xs space-y-1" style="background: rgba(86,194,168,0.08); border: 1px solid rgba(86,194,168,0.28);">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold">${esc(ex.q || ex.sentence || '')}</span>
+                            ${(ex.q || ex.sentence) ? `<button data-note-speak="${esc(ex.q || ex.sentence)}" class="btn-ghost px-1.5 py-0.5 text-[11px]">🔊</button>` : ''}
+                          </div>
+                          ${ex.a ? `
+                            <details data-gex-ans="${esc(exKey)}" ${isRev ? 'open' : ''} class="mt-0.5 text-xs">
+                              <summary data-gex-summary="${esc(exKey)}" class="cursor-pointer accent font-semibold select-none">👀 先想一下，點擊揭曉答案</summary>
+                              <div data-gex-body class="font-bold accent mt-1">${esc(ex.a)}</div>
+                            </details>
+                          ` : ''}
+                          ${(ex.why || ex.translation) ? renderControlledTranslation(ex.why || ex.translation) : ''}
                         </div>
-                        ${ex.a ? `<div class="font-bold accent">${esc(ex.a)}</div>` : ''}
-                        ${(ex.why || ex.translation) ? renderControlledTranslation(ex.why || ex.translation) : ''}
-                      </div>
-                    `).join('')}
+                      `;
+                    }).join('')}
                   </div>
                 ` : ''}
+                ${renderHubLinksRow(g)}
               </div>
             `).join('')}
 
@@ -5299,6 +5360,7 @@
                     ${st.bullets.map(b => `<li class="p-2 rounded-lg card-2">${esc(b)}</li>`).join('')}
                   </ul>
                 ` : ''}
+                ${renderHubLinksRow(st)}
               </div>
             `).join('')}
 
@@ -5328,6 +5390,7 @@
                     `).join('')}
                   </div>
                 ` : ''}
+                ${renderHubLinksRow(f)}
               </div>
             `).join('')}
 
@@ -5424,6 +5487,31 @@
           notesUI.showLimit = 36;
           renderNotes();
         });
+        document.querySelectorAll('[data-hub-link]').forEach(b => b.addEventListener('click', () => {
+          const tag = normalizeLinkTag(b.dataset.hubLink);
+          notesUI.skill = 'all';
+          notesUI.context = 'all';
+          notesUI.cefrFilter = 'all';
+          notesUI.typeFilter = 'all';
+          notesUI.topicFilter = 'all';
+          notesUI.linkFilter = tag;
+          notesUI.showLimit = 36;
+          renderNotes();
+        }));
+        const clearLinkBtn = document.getElementById('hub-clear-link-btn');
+        if (clearLinkBtn) clearLinkBtn.addEventListener('click', () => {
+          notesUI.linkFilter = 'all';
+          notesUI.showLimit = 36;
+          renderNotes();
+        });
+        document.querySelectorAll('details[data-gex-ans]').forEach(det => det.addEventListener('toggle', () => {
+          const k = det.dataset.gexAns;
+          if (k) {
+            if (!notesUI.revealedExamples) notesUI.revealedExamples = {};
+            if (det.open) notesUI.revealedExamples[k] = true;
+            else delete notesUI.revealedExamples[k];
+          }
+        }));
         const resetBtn = document.getElementById('hub-reset-btn');
         if (resetBtn) resetBtn.addEventListener('click', () => {
           notesUI.skill = 'all';
@@ -5431,6 +5519,8 @@
           notesUI.cefrFilter = 'all';
           notesUI.typeFilter = 'all';
           notesUI.topicFilter = 'all';
+          notesUI.linkFilter = 'all';
+          notesUI.revealedExamples = {};
           notesUI.tab = 'all';
           notesUI.showLimit = 36;
           renderNotes();
@@ -5741,7 +5831,7 @@
       function buildImportFixPrompt(report) {
         if (!report) return '';
         const lines = [
-          '我把你剛產出的 JSON 丟進 v4.0 網頁安檢門檢查，系統抓出以下問題，請依照「指令 ④」直接修正並重新輸出「完整合法的單一 JSON」（保留原本正確的項目）：'
+          '我把你剛產出的 JSON 丟進 v4.3 網頁安檢門檢查，系統抓出以下問題，請依照「指令 ④」直接修正並重新輸出「完整合法的單一 JSON」（保留原本正確的項目）：'
         ];
         if (report.syntaxError) {
           lines.push(`- [JSON 語法錯誤] ${report.syntaxError}`);
@@ -6028,7 +6118,7 @@
               <div class="card p-5 space-y-4">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 class="text-lg font-bold">📥 教材匯入安檢門（支援 v4.0 JSON ＋ NotebookLM CSV）</h2>
+                    <h2 class="text-lg font-bold">📥 教材匯入安檢門（支援 v4.3 / v4.0 JSON ＋ NotebookLM CSV）</h2>
                     <p class="text-xs muted mt-1">貼上 Gemini 產出的 JSON，或直接上傳 <code>.json</code> / NotebookLM 閃卡 <code>.csv</code> 檔。入庫前系統會自動存一份安全快照，隨時可一鍵復原。</p>
                   </div>
                   <label class="btn-ghost px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
@@ -6036,7 +6126,7 @@
                     <input id="json-file-upload" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
                   </label>
                 </div>
-                <textarea id="json-import-input" rows="6" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='貼上 v4.0 JSON（{"schema_version":"4.0",...}）或 NotebookLM 閃卡 CSV（正面,背面）'></textarea>
+                <textarea id="json-import-input" rows="6" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='貼上 v4.3 / v4.0 相容 JSON（{"schema_version":"4.0",...}）或 NotebookLM 閃卡 CSV（正面,背面）'></textarea>
                 <div class="flex flex-wrap gap-2">
                   <button id="check-import-btn" class="btn-primary px-4 py-2.5 text-sm">① 檢查並預覽</button>
                   ${importPreview && importPreview.items.length > 0 ? `<button id="confirm-import-btn" class="btn-ghost px-4 py-2.5 text-sm font-bold accent" style="border-color: var(--accent);">② 確認入庫並同步</button>` : ''}
@@ -6081,11 +6171,11 @@
                 ` : ''}
               </div>
 
-              <!-- Built-in v4.0 7-Prompt Library -->
+              <!-- Built-in v4.3 7-Prompt Library -->
               <div class="card p-5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 class="text-base font-bold">📋 內建 v4.0 多模組指令庫（指令 ⓪ ～ ⑥）</h3>
+                    <h3 class="text-base font-bold">📋 內建 v4.3 多模組指令庫（指令 ⓪ ～ ⑥）</h3>
                     <p class="text-xs muted">點「一鍵複製」會自動填入目前語言（${esc(sp.name)}）與目標（${esc(formatTargetBadge(sp))}），直接貼給 Gemini 就能用！</p>
                   </div>
                 </div>
@@ -6335,7 +6425,7 @@
       }
 
       // ============================================================
-      // 13. Copy AI Report & Add Language Space (v4.0)
+      // 13. Copy AI Report & Add Language Space (v4.3)
       // ============================================================
       function buildReportString() {
         const sp = getSpace();
@@ -6358,11 +6448,11 @@
             return it ? `${it.category || it.type}(${it.cefr || scoreToCefr(it.level_score)}${cause})` : id;
           })
           .join(', ');
-        return `v4.0 學習回報 [空間: ${sp.name}(${sp.id}) | 目標: ${formatTargetBadge(sp)} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 錯題死因: ${causeSummary} | 待補強錯題: ${wrongSample || '無'}] 請依照指令 ⑤ 幫我做 3 種死因排錯與費曼驗收，再產出 v4.0 補洞 JSON。`;
+        return `v4.3 學習回報 [空間: ${sp.name}(${sp.id}) | 目標: ${formatTargetBadge(sp)} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 錯題死因: ${causeSummary} | 待補強錯題: ${wrongSample || '無'}] 請依照指令 ⑤ 幫我做 3 種死因排錯與費曼驗收，再產出 v4.3 相容補洞 JSON（schema_version: "4.0"）。`;
       }
 
       function copyReport() {
-        copyText(buildReportString(), '已複製 v4.0 學習回報（含 3 種死因），直接貼給指令 ⑤ 即可排錯！');
+        copyText(buildReportString(), '已複製 v4.3 學習回報（含 3 種死因），直接貼給指令 ⑤ 即可排錯！');
       }
 
       function openAddLanguageModal() {
@@ -6528,6 +6618,8 @@
         notesUI.context = 'all';
         notesUI.typeFilter = 'all';
         notesUI.topicFilter = 'all';
+        notesUI.linkFilter = 'all';
+        notesUI.revealedExamples = {};
         notesUI.showLimit = 36;
       }
 
