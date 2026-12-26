@@ -1777,8 +1777,144 @@
         return snapRes;
       }
 
+      const CLOUD_SINGLE_DOC_LIMIT_BYTES = 800 * 1024;
+      const CLOUD_CHUNK_MAX_BYTES = 700 * 1024;
+      const _utf8Enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+      let isPushInFlight = false;
+      let hasQueuedSilentPush = false;
+      let lastFailedAutoSyncTs = 0;
+      let lastPushErrorKind = '';
+      let lastSilentToastAt = 0;
+      let activeSnapshotSeq = 0;
+
+      function getUtf8ByteLength(str) {
+        const s = String(str || '');
+        if (_utf8Enc) return _utf8Enc.encode(s).byteLength;
+        return unescape(encodeURIComponent(s)).length;
+      }
+
+      function splitUtf8SafeChunks(str, maxBytes) {
+        const s = String(str || '');
+        if (!s.length) return [''];
+        if (_utf8Enc && typeof TextDecoder !== 'undefined') {
+          try {
+            const bytes = _utf8Enc.encode(s);
+            if (bytes.byteLength <= maxBytes) return [s];
+            const dec = new TextDecoder('utf-8', { fatal: true });
+            const chunks = [];
+            let start = 0;
+            while (start < bytes.byteLength) {
+              let end = Math.min(start + maxBytes, bytes.byteLength);
+              if (end < bytes.byteLength) {
+                while (end > start && (bytes[end] & 0xc0) === 0x80) end--;
+                if (end === start) end = Math.min(start + maxBytes, bytes.byteLength);
+              }
+              chunks.push(dec.decode(bytes.subarray(start, end)));
+              start = end;
+            }
+            return chunks;
+          } catch (_) {
+            // Fall through to code-point safe slicer if unpaired surrogate exists
+          }
+        }
+        const chunks = [];
+        let cur = '';
+        let curBytes = 0;
+        for (const ch of s) {
+          const b = getUtf8ByteLength(ch);
+          if (cur && curBytes + b > maxBytes) {
+            chunks.push(cur);
+            cur = ch;
+            curBytes = b;
+          } else {
+            cur += ch;
+            curBytes += b;
+          }
+        }
+        if (cur || !chunks.length) chunks.push(cur);
+        return chunks;
+      }
+
+      function cleanupExtraChunks(docRef, keepCount) {
+        if (!docRef || typeof docRef.collection !== 'function') return Promise.resolve();
+        const chunksCol = docRef.collection('chunks');
+        if (!chunksCol || typeof chunksCol.get !== 'function') return Promise.resolve();
+        return chunksCol.get().then(snap => {
+          if (!snap || !Array.isArray(snap.docs)) return;
+          const deletions = [];
+          snap.docs.forEach(d => {
+            const isValidIdx = /^\d+$/.test(String(d.id));
+            const idx = isValidIdx ? Number(d.id) : -1;
+            if (!isValidIdx || idx < 0 || idx >= keepCount) {
+              if (d.ref && typeof d.ref.delete === 'function') {
+                deletions.push(d.ref.delete());
+              } else if (typeof chunksCol.doc === 'function') {
+                const cRef = chunksCol.doc(String(d.id));
+                if (cRef && typeof cRef.delete === 'function') deletions.push(cRef.delete());
+              }
+            }
+          });
+          return deletions.length ? Promise.all(deletions) : undefined;
+        }).catch(err => {
+          console.error('[CloudSync] cleanupExtraChunks failed:', err);
+        });
+      }
+
+      function resolveRemotePayloadString(docRef, remote) {
+        if (!remote) return Promise.resolve(null);
+        if (remote.chunked === true) {
+          const count = Number(remote.chunkCount) || 0;
+          if (count <= 0 || !docRef || typeof docRef.collection !== 'function') {
+            return Promise.reject(new Error('雲端分片中繼資料不完整（chunkCount 無效）'));
+          }
+          const chunksCol = docRef.collection('chunks');
+          const reads = [];
+          for (let i = 0; i < count; i++) {
+            reads.push(chunksCol.doc(String(i)).get());
+          }
+          return Promise.all(reads).then(chunkDocs => {
+            const parts = [];
+            for (let i = 0; i < count; i++) {
+              const cDoc = chunkDocs[i];
+              const cData = cDoc && cDoc.exists ? cDoc.data() : null;
+              if (!cData || typeof cData.data !== 'string') {
+                throw new Error(`雲端分片 #${i} 缺漏或格式錯誤`);
+              }
+              parts.push(cData.data);
+            }
+            return parts.join('');
+          });
+        }
+        if (typeof remote.payload === 'string') {
+          return Promise.resolve(remote.payload);
+        }
+        return Promise.resolve(null);
+      }
+
+      function classifyCloudUploadError(err) {
+        const code = String((err && err.code) || '').toLowerCase();
+        const msg = String((err && err.message) || err || '');
+        const lower = `${code} ${msg}`.toLowerCase();
+        const isLimit = code === 'resource-exhausted'
+          || code === 'out-of-range'
+          || /maximum allowed size|exceeds the maximum|document.*too large|payload.*too large|entity too large|1048576|1,048,576|1\s*mib|quota|exceeded|超過上限|size limit/.test(lower);
+        if (isLimit) {
+          return {
+            kind: 'limit',
+            statusLabel: '上傳失敗：超過上限（已存本機）',
+            toastMsg: '雲端上傳失敗（超過容量或配額上限），資料已安全保存在本機'
+          };
+        }
+        return {
+          kind: 'network_or_perm',
+          statusLabel: '上傳失敗：網路/權限異常（已存本機）',
+          toastMsg: '雲端上傳失敗（網路或權限異常），資料已安全保存在本機'
+        };
+      }
+
       window.addEventListener('online', () => {
-        if (db && state.syncKey && (state.localModifiedAt || 0) > (state.lastSyncAt || 0)) {
+        if (db && state.syncKey && (state.localModifiedAt || 0) > (state.lastSyncAt || 0) && lastPushErrorKind !== 'limit') {
+          lastFailedAutoSyncTs = 0;
           scheduleCloudPush(true);
         }
       });
@@ -1796,16 +1932,19 @@
         }
         updateSyncIndicator('syncing', '連線同步中...');
         try {
-          unsubscribeSync = db.collection('lang_sync').doc(key).onSnapshot(
+          const docRef = db.collection('lang_sync').doc(key);
+          unsubscribeSync = docRef.onSnapshot(
             (doc) => {
               if (!doc.exists) {
-                // First time using this key -> push current state
-                pushToCloud(true);
+                // First time using this key -> push current state once
+                if (!isPushInFlight && (state.localModifiedAt || -1) !== lastFailedAutoSyncTs) {
+                  pushToCloud(true);
+                }
                 return;
               }
               if (doc.metadata && doc.metadata.hasPendingWrites) return;
               const remote = doc.data();
-              if (!remote || !remote.payload) return;
+              if (!remote || (!remote.chunked && !remote.payload)) return;
               const remoteTs = remote.updatedAt || 0;
               if (remoteTs && remoteTs === lastPushedTs) {
                 updateSyncIndicator('synced', `已同步 · ${key}`);
@@ -1814,17 +1953,22 @@
               const localTs = state.lastSyncAt || 0;
               const hasUnsyncedLocal = (state.localModifiedAt || 0) > localTs;
               if (remoteTs > localTs) {
-                try {
-                  const parsed = JSON.parse(remote.payload);
+                const seq = ++activeSnapshotSeq;
+                resolveRemotePayloadString(docRef, remote).then(payloadStr => {
+                  if (seq !== activeSnapshotSeq || sanitizeKey(state.syncKey) !== key) return;
+                  if (!payloadStr) return;
+                  const parsed = JSON.parse(payloadStr);
                   if (parsed && parsed.spaces) {
-                    const needConfirm = (localTs === 0 && hasMeaningfulLocalProgress(state)) || (localTs > 0 && hasUnsyncedLocal);
+                    const curLocalTs = state.lastSyncAt || 0;
+                    const curHasUnsynced = (state.localModifiedAt || 0) > curLocalTs;
+                    const needConfirm = (curLocalTs === 0 && hasMeaningfulLocalProgress(state)) || (curLocalTs > 0 && curHasUnsynced);
                     if (needConfirm) {
                       const token = `${key}:${remoteTs}`;
                       if (declinedRemoteKeyTs === token) {
                         updateSyncIndicator('local', `已保留本機進度 · ${key}`);
                         return;
                       }
-                      const msg = localTs === 0
+                      const msg = curLocalTs === 0
                         ? `偵測到同步金鑰「${key}」在雲端已有資料，但你這台裝置目前也有本機學習進度。\n\n按「確定」：先自動存一份本機安全快照，再套用雲端資料（之後可點「一鍵復原」救回）。\n按「取消」：保留本機進度（若想改用本機進度覆蓋雲端，請點「立即上傳」）。`
                         : `偵測到雲端有較新進度，但本機也有尚未上傳的離線作答紀錄。\n\n按「確定」：先自動存一份本機安全快照，再套用雲端資料。\n按「取消」：保留本機離線進度（請點「立即上傳」同步到雲端）。`;
                       if (!confirm(msg)) {
@@ -1834,23 +1978,29 @@
                         return;
                       }
                     }
-                    applyRemoteStatePayload(parsed, remoteTs, localTs === 0 ? `首次啟用同步碼 (${key}) 覆蓋前` : '套用雲端同步更新前');
+                    applyRemoteStatePayload(parsed, remoteTs, curLocalTs === 0 ? `首次啟用同步碼 (${key}) 覆蓋前` : '套用雲端同步更新前');
+                    updateSyncIndicator('synced', `已同步 · ${key}`);
                   }
-                } catch (err) {
+                }).catch(err => {
+                  console.error('[CloudSync] onSnapshot read/apply failed:', err);
                   updateSyncIndicator('error', '雲端資料套用異常');
-                  return;
-                }
+                });
+                return;
               } else if (hasUnsyncedLocal) {
-                scheduleCloudPush(true);
+                if (!isPushInFlight && state.localModifiedAt !== lastFailedAutoSyncTs) {
+                  scheduleCloudPush(true);
+                }
                 return;
               }
               updateSyncIndicator('synced', `已同步 · ${key}`);
             },
             (err) => {
+              console.error('[CloudSync] onSnapshot listener error:', err);
               updateSyncIndicator('error', '雲端連線失敗（改存本機）');
             }
           );
         } catch (e) {
+          console.error('[CloudSync] attachSyncListener error:', e);
           updateSyncIndicator('error', '雲端同步暫不可用');
         }
       }
@@ -1869,16 +2019,57 @@
           if (!silent) showToast('同步金鑰只接受英文與數字');
           return;
         }
+        if (isPushInFlight) {
+          if (silent) hasQueuedSilentPush = true;
+          return;
+        }
         const now = Date.now();
+        isPushInFlight = true;
+        hasQueuedSilentPush = false;
         lastPushedTs = now;
         const copy = JSON.parse(JSON.stringify(state));
         copy.lastSyncAt = now;
         delete copy.localModifiedAt;
+        const payloadStr = JSON.stringify(copy);
+        const totalBytes = getUtf8ByteLength(payloadStr);
+        const docRef = db.collection('lang_sync').doc(key);
         updateSyncIndicator('syncing', '上傳中...');
-        db.collection('lang_sync').doc(key).set({
-          payload: JSON.stringify(copy),
-          updatedAt: now
-        }).then(() => {
+
+        let writePromise;
+        if (totalBytes > CLOUD_SINGLE_DOC_LIMIT_BYTES) {
+          if (typeof docRef.collection !== 'function') {
+            writePromise = Promise.reject(new Error('Payload exceeds maximum allowed size and subcollection chunks are unavailable'));
+          } else {
+            const chunks = splitUtf8SafeChunks(payloadStr, CLOUD_CHUNK_MAX_BYTES);
+            const chunksCol = docRef.collection('chunks');
+            writePromise = Promise.all(
+              chunks.map((chunkData, idx) =>
+                chunksCol.doc(String(idx)).set({
+                  index: idx,
+                  data: chunkData,
+                  updatedAt: now
+                })
+              )
+            ).then(() =>
+              docRef.set({
+                chunked: true,
+                chunkCount: chunks.length,
+                totalBytes,
+                updatedAt: now
+              })
+            ).then(() => cleanupExtraChunks(docRef, chunks.length));
+          }
+        } else {
+          writePromise = docRef.set({
+            payload: payloadStr,
+            updatedAt: now
+          }).then(() => cleanupExtraChunks(docRef, 0));
+        }
+
+        writePromise.then(() => {
+          isPushInFlight = false;
+          lastPushErrorKind = '';
+          lastFailedAutoSyncTs = 0;
           state.lastSyncAt = Math.max(state.lastSyncAt || 0, now);
           if ((state.localModifiedAt || 0) <= now) {
             state.localModifiedAt = 0;
@@ -1887,14 +2078,32 @@
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           updateSyncIndicator('synced', `已同步 · ${key}`);
           if (!silent) showToast('已成功同步至雲端');
-        }).catch(() => {
+          if (hasQueuedSilentPush && (state.localModifiedAt || 0) > (state.lastSyncAt || 0)) {
+            hasQueuedSilentPush = false;
+            scheduleCloudPush(true);
+          } else {
+            hasQueuedSilentPush = false;
+          }
+        }).catch(err => {
+          isPushInFlight = false;
+          hasQueuedSilentPush = false;
+          console.error('[CloudSync] pushToCloud failed:', err);
           if (lastPushedTs === now) lastPushedTs = 0;
           if (!state.localModifiedAt) {
             state.localModifiedAt = now;
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           }
-          updateSyncIndicator('error', '上傳失敗（已存本機）');
-          if (!silent) showToast('雲端上傳失敗，資料已安全保存在本機');
+          lastFailedAutoSyncTs = state.localModifiedAt;
+          const errInfo = classifyCloudUploadError(err);
+          lastPushErrorKind = errInfo.kind;
+          updateSyncIndicator('error', errInfo.statusLabel);
+          const nowMs = Date.now();
+          if (!silent) {
+            showToast(errInfo.toastMsg);
+          } else if (errInfo.kind === 'limit' && nowMs - lastSilentToastAt > 15000) {
+            lastSilentToastAt = nowMs;
+            showToast(errInfo.toastMsg);
+          }
         });
       }
 
@@ -1904,36 +2113,44 @@
           return;
         }
         const key = sanitizeKey(state.syncKey);
+        const docRef = db.collection('lang_sync').doc(key);
         updateSyncIndicator('syncing', '下載中...');
-        db.collection('lang_sync').doc(key).get().then(doc => {
+        docRef.get().then(doc => {
           if (!doc.exists) {
             showToast('雲端尚無此金鑰的資料，已先保留本機資料');
             updateSyncIndicator('synced', `已同步 · ${key}`);
             return;
           }
           const remote = doc.data();
-          if (!remote || !remote.payload) {
+          if (!remote || (!remote.chunked && !remote.payload)) {
             showToast('雲端資料為空，已保留本機資料');
             return;
           }
-          const parsed = JSON.parse(remote.payload);
-          if (parsed && parsed.spaces) {
-            if ((!state.lastSyncAt || (state.localModifiedAt || 0) > (state.lastSyncAt || 0)) && hasMeaningfulLocalProgress(state)) {
-              if (!confirm(`確定要從雲端下載並覆蓋目前本機進度嗎？\n（覆蓋前會先自動建立本機安全快照，可隨時一鍵復原）`)) {
-                updateSyncIndicator('local', `已保留本機進度 · ${key}`);
-                showToast('已取消下載，保留本機進度');
-                return;
-              }
+          return resolveRemotePayloadString(docRef, remote).then(payloadStr => {
+            if (!payloadStr) {
+              showToast('雲端資料為空，已保留本機資料');
+              return;
             }
-            const snapRes = applyRemoteStatePayload(parsed, remote.updatedAt || Date.now(), `手動從雲端下載 (${key}) 覆蓋前`);
-            updateSyncIndicator('synced', `已同步 · ${key}`);
-            showToast(snapRes && !snapRes.ok
-              ? '⚠️ 已從雲端拉取進度，但因本機空間不足未能建立快照（建議下載備份檔）'
-              : (snapRes && snapRes.trimmed
-                ? '已從雲端拉取最新進度（空間吃緊，已自動清理最舊快照）'
-                : '已從雲端拉取最新進度（原狀態已存快照）'));
-          }
-        }).catch(() => {
+            const parsed = JSON.parse(payloadStr);
+            if (parsed && parsed.spaces) {
+              if ((!state.lastSyncAt || (state.localModifiedAt || 0) > (state.lastSyncAt || 0)) && hasMeaningfulLocalProgress(state)) {
+                if (!confirm(`確定要從雲端下載並覆蓋目前本機進度嗎？\n（覆蓋前會先自動建立本機安全快照，可隨時一鍵復原）`)) {
+                  updateSyncIndicator('local', `已保留本機進度 · ${key}`);
+                  showToast('已取消下載，保留本機進度');
+                  return;
+                }
+              }
+              const snapRes = applyRemoteStatePayload(parsed, remote.updatedAt || Date.now(), `手動從雲端下載 (${key}) 覆蓋前`);
+              updateSyncIndicator('synced', `已同步 · ${key}`);
+              showToast(snapRes && !snapRes.ok
+                ? '⚠️ 已從雲端拉取進度，但因本機空間不足未能建立快照（建議下載備份檔）'
+                : (snapRes && snapRes.trimmed
+                  ? '已從雲端拉取最新進度（空間吃緊，已自動清理最舊快照）'
+                  : '已從雲端拉取最新進度（原狀態已存快照）'));
+            }
+          });
+        }).catch(err => {
+          console.error('[CloudSync] pullFromCloud failed:', err);
           updateSyncIndicator('error', '讀取失敗');
           showToast('無法讀取雲端資料，請確認網路或 Firestore 規則');
         });
@@ -1942,39 +2159,85 @@
       // ============================================================
       // 6. SM-2 Spaced Repetition & Dynamic Filtering Logic
       // ============================================================
+      const MAX_SRS_INTERVAL_DAYS = 180;
+      const SRS_DAY_MS = 24 * 3600 * 1000;
+
+      function computeNextSrsSchedule(p, rating, elapsedMs, nowTs) {
+        const now = nowTs || Date.now();
+        const reps = p ? (p.reps || 0) : 0;
+        const interval = p ? Math.max(0, Number(p.interval) || 0) : 0;
+        const ease = p ? (Number(p.ease) || 2.5) : 2.5;
+        const dueAt = p ? (Number(p.dueAt) || 0) : 0;
+        const slow = Boolean(elapsedMs && elapsedMs > 10000);
+        const fast = Boolean(elapsedMs && elapsedMs <= 5000);
+
+        if (rating === 'again') {
+          return { isEarly: false, interval: 0, dueAt: now + 5 * 60 * 1000, fast: false, slow };
+        }
+        if (dueAt > now) {
+          const clampedInterval = Math.min(MAX_SRS_INTERVAL_DAYS, interval);
+          const capDueAt = clampedInterval > 0
+            ? (now + clampedInterval * SRS_DAY_MS)
+            : (now + 5 * 60 * 1000);
+          return {
+            isEarly: true,
+            interval: clampedInterval,
+            dueAt: Math.min(dueAt, capDueAt),
+            fast,
+            slow
+          };
+        }
+        if (rating === 'hard' || (rating === 'good' && slow)) {
+          const rawInt = interval <= 1 ? 1 : Math.round(interval * 1.2);
+          const clamped = Math.min(MAX_SRS_INTERVAL_DAYS, Math.max(1, rawInt));
+          return { isEarly: false, interval: clamped, dueAt: now + clamped * SRS_DAY_MS, fast: false, slow };
+        }
+        let rawInt = 1;
+        if (reps === 0) rawInt = 1;
+        else if (reps === 1) rawInt = 3;
+        else rawInt = Math.round(interval * ease * (fast ? 1.15 : 1));
+        const clamped = Math.min(MAX_SRS_INTERVAL_DAYS, Math.max(1, rawInt));
+        return { isEarly: false, interval: clamped, dueAt: now + clamped * SRS_DAY_MS, fast, slow };
+      }
+
       function updateSM2(itemId, rating, elapsedMs) {
         // rating: 'again' (0), 'hard' (1), 'good' (2)
         const p = getProgress(itemId);
         const now = Date.now();
+        const sched = computeNextSrsSchedule(p, rating, elapsedMs, now);
         p.lastSeen = now;
-        const slow = elapsedMs && elapsedMs > 10000;
-        const fast = elapsedMs && elapsedMs <= 5000;
 
         if (rating === 'again') {
           p.reps = 0;
           p.interval = 0;
-          p.ease = Math.max(1.3, p.ease - 0.2);
-          p.dueAt = now + 5 * 60 * 1000; // 5 min later
+          p.ease = Math.max(1.3, (p.ease || 2.5) - 0.2);
+          p.dueAt = sched.dueAt; // 5 min later
           p.wrongCount = (p.wrongCount || 0) + 1;
-        } else if (rating === 'hard' || (rating === 'good' && slow)) {
-          p.reps = Math.max(1, p.reps);
-          p.interval = p.interval <= 1 ? 1 : Math.round(p.interval * 1.2);
-          p.dueAt = now + p.interval * 24 * 3600 * 1000;
+        } else if (sched.isEarly) {
+          p.interval = sched.interval;
+          p.dueAt = sched.dueAt;
+          p.correctCount = (p.correctCount || 0) + 1;
+          if (rating === 'good' && !sched.slow && sched.fast) {
+            p.fastCount = (p.fastCount || 0) + 1;
+          }
+        } else if (rating === 'hard' || (rating === 'good' && sched.slow)) {
+          p.reps = Math.max(1, p.reps || 0);
+          p.interval = sched.interval;
+          p.dueAt = sched.dueAt;
           p.correctCount = (p.correctCount || 0) + 1;
         } else {
-          if (p.reps === 0) p.interval = 1;
-          else if (p.reps === 1) p.interval = 3;
-          else p.interval = Math.round(p.interval * p.ease * (fast ? 1.15 : 1));
-          p.reps += 1;
-          p.ease = Math.min(3.0, p.ease + (fast ? 0.12 : 0.05));
-          p.dueAt = now + p.interval * 24 * 3600 * 1000;
+          p.interval = sched.interval;
+          p.reps = (p.reps || 0) + 1;
+          p.ease = Math.min(3.0, (p.ease || 2.5) + (sched.fast ? 0.12 : 0.05));
+          p.dueAt = sched.dueAt;
           p.correctCount = (p.correctCount || 0) + 1;
-          if (fast) p.fastCount = (p.fastCount || 0) + 1;
+          if (sched.fast) p.fastCount = (p.fastCount || 0) + 1;
         }
         const sp = getSpace();
         sp.stats.todayCount = (sp.stats.todayCount || 0) + 1;
         saveState();
       }
+      const updateSrs = updateSM2;
 
       function getSrsStageInfo(p) {
         const now = Date.now();
@@ -1999,18 +2262,17 @@
 
       function previewNextIntervalLabel(p, rating) {
         if (rating === 'again') return '5 分鐘後';
-        const reps = p ? (p.reps || 0) : 0;
-        const interval = p ? (p.interval || 0) : 0;
-        const ease = p ? (p.ease || 2.5) : 2.5;
-        if (rating === 'hard') {
-          const d = interval <= 1 ? 1 : Math.round(interval * 1.2);
-          return d === 1 ? '明天' : `${d} 天後`;
+        const now = Date.now();
+        const sched = computeNextSrsSchedule(p, rating, 0, now);
+        if (sched.isEarly) {
+          if (sched.interval <= 0) {
+            const mins = Math.max(1, Math.round((sched.dueAt - now) / 60000));
+            return `${mins} 分鐘後`;
+          }
+          const remDays = Math.min(MAX_SRS_INTERVAL_DAYS, Math.max(1, Math.round((sched.dueAt - now) / SRS_DAY_MS)));
+          return remDays === 1 ? '明天' : `${remDays} 天後`;
         }
-        let d = 1;
-        if (reps === 0) d = 1;
-        else if (reps === 1) d = 3;
-        else d = Math.round(interval * ease);
-        return d === 1 ? '明天' : `${d} 天後`;
+        return sched.interval === 1 ? '明天' : `${sched.interval} 天後`;
       }
 
       function partitionByTarget(type) {
