@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>通用多語言學習系統 v4.4（Learning Hub 四維篩選＋記憶小白板＋智慧諧音版）</title>
+  <title>通用多語言學習系統 v4.5（IndexedDB 大倉庫＋Learning Hub 四維篩選＋記憶小白板＋智慧諧音版）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -173,7 +173,7 @@
           <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-black text-sm sm:text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 min-w-0">
-              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.4</span></h1>
+              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.5</span></h1>
               <span id="target-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(86,194,168,0.16); color: var(--accent);">B1 · 550</span>
             </div>
             <div class="flex items-center gap-1.5 text-[11px] muted min-w-0">
@@ -244,6 +244,208 @@
       const STORAGE_KEY = 'personal_lang_loop_v1';
       const SNAPSHOT_KEY = 'personal_lang_loop_snapshots_v4';
       const CORRUPTED_BACKUP_KEY = STORAGE_KEY + '_corrupted_backup';
+      const IDB_DB_NAME = 'personal_lang_loop_db_v45';
+      const IDB_DB_VERSION = 1;
+      const IDB_STORE_NAME = 'kv';
+      const _idbUtf8Enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+      let storageBackend = 'localStorage'; // 'idb' | 'localStorage'
+      let snapshotsCache = [];
+      let lastKnownStateBytes = 0;
+
+      function measureUtf8Bytes(str) {
+        const s = String(str || '');
+        if (_idbUtf8Enc) return _idbUtf8Enc.encode(s).byteLength;
+        return unescape(encodeURIComponent(s)).length;
+      }
+
+      const IDBStore = (() => {
+        let dbConn = null;
+        let openingPromise = null;
+
+        function open() {
+          if (dbConn) return Promise.resolve(dbConn);
+          if (openingPromise) return openingPromise;
+          if (typeof indexedDB === 'undefined' || !indexedDB || typeof indexedDB.open !== 'function') {
+            return Promise.resolve(null);
+          }
+          openingPromise = new Promise((resolve) => {
+            let settled = false;
+            const finish = (conn) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              if (!conn) openingPromise = null;
+              resolve(conn || null);
+            };
+            const timer = setTimeout(() => {
+              console.warn('[IDBStore] open timeout (4s), falling back to localStorage');
+              finish(null);
+            }, 4000);
+            let req;
+            try {
+              req = indexedDB.open(IDB_DB_NAME, IDB_DB_VERSION);
+            } catch (err) {
+              console.warn('[IDBStore] open threw error, falling back to localStorage:', err);
+              finish(null);
+              return;
+            }
+            req.onupgradeneeded = (ev) => {
+              try {
+                const dbInst = ev.target.result;
+                if (!dbInst.objectStoreNames.contains(IDB_STORE_NAME)) {
+                  dbInst.createObjectStore(IDB_STORE_NAME);
+                }
+              } catch (err) {
+                console.warn('[IDBStore] onupgradeneeded error:', err);
+              }
+            };
+            req.onsuccess = () => {
+              const dbInst = req.result;
+              dbConn = dbInst;
+              dbInst.onversionchange = () => {
+                try { dbInst.close(); } catch (_) {}
+                dbConn = null;
+                openingPromise = null;
+              };
+              dbInst.onclose = () => {
+                dbConn = null;
+                openingPromise = null;
+              };
+              finish(dbInst);
+            };
+            req.onerror = () => {
+              console.warn('[IDBStore] open error:', req.error);
+              finish(null);
+            };
+            req.onblocked = () => {
+              console.warn('[IDBStore] open blocked');
+              finish(null);
+            };
+          });
+          return openingPromise;
+        }
+
+        function get(key) {
+          return open().then((conn) => {
+            if (!conn) throw new Error('IDB unavailable');
+            return new Promise((resolve, reject) => {
+              try {
+                const tx = conn.transaction(IDB_STORE_NAME, 'readonly');
+                const store = tx.objectStore(IDB_STORE_NAME);
+                const req = store.get(key);
+                req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+                req.onerror = () => reject(req.error || new Error('IDB get failed'));
+              } catch (err) {
+                reject(err);
+              }
+            });
+          });
+        }
+
+        function set(key, value) {
+          return open().then((conn) => {
+            if (!conn) throw new Error('IDB unavailable');
+            return new Promise((resolve, reject) => {
+              try {
+                const tx = conn.transaction(IDB_STORE_NAME, 'readwrite');
+                const store = tx.objectStore(IDB_STORE_NAME);
+                const req = store.put(value, key);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => reject(tx.error || req.error || new Error('IDB set failed'));
+                tx.onabort = () => reject(tx.error || new Error('IDB set aborted'));
+              } catch (err) {
+                reject(err);
+              }
+            });
+          });
+        }
+
+        function del(key) {
+          return open().then((conn) => {
+            if (!conn) throw new Error('IDB unavailable');
+            return new Promise((resolve, reject) => {
+              try {
+                const tx = conn.transaction(IDB_STORE_NAME, 'readwrite');
+                const store = tx.objectStore(IDB_STORE_NAME);
+                const req = store.delete(key);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => reject(tx.error || req.error || new Error('IDB del failed'));
+                tx.onabort = () => reject(tx.error || new Error('IDB del aborted'));
+              } catch (err) {
+                reject(err);
+              }
+            });
+          });
+        }
+
+        return { open, get, set, del };
+      })();
+
+      const idbWriteQueue = [];
+      let idbFlushScheduled = false;
+      let idbDrainPromise = Promise.resolve();
+
+      function drainIdbWriteQueueNow() {
+        idbFlushScheduled = false;
+        if (!idbWriteQueue.length) return idbDrainPromise;
+        const batch = idbWriteQueue.splice(0, idbWriteQueue.length);
+        idbDrainPromise = idbDrainPromise.then(async () => {
+          for (let i = 0; i < batch.length; i++) {
+            const job = batch[i];
+            try {
+              if (job.op === 'del') {
+                await IDBStore.del(job.key);
+              } else {
+                await IDBStore.set(job.key, job.value);
+              }
+              if (job.resolve) job.resolve(true);
+            } catch (err) {
+              console.error('[IDBStore] queued write failed:', job.key, err);
+              if (!job.silent) {
+                showToast('⚠️ 本機大倉庫寫入異常，請立即下載完整備份檔！');
+              }
+              if (job.resolve) job.resolve(false);
+            }
+          }
+        });
+        return idbDrainPromise;
+      }
+
+      function enqueueIdbWrite(key, value, opts) {
+        const options = opts || {};
+        const op = options.op || 'set';
+        return new Promise((resolve) => {
+          const existingIdx = idbWriteQueue.findIndex(j => j.key === key);
+          if (existingIdx >= 0) {
+            const prev = idbWriteQueue[existingIdx];
+            if (prev.resolve) prev.resolve(true);
+            idbWriteQueue.splice(existingIdx, 1);
+          }
+          idbWriteQueue.push({ key, op, value, silent: Boolean(options.silent), resolve });
+          if (options.immediate) {
+            drainIdbWriteQueueNow();
+          } else if (!idbFlushScheduled) {
+            idbFlushScheduled = true;
+            const scheduleMicro = typeof queueMicrotask === 'function'
+              ? queueMicrotask
+              : (fn) => Promise.resolve().then(fn);
+            scheduleMicro(() => {
+              if (idbFlushScheduled) drainIdbWriteQueueNow();
+            });
+          }
+        });
+      }
+
+      window.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          if (typeof flushPendingWhiteboardNote === 'function') flushPendingWhiteboardNote();
+          drainIdbWriteQueueNow();
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (typeof flushPendingWhiteboardNote === 'function') flushPendingWhiteboardNote();
+        drainIdbWriteQueueNow();
+      });
       const CEFR_LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
       const CEFR_SCORE_MAP = { A0: 100, A1: 250, A2: 400, B1: 550, B2: 700, C1: 850, C2: 950 };
       const MISTAKE_CAUSES = [
@@ -286,6 +488,9 @@
       }
 
       function getSnapshots() {
+        if (storageBackend === 'idb') {
+          return Array.isArray(snapshotsCache) ? snapshotsCache.slice() : [];
+        }
         try {
           const raw = localStorage.getItem(SNAPSHOT_KEY);
           const arr = raw ? JSON.parse(raw) : [];
@@ -310,15 +515,23 @@
         }
         const snaps = getSnapshots();
         const candidate = [entry, ...snaps].slice(0, 5);
+        if (storageBackend === 'idb') {
+          snapshotsCache = candidate;
+          enqueueIdbWrite(SNAPSHOT_KEY, JSON.stringify(candidate), { silent: false });
+          return { ok: true, trimmed: false, count: candidate.length };
+        }
         try {
           localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(candidate));
+          snapshotsCache = candidate;
           return { ok: true, trimmed: false, count: candidate.length };
         } catch (e) {
           const prevRaw = (() => { try { return localStorage.getItem(SNAPSHOT_KEY); } catch (_) { return null; } })();
           try { localStorage.removeItem(SNAPSHOT_KEY); } catch (_) {}
           for (let k = Math.min(4, candidate.length); k >= 1; k--) {
             try {
-              localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(candidate.slice(0, k)));
+              const trimmedList = candidate.slice(0, k);
+              localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(trimmedList));
+              snapshotsCache = trimmedList;
               showToast(`⚠️ 本機空間吃緊，已自動清理最舊快照以保留最新安全快照（目前保留 ${k} 份）`);
               return { ok: true, trimmed: true, count: k };
             } catch (_) {}
@@ -341,7 +554,12 @@
           const latest = snaps.shift();
           const parsed = JSON.parse(latest.data);
           state = normalizeAndMergeSeeds(parsed);
-          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snaps));
+          snapshotsCache = snaps;
+          if (storageBackend === 'idb') {
+            enqueueIdbWrite(SNAPSHOT_KEY, JSON.stringify(snaps), { silent: true });
+          } else {
+            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snaps));
+          }
           resetViewUI();
           saveState();
           applyTheme();
@@ -947,7 +1165,8 @@
       }
 
       let bootCorruptionNotice = '';
-      let state = loadState();
+      let bootUpgradeNotice = '';
+      let state = defaultState();
       let db = null;
       let unsubscribeSync = null;
       let isRemoteApplying = false;
@@ -1471,6 +1690,11 @@
 
       function backupCorruptedRawState(raw) {
         if (!raw) return false;
+        if (storageBackend === 'idb') {
+          enqueueIdbWrite(CORRUPTED_BACKUP_KEY, String(raw), { silent: true });
+          bootCorruptionNotice = `⚠️ 偵測到本機存檔損毀，原始資料已自動備份至 ${CORRUPTED_BACKUP_KEY}（若有快照可至同步頁一鍵復原）`;
+          return true;
+        }
         try {
           localStorage.setItem(CORRUPTED_BACKUP_KEY, raw);
           bootCorruptionNotice = `⚠️ 偵測到本機存檔損毀，原始資料已自動備份至 ${CORRUPTED_BACKUP_KEY}（若有快照可至同步頁一鍵復原）`;
@@ -1481,11 +1705,9 @@
         }
       }
 
-      function loadState() {
-        let raw = null;
+      function parseStateFromRaw(raw) {
+        if (!raw) return defaultState();
         try {
-          raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return defaultState();
           const parsed = JSON.parse(raw);
           if (!parsed || typeof parsed !== 'object' || !parsed.spaces || !parsed.spaces.en) {
             backupCorruptedRawState(raw);
@@ -1498,36 +1720,67 @@
         }
       }
 
+      function loadState() {
+        let raw = null;
+        try {
+          raw = localStorage.getItem(STORAGE_KEY);
+        } catch (e) {
+          return defaultState();
+        }
+        return parseStateFromRaw(raw);
+      }
+
+      function persistMainStateToLocal(silent) {
+        let serialized = '';
+        try {
+          serialized = JSON.stringify(state);
+        } catch (e) {
+          if (!silent) showToast('⚠️ 資料序列化失敗，無法寫入本機存檔！');
+          return false;
+        }
+        lastKnownStateBytes = measureUtf8Bytes(serialized);
+        if (storageBackend === 'idb') {
+          enqueueIdbWrite(STORAGE_KEY, serialized, { silent: Boolean(silent) });
+          return true;
+        }
+        let savedOk = true;
+        try {
+          localStorage.setItem(STORAGE_KEY, serialized);
+        } catch (e) {
+          savedOk = false;
+          const snaps = getSnapshots();
+          if (snaps.length > 0) {
+            for (let k = snaps.length - 1; k >= 0; k--) {
+              try {
+                if (k === 0) {
+                  localStorage.removeItem(SNAPSHOT_KEY);
+                  snapshotsCache = [];
+                } else {
+                  const kept = snaps.slice(0, k);
+                  localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(kept));
+                  snapshotsCache = kept;
+                }
+                localStorage.setItem(STORAGE_KEY, serialized);
+                savedOk = true;
+                if (!silent) {
+                  showToast(`⚠️ 本機空間吃緊，已自動清理最舊快照以保存最新資料（目前保留 ${k} 份快照）`);
+                }
+                break;
+              } catch (_) {}
+            }
+          }
+          if (!savedOk && !silent) {
+            showToast('⚠️ 本機儲存空間不足，最新進度無法寫入本機，請先下載備份檔！');
+          }
+        }
+        return savedOk;
+      }
+
       function saveState(skipCloud) {
         if (!skipCloud && !isRemoteApplying) {
           state.localModifiedAt = Date.now();
         }
-        let savedOk = true;
-        let serialized = '';
-        try {
-          serialized = JSON.stringify(state);
-          localStorage.setItem(STORAGE_KEY, serialized);
-        } catch (e) {
-          savedOk = false;
-          if (serialized) {
-            const snaps = getSnapshots();
-            if (snaps.length > 0) {
-              for (let k = snaps.length - 1; k >= 0; k--) {
-                try {
-                  if (k === 0) localStorage.removeItem(SNAPSHOT_KEY);
-                  else localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snaps.slice(0, k)));
-                  localStorage.setItem(STORAGE_KEY, serialized);
-                  savedOk = true;
-                  showToast(`⚠️ 本機空間吃緊，已自動清理最舊快照以保存最新資料（目前保留 ${k} 份快照）`);
-                  break;
-                } catch (_) {}
-              }
-            }
-          }
-          if (!savedOk) {
-            showToast('⚠️ 本機儲存空間不足，最新進度無法寫入本機，請先下載備份檔！');
-          }
-        }
+        const savedOk = persistMainStateToLocal(false);
         if (!skipCloud && !isRemoteApplying && state.syncKey && db) {
           scheduleCloudPush(true);
         }
@@ -2296,7 +2549,7 @@
             state.localModifiedAt = 0;
           }
           declinedRemoteKeyTs = '';
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          persistMainStateToLocal(true);
           updateSyncIndicator('synced', `已同步 · ${key}`);
           if (!silent) showToast('已成功同步至雲端');
           if (hasQueuedSilentPush && (state.localModifiedAt || 0) > (state.lastSyncAt || 0)) {
@@ -2312,7 +2565,7 @@
           if (lastPushedTs === now) lastPushedTs = 0;
           if (!state.localModifiedAt) {
             state.localModifiedAt = now;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            persistMainStateToLocal(true);
           }
           lastFailedAutoSyncTs = state.localModifiedAt;
           const errInfo = classifyCloudUploadError(err);
@@ -7257,6 +7510,7 @@
                 </div>
                 <button id="test-3-accents" class="btn-ghost w-full py-2 text-xs font-semibold accent">🔊 試聽：美 → 英 自然發音</button>
                 <div id="voice-status-box" class="text-[11px] muted card-2 p-2.5 space-y-1"></div>
+                <div id="storage-status-box" class="text-[11px] muted card-2 p-2.5 space-y-1"></div>
                 <div class="grid grid-cols-2 gap-2">
                   <button id="export-backup-btn" class="btn-ghost py-2.5 text-xs font-semibold">下載完整備份 (.json)</button>
                   <button id="copy-report-btn-2" class="btn-ghost py-2.5 text-xs font-semibold accent">複製學習回報</button>
@@ -7449,6 +7703,32 @@
             return `<div>${label}：${v ? `<strong style="color: var(--ok);">${esc(v.name)}</strong>` : '<span style="color: var(--warn);">此瀏覽器未偵測到（建議改用 Edge）</span>'}</div>`;
           };
           vBox.innerHTML = fmt('en-US', '🇺🇸 美音') + fmt('en-GB', '🇬🇧 英音');
+        }
+        const sBox = document.getElementById('storage-status-box');
+        if (sBox) {
+          const engineHtml = storageBackend === 'idb'
+            ? `<div>🗄️ 本機儲存引擎：<strong style="color: var(--ok);">IndexedDB 大倉庫（支援多語言大容量擴充）</strong></div>`
+            : `<div>🗄️ 本機儲存引擎：<strong style="color: var(--warn);">localStorage 相容模式（瀏覽器未開放 IndexedDB）</strong></div>`;
+          const curStateBytes = lastKnownStateBytes > 0 ? lastKnownStateBytes : measureUtf8Bytes(JSON.stringify(state));
+          const curSnaps = getSnapshots();
+          const snapsBytes = curSnaps.reduce((acc, sn) => acc + (sn && sn.data ? measureUtf8Bytes(sn.data) : 0), 0);
+          const totalMb = ((curStateBytes + snapsBytes) / (1024 * 1024)).toFixed(2);
+          const spaceCount = Object.keys((state && state.spaces) || {}).length;
+          const snapCount = curSnaps.length;
+          sBox.innerHTML = engineHtml +
+            `<div>📦 目前資料約 <strong>${totalMb} MB</strong>（${spaceCount} 個語言空間 · ${snapCount} 份安全快照）<span id="storage-quota-extra"></span></div>`;
+          if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.estimate === 'function') {
+            navigator.storage.estimate().then((est) => {
+              const extraEl = document.getElementById('storage-quota-extra');
+              if (!extraEl || !est || !Number.isFinite(est.quota) || est.quota <= 0) return;
+              const availBytes = Math.max(0, est.quota - (Number(est.usage) || 0));
+              const gb = availBytes / (1024 * 1024 * 1024);
+              const quotaLabel = gb >= 1
+                ? `${gb.toFixed(1)} GB`
+                : `${Math.max(1, Math.round(availBytes / (1024 * 1024)))} MB`;
+              extraEl.textContent = ` · 可用配額約 ${quotaLabel}`;
+            }).catch(() => {});
+          }
         }
         document.getElementById('test-3-accents').addEventListener('click', () => {
           speakBothAccents('Please confirm your reservation before departure.');
@@ -7779,16 +8059,100 @@
         }
       });
 
-      // Init
-      applyTheme();
-      const bootRebalancedCount = rebalanceOverdueSrsIntervals('all');
-      switchTab(state.activeTab || 'home');
-      initFirebase();
-      if (bootCorruptionNotice) {
-        showToast(bootCorruptionNotice);
-      } else if (bootRebalancedCount > 0) {
-        showToast(`已自動校正 ${bootRebalancedCount} 個異常天數單字，分散排入未來 7–30 天複習`);
+      // Init (v4.5 Async IndexedDB Bootstrap + One-Time Verified Migration)
+      async function bootstrapApp() {
+        let useIdb = false;
+        let rawState = null;
+        let rawSnaps = null;
+
+        const conn = await IDBStore.open();
+        if (conn) {
+          try {
+            rawState = await IDBStore.get(STORAGE_KEY);
+            rawSnaps = await IDBStore.get(SNAPSHOT_KEY);
+            useIdb = true;
+          } catch (readErr) {
+            console.warn('[IDBStore] initial read failed, falling back to localStorage:', readErr);
+            useIdb = false;
+          }
+        }
+
+        if (useIdb) {
+          storageBackend = 'idb';
+          if (rawState === null || rawState === undefined) {
+            let legacyState = null;
+            let legacySnaps = null;
+            try { legacyState = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+            try { legacySnaps = localStorage.getItem(SNAPSHOT_KEY); } catch (_) {}
+            if (legacyState !== null && legacyState !== '') {
+              try {
+                await IDBStore.set(STORAGE_KEY, legacyState);
+                if (legacySnaps !== null && legacySnaps !== '') {
+                  await IDBStore.set(SNAPSHOT_KEY, legacySnaps);
+                }
+                const verifyState = await IDBStore.get(STORAGE_KEY);
+                const hasLegacySnaps = legacySnaps !== null && legacySnaps !== '';
+                const verifySnaps = hasLegacySnaps ? await IDBStore.get(SNAPSHOT_KEY) : '';
+                const stateVerified = typeof verifyState === 'string' && verifyState.length === legacyState.length;
+                const snapsVerified = !hasLegacySnaps || (typeof verifySnaps === 'string' && verifySnaps.length === legacySnaps.length);
+                if (stateVerified && snapsVerified) {
+                  rawState = verifyState;
+                  if (hasLegacySnaps) rawSnaps = verifySnaps;
+                  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+                  try { localStorage.removeItem(SNAPSHOT_KEY); } catch (_) {}
+                  bootUpgradeNotice = '🚀 已無痛升級至 v4.5 IndexedDB 大倉庫！原有進度與快照已安全搬家';
+                } else {
+                  throw new Error('IDB read-back length mismatch');
+                }
+              } catch (migErr) {
+                console.warn('[IDBStore] migration verification failed, staying on localStorage:', migErr);
+                storageBackend = 'localStorage';
+                rawState = legacyState;
+                rawSnaps = legacySnaps;
+              }
+            }
+          }
+        } else {
+          storageBackend = 'localStorage';
+          try { rawState = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+          try { rawSnaps = localStorage.getItem(SNAPSHOT_KEY); } catch (_) {}
+        }
+
+        if (typeof rawSnaps === 'string' && rawSnaps) {
+          try {
+            const parsedSnaps = JSON.parse(rawSnaps);
+            snapshotsCache = Array.isArray(parsedSnaps) ? parsedSnaps : [];
+          } catch (_) {
+            snapshotsCache = [];
+          }
+        } else if (Array.isArray(rawSnaps)) {
+          snapshotsCache = rawSnaps;
+        } else {
+          snapshotsCache = [];
+        }
+
+        state = parseStateFromRaw(rawState);
+        lastKnownStateBytes = (typeof rawState === 'string' && rawState)
+          ? measureUtf8Bytes(rawState)
+          : measureUtf8Bytes(JSON.stringify(state));
+
+        applyTheme();
+        const bootRebalancedCount = rebalanceOverdueSrsIntervals('all');
+        switchTab(state.activeTab || 'home');
+        initFirebase();
+        if (bootCorruptionNotice) {
+          showToast(bootCorruptionNotice);
+        } else if (bootUpgradeNotice && bootRebalancedCount > 0) {
+          showToast(`${bootUpgradeNotice}（並自動校正 ${bootRebalancedCount} 個異常天數單字，分散排入未來 7–30 天複習）`);
+        } else if (bootUpgradeNotice) {
+          showToast(bootUpgradeNotice);
+        } else if (bootRebalancedCount > 0) {
+          showToast(`已自動校正 ${bootRebalancedCount} 個異常天數單字，分散排入未來 7–30 天複習`);
+        }
       }
+
+      window.__flushIdbWrites = drainIdbWriteQueueNow;
+      window.__appBootReady = bootstrapApp();
     })();
   </script>
 </body>
