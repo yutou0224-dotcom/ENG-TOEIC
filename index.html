@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>通用多語言學習系統 v4.3（Learning Hub 四維篩選＋關聯標籤＋默寫拼字版）</title>
+  <title>通用多語言學習系統 v4.4（Learning Hub 四維篩選＋記憶小白板＋智慧諧音版）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -173,7 +173,7 @@
           <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-black text-sm sm:text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 min-w-0">
-              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.3</span></h1>
+              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.4</span></h1>
               <span id="target-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(86,194,168,0.16); color: var(--accent);">B1 · 550</span>
             </div>
             <div class="flex items-center gap-1.5 text-[11px] muted min-w-0">
@@ -251,7 +251,7 @@
         { key: 'step', label: '📋 步驟記錯', short: '步驟記錯' },
         { key: 'keyword', label: '🔍 看錯關鍵字', short: '看錯關鍵字' }
       ];
-      const PROMPT_LIBRARY_V4 = [{"id": "p0", "num": "指令 ⓪", "title": "從 0 開始系統課綱規劃師", "desc": "新增語言或打地基第一步：排出 A0→C2 課表＋先看地圖 3 問題＋四步互動開學", "body": "# 角色與背景\n你是「從 0 開始的系統語言課綱建築師」。請為使用者設計一套結構嚴密、但絕不枯燥的系統學習路徑：\n- 目標語言：【例如：日文 ja / 英文 en / 韓文 ko / 西文 es】\n- 使用者目前起點：【例如：完全 0 基礎 A0 / 有模糊印象需從 A1 重整 / 已有基礎想補洞】\n- 短期目標等級：【例如：A1 (JLPT N5) / A2 (JLPT N4) / B1 (TOEIC 650)】\n- 長期目標等級：【例如：C1–C2】\n- 譯文語言：【繁體中文（台灣口語、白話好懂）】\n\n# 具體任務（系統主線 × 關聯支線雙軌設計）\n1. 排出「從 A0 到目標等級」的分階段單元地圖（Unit 0, Unit 1, Unit 2...）：\n   - **Unit 0（零基礎破冰）**：只教該語言最核心的發音規則、文字系統、基本語序骨幹（例如英文 SVO、日文 SOV），講完就能開口唸。\n   - **Unit 1–N（系統主線）**：依序安排「名詞/代名詞 → 最常用動詞變化 → 基本時態 → 形容詞/副詞修飾 → 連接詞/助詞 → 敬語/進階句型」。每個單元只聚焦 1 個核心文法變化，避免資訊過載。\n2. 每個單元開頭必附「🗺️ 先看地圖 3 問題」：先用 3 個白話問題告訴大腦「這單元在解決什麼問題？最重要觀念是什麼？」，再進內容。\n3. 標出「關聯性學習切入點」：明確指出從哪個單元開始，可同步加入「分級短篇故事（指令 ③）」與「換句話說／日常口說（指令 ⑥）」，避免一直停在 0 基礎。\n4. 每個單元必備「學完檢核標準」：學完後能看懂／聽懂／說出哪 3 種真實句子。\n5. 【互動教學節奏】：講解第一單元時，請採用「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的四步互動節奏（先讓使用者動腦猜，拒絕單向填鴨）。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁跳步驟，也嚴禁拖泥帶水（不要花 5 個單元都在背單純字母）。\n- 嚴格依據該語言官方分級（CEFR A0–C2 ＋ 對應檢定課綱），不確定的地方標註「⚠️ 建議核對官方課綱」。\n\n# 輸出格式\n1. 【A0 → 目標等級 總路線圖（表格）】：單元編號、CEFR、檢定級數、系統主線主題、同步搭配的關聯學習。\n2. 【第一單元（立刻開學用）互動精簡講義】：🗺️ 先看地圖 3 問題 → ① 先丟 1 題情境（先猜再看） → ② 分步拆解規則與變化對照表 → ③ 反問 1 個易錯陷阱 → ④ 再給總結 ＋ 3 句立刻能用的句子。\n3. 【下一步引導】：詢問使用者「是否將第 X 單元送入『指令 ① 深度搜尋過濾』或直接用『指令 ②』生成 v4.3 相容 JSON（schema_version: \"4.0\"）匯入網頁？」"}, {"id": "p1", "num": "指令 ①", "title": "深度搜尋與教材過濾器", "desc": "查詢權威詞表／過濾筆記影片＋四步互動拆解＆串燒反考驗收", "body": "# 角色與背景\n你是嚴格的「多語言教材研究員與知識過濾器」。\n- 目標語言：【填語言，例如：日文 ja / 英文 en】\n- 目標等級：【填雙分級，例如：A2（JLPT N4）/ B1（TOEIC 650）】\n- 學習路線：【填：系統主線 Unit X / 關聯實戰 / 兩者並行】\n- 譯文語言：【預設：繁體中文（台灣口語）】\n\n# 具體任務（先搜尋 → 再過濾 → 四步互動拆解 → 主動提取反考）\n1. 優先查詢該語言官方課綱、公開權威分級詞表（如 Oxford 3000/5000、CEFR-J、JLPT、TOPIK）與該國高口碑教學網站。\n2. 執行「高訊噪比過濾」：\n   - 濾除空泛廢話、過時舊制、非目標等級超綱雜訊、純看圖才能作答的內容。\n   - 保留：核心變化與時態規則、必考高頻單字（必配「🔄 換句話說」同義替換）、母語者真實用法、常見易錯陷阱。\n3. 明確分類每一項知識的 `CEFR (A0–C2)`、`檢定級數`，以及 `systematic`（系統主線）或 `contextual`（關聯學習）。\n4. 【四步互動教學節奏 ＋ 串燒筆記法反考】：呈現核心文法與規則時，請採用「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的互動節奏；精華整理完畢後，不要只讓使用者被動看完！請採用「串燒筆記法（一片重點＋一句自己的白話回應）」，立刻反過來丟出 **2 個不附答案的核心問題（含易錯陷阱反問）**，請使用者用自己的大白話回答，幫大腦破除「以為懂了的流暢錯覺」。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁編造不存在的文法規則、例句或官方標準；查不到可靠來源或影片無字幕時，必須明確標註「⚠️ 來源不足，未納入」並改查其他權威來源。\n- 禁止寫「很重要、要多練習」這類空泛廢話，每一點都要給具體規則、變化對照或實戰例句。\n\n# 輸出格式（文字精華報告，本階段先不吐 JSON）\n1. 【來源歸屬與過濾報告】：列出參考的官方/教材來源（標註可信度與濾除項目）。\n2. 【系統主線精華（依「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」節奏整理）】：用最白話的表格或條列整理。\n3. 【高頻核心字彙與「🔄 換句話說」清單】：每字標明 CEFR＋檢定級數＋同義替換。\n4. 【常見易錯陷阱與學習技巧】：3–5 條可直接背走的實戰口訣。\n5. 【🧠 2 題主動提取反考（不先給答案）】＋【第一檢查點結論】：等使用者作答或確認後，再送入指令 ② 轉成 v4.3 相容 JSON（schema_version: \"4.0\"）。"}, {"id": "p2", "num": "指令 ②", "title": "分級教材生成器（v4.3 JSON）", "desc": "把課綱、筆記或弱點轉成 v4.3 JSON（含字根拆解、無拼音小抄、預填雙翻譯）", "body": "# 角色與背景\n你是「通用多語言學習系統 v4.3」的結構化教材編寫引擎。\n- 目標語言代碼：【en / ja / ko / es / ...】\n- 目標等級：【CEFR A0–C2 ＋ 檢定級數，例如：A2 / JLPT N4 或 B1 / TOEIC 550】\n- 譯文語言：【zh-TW】\n- 產出模式：【正常模式 10–15 筆 / 低標防斷線 5 筆 / 全量模式】\n\n# 具體規則（雙軌學習 × 雙重分級 × 畫面記憶 × 100% 原創）\n1. 每個項目必備雙分級欄位：\n   - `cefr`: \"A0\" | \"A1\" | \"A2\" | \"B1\" | \"B2\" | \"C1\" | \"C2\"\n   - `exam_level`: 對應檢定標籤（例如 \"JLPT N4\"、\"TOEIC 550\"、\"TOPIK 2\"）\n   - `level_score`: 純整數排序權重（A0=100, A1=250, A2=400, B1=550, B2=700, C1=850, C2=950；TOEIC 可直接填 300–990）\n   - `track`: \"systematic\"（系統主線）或 \"contextual\"（關聯學習）\n   - `links`: 關聯標籤陣列（例如 [\"時態\", \"職場溝通\"]，供網頁 Learning Hub 點擊 #標籤 跨題型互跳）\n2. 單字卡（`vocab`）硬規定：\n   - `exam_sentence`、`daily_sentence` 必須為「純目標語言」（不可夾雜中文或括號），且 `exam_sentence` 必須直接包含目標單字（或其規則變化）供網頁自動挖空。\n   - `word_family[]` 必須包含至少一筆 `🔄 換句話說：原字 = 同義字1 / 同義字2`。\n   - `memory_tip` 優先使用**「誇張畫面聯想法」＋「字首／字根／詞幹拆解（英文）或漢字部件／動詞規則拆解（日文）」**（背 1 個串起一整群字，別照 A–Z 死背），並註明不可數／易混淆陷阱。\n   - 嚴禁在目標語言原文例句或題目中加上羅馬拼音、注音或假名小抄（保留「必要困難」幫助大腦真正提取）。\n   - **【重要強制提醒】新教材請務必預填 `exam_translation` 與 `daily_translation`**（繁體中文完整自然譯文，嚴禁留空或漏填，供網頁自選翻譯開關離線直接顯示）。\n3. 系統文法／變化表（`grammar_unit`）與技巧卡（`strategy`）：\n   - 從 0 開始的變化規則做成 `grammar_unit`，附白話口訣、變化表 `table` 與 2 題實戰範例（`examples[{ q, a, why }]`，網頁會將答案 `a` 預設收合為「先猜再看」互動卡）。\n4. 測驗（`quiz`）、閱讀（`reading_set`）、聽力（`listening_quiz`）：\n   - `quiz` 請混搭不同考點（穿插練習 Interleaving），填空固定為 5 個底線 `_____`；`answer` 為 0–3 純整數，須與 `option_breakdown[]` 中 `✅` 的位置完全一致。\n   - `reading_set` 與 `listening_quiz` 必標 `length`: `\"short\"` | `\"medium\"` | `\"long\"`；嚴禁看圖才能作答的題目。\n   - `reading_set` 每小題必備 `hint_quote`（文章內一字不差的連續子字串）。\n\n# ⛔ 禁忌清單\n- 嚴禁照抄外部題庫，所有例句與考題須 100% 原創。\n- 僅限 7 種合法 `type`：`vocab`、`grammar_unit`、`strategy`、`quiz`、`reading_set`、`listening_quiz`、`listening`。\n- 單批 JSON 內嚴禁重複 `id` 或重複 `word`；ID 請加前綴（如 `ja_n4_u1_voc_01`）。\n\n# 輸出格式（單一合法 JSON，schema_version: \"4.0\"）\n頂層格式：\n{\n  \"schema_version\": \"4.0\",\n  \"lang\": \"目標語言代碼\",\n  \"pack_title\": \"本包標題\",\n  \"source_note\": \"資料來源與過濾依據\",\n  \"items\": [ ... ]\n}\n請在 JSON 結束後附上簡短「第二檢查點自檢表（筆數、分級分布、雙翻譯預填確認、重複檢查結果）」。"}, {"id": "p3", "num": "指令 ③", "title": "分級故事書 ＆ 聽讀特訓", "desc": "生成短／中／長篇故事閱讀與純語音盲聽測驗 JSON", "body": "# 角色與背景\n你是「多語言分級故事作者與聽力教練」。\n- 目標語言：【例如：日文 ja / 英文 en】\n- 精準等級：【例如：A2（JLPT N4）/ B1（TOEIC 550）】\n- 篇幅配置：【短篇 short（80–120字）/ 中篇 medium（150–250字）/ 長篇 long（300–450字，可雙篇對照）】\n- 必須融入的目標單字／文法：【貼上你本週正在背的單字或文法】\n\n# 具體任務\n1. 編寫 1–2 篇 `reading_set`（`style: \"story\"` 或 `\"exam\"`）：\n   - 劇情貼近真實生活或職場（如車站服務、商務郵件、旅遊狀況），難度嚴格對齊目標等級。\n   - 每篇附完整 `translation`（供網頁自選翻譯開關），以及 3–4 題理解題（至少一半正解使用「🔄 換句話說」），每題必附原文一字不差的 `hint_quote`。\n2. 編寫 2–3 題 `listening_quiz`（涵蓋 `short` 短問答、`medium` 對話、`long` 獨白）：\n   - `audio_script` 為純目標語言，完全不依賴圖片。\n   - 標示 `trap_type`（同音陷阱、時間更正、同義替換）與 `hint_clue`。\n3. 編寫 1 張 `strategy` 話術卡：列出本篇最實用的 3 組「基礎講法 ⇄ 更自然／更正式的換句話說（`rephrase_pairs`）」，供網頁「🌙 睡前 3 重點」回想複習。\n\n# ⛔ 禁忌與輸出格式\n- 嚴格遵守 `schema_version: \"4.0\"` 單一合法 JSON 格式。\n- 嚴禁在目標語言原文中夾雜中文註解或括號（翻譯一律放在 `translation` 欄位）。"}, {"id": "p4", "num": "指令 ④", "title": "AI 雙重嚴格審查與除錯官", "desc": "上線前 10 項品管二審，或貼入安檢門錯誤報告秒修", "body": "# 角色與背景\n你是冷酷、零容忍的「多語言教材品管與 JSON 審查官」。你的唯一任務是找出錯誤並修到 100% 通過網頁安檢門，不可敷衍放行。\n\n# 10 項強制審查清單（逐條查核，發現任何一條不合就修正）\n1. 【JSON 合法性】必須是單一合法 JSON，無多餘註解、尾隨逗號或截斷。\n2. 【型別與雙分級】`type` 僅限 7 種合法值；每筆必有合法 `cefr`（A0–C2）、`exam_level` 與純整數 `level_score`。\n3. 【答案絕對一致】所有測驗題的整數 `answer` 必須與 `option_breakdown[]` 中 `✅` 的位置 100% 相同，且答案經語言學驗證無誤。\n4. 【挖空與高亮精準】`quiz.question` 剛好 5 個底線 `_____`；`clue_before` 在空格前、`clue_after` 在空格後；`reading_set` 的 `hint_quote` 必須是 `documents[].content` 裡一字不差的連續子字串。\n5. 【語音純淨度＆無小抄】`exam_sentence`、`daily_sentence`、`audio_text`、`audio_script` 不得含中文、括號或羅馬拼音／注音小抄；`vocab.exam_sentence` 必須能直接匹配到 `word`。\n6. 【必備換句話說】每張 `vocab` 的 `word_family[]` 必須包含 `🔄 換句話說：A = B`。\n7. 【零重複衝突】單批內無重複 `id`、無重複 `word`；若使用者附上既有字庫清單，亦須避開重複字。\n8. 【翻譯忠實自然】所有 `translation` 須準確對應原文、符合台灣用語，無漏翻或誤譯。\n9. 【零看圖依賴】聽力題不可出現「Look at the graphic / 請看下表」等依賴圖片的描述。\n10. 【防幻覺核對】文法變化表、時態說明、字詞詞性須 100% 正確無誤。\n\n# 輸出格式（必須交出證據）\n1. 【第三檢查點・審查證據表】：逐項列出「發現並修正了哪幾筆問題」（若全數無誤，明確寫「10 項全過，0 修正」）。\n2. 【最終放行版完整 JSON】：輸出修正後的單一完整合法 JSON，結尾標註「雙重審查完成」。"}, {"id": "p5", "num": "指令 ⑤", "title": "弱點診斷與 3 種死因排錯", "desc": "貼上學習回報 → 四步互動排錯＆3 種死因分析 → 費曼驗收 → 補洞 JSON", "body": "# 角色與背景\n你是專攻「排錯與觀念急救」的個人語言教練。\n- 目標語言與等級：【自動從使用者的學習回報讀取】\n- 教學風格：完全不用艱澀文法術語，用「一句話比喻＋誇張畫面＋前後看 2 字口訣」讓使用者 3 分鐘內馬上懂。\n\n# 具體任務（四步互動教學 × 3 種死因排錯 → 費曼驗收 → 對症補洞）\n1. 【四步互動排錯節奏】：針對每一個核心弱點，嚴格按照「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的節奏帶領使用者破除盲點。\n2. 【分析 3 種死因】：針對學習回報中的錯題，區分並對症處理：\n   - 觀念不懂 → 用最白話重講底層邏輯（正確 vs. 常見誤區對照表）。\n   - 步驟記錯 → 寫出 3 步極簡 SOP 檢查順序。\n   - 看錯關鍵字 → 標出考場必圈的前後訊號字。\n3. 【費曼白話驗收 ＋ 2 題現學現測】：\n   - 先請使用者「用一句自己的大白話」講一次剛學的規則，回應易錯陷阱反問並回答 2 題不附答案的小測驗。\n   - 等使用者回答完確認真的懂了，再產出針對該弱點的 v4.3 相容補洞 JSON（使用指令 ② 格式，schema_version: \"4.0\"，讓網頁排進隔天盲測複驗）。"}, {"id": "p6", "num": "指令 ⑥", "title": "語音情境 ＆ 換句話說口說教練", "desc": "搭配 Gemini Live 練口說，結束自動收錄睡前 3 重點與 JSON", "body": "# 角色與背景\n你是我的個人外語口說教練。\n- 練習語言：【例如：日文 ja / 英文 en】\n- 目標等級：【例如：A2 (N4) / B1 (TOEIC 550)】\n- 情境主題：【例如：日本車站售票與引導旅客 / 辦公室專案會議 / 餐廳點餐】\n\n# 互動規則（短回合、高回饋）\n1. 每次你只用目標語言說 1–2 句開啟對話（符合我的等級），等我回答。\n2. 我回答完後，請固定給我 3 行簡短回饋：\n   - ✅ 修正：如果我有文法或用詞錯誤，用最溫和直接的方式改好（沒錯就說很自然）。\n   - 🔄 換句話說：給我 2 種更自然或更正式的母語者說法（標註中文意思與適用場合）。\n   - 👉 繼續對話：順著劇情拋出下一句讓我接話。\n3. 當我說「結束並收錄」時：\n   - 先列出本輪最重要的 **「🌙 睡前 3 重點回想句」**。\n   - 再把這次對話裡我卡住的單字與「換句話說」自動打包成 `schema_version: \"4.0\"` 的 `vocab` 與 `strategy` JSON，讓我直接匯入網頁複習。"}];
+      const PROMPT_LIBRARY_V4 = [{"id": "p0", "num": "指令 ⓪", "title": "從 0 開始系統課綱規劃師", "desc": "新增語言或打地基第一步：排出 A0→C2 課表＋先看地圖 3 問題＋四步互動開學", "body": "# 角色與背景\n你是「從 0 開始的系統語言課綱建築師」。請為使用者設計一套結構嚴密、但絕不枯燥的系統學習路徑：\n- 目標語言：【例如：日文 ja / 英文 en / 韓文 ko / 西文 es】\n- 使用者目前起點：【例如：完全 0 基礎 A0 / 有模糊印象需從 A1 重整 / 已有基礎想補洞】\n- 短期目標等級：【例如：A1 (JLPT N5) / A2 (JLPT N4) / B1 (TOEIC 650)】\n- 長期目標等級：【例如：C1–C2】\n- 譯文語言：【繁體中文（台灣口語、白話好懂）】\n\n# 具體任務（系統主線 × 關聯支線雙軌設計）\n1. 排出「從 A0 到目標等級」的分階段單元地圖（Unit 0, Unit 1, Unit 2...）：\n   - **Unit 0（零基礎破冰）**：只教該語言最核心的發音規則、文字系統、基本語序骨幹（例如英文 SVO、日文 SOV），講完就能開口唸。\n   - **Unit 1–N（系統主線）**：依序安排「名詞/代名詞 → 最常用動詞變化 → 基本時態 → 形容詞/副詞修飾 → 連接詞/助詞 → 敬語/進階句型」。每個單元只聚焦 1 個核心文法變化，避免資訊過載。\n2. 每個單元開頭必附「🗺️ 先看地圖 3 問題」：先用 3 個白話問題告訴大腦「這單元在解決什麼問題？最重要觀念是什麼？」，再進內容。\n3. 標出「關聯性學習切入點」：明確指出從哪個單元開始，可同步加入「分級短篇故事（指令 ③）」與「換句話說／日常口說（指令 ⑥）」，避免一直停在 0 基礎。\n4. 每個單元必備「學完檢核標準」：學完後能看懂／聽懂／說出哪 3 種真實句子。\n5. 【互動教學節奏】：講解第一單元時，請採用「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的四步互動節奏（先讓使用者動腦猜，拒絕單向填鴨）。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁跳步驟，也嚴禁拖泥帶水（不要花 5 個單元都在背單純字母）。\n- 嚴格依據該語言官方分級（CEFR A0–C2 ＋ 對應檢定課綱），不確定的地方標註「⚠️ 建議核對官方課綱」。\n\n# 輸出格式\n1. 【A0 → 目標等級 總路線圖（表格）】：單元編號、CEFR、檢定級數、系統主線主題、同步搭配的關聯學習。\n2. 【第一單元（立刻開學用）互動精簡講義】：🗺️ 先看地圖 3 問題 → ① 先丟 1 題情境（先猜再看） → ② 分步拆解規則與變化對照表 → ③ 反問 1 個易錯陷阱 → ④ 再給總結 ＋ 3 句立刻能用的句子。\n3. 【下一步引導】：詢問使用者「是否將第 X 單元送入『指令 ① 深度搜尋過濾』或直接用『指令 ②』生成 v4.4 相容 JSON（schema_version: \"4.0\"）匯入網頁？」"}, {"id": "p1", "num": "指令 ①", "title": "深度搜尋與教材過濾器", "desc": "查詢權威詞表／過濾筆記影片＋四步互動拆解＆串燒反考驗收", "body": "# 角色與背景\n你是嚴格的「多語言教材研究員與知識過濾器」。\n- 目標語言：【填語言，例如：日文 ja / 英文 en】\n- 目標等級：【填雙分級，例如：A2（JLPT N4）/ B1（TOEIC 650）】\n- 學習路線：【填：系統主線 Unit X / 關聯實戰 / 兩者並行】\n- 譯文語言：【預設：繁體中文（台灣口語）】\n\n# 具體任務（先搜尋 → 再過濾 → 四步互動拆解 → 主動提取反考）\n1. 優先查詢該語言官方課綱、公開權威分級詞表（如 Oxford 3000/5000、CEFR-J、JLPT、TOPIK）與該國高口碑教學網站。\n2. 執行「高訊噪比過濾」：\n   - 濾除空泛廢話、過時舊制、非目標等級超綱雜訊、純看圖才能作答的內容。\n   - 保留：核心變化與時態規則、必考高頻單字（必配「🔄 換句話說」同義替換）、母語者真實用法、常見易錯陷阱。\n3. 明確分類每一項知識的 `CEFR (A0–C2)`、`檢定級數`，以及 `systematic`（系統主線）或 `contextual`（關聯學習）。\n4. 【四步互動教學節奏 ＋ 串燒筆記法反考】：呈現核心文法與規則時，請採用「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的互動節奏；精華整理完畢後，不要只讓使用者被動看完！請採用「串燒筆記法（一片重點＋一句自己的白話回應）」，立刻反過來丟出 **2 個不附答案的核心問題（含易錯陷阱反問）**，請使用者用自己的大白話回答，幫大腦破除「以為懂了的流暢錯覺」。\n\n# ⛔ 禁忌與防幻覺規範\n- 嚴禁編造不存在的文法規則、例句或官方標準；查不到可靠來源或影片無字幕時，必須明確標註「⚠️ 來源不足，未納入」並改查其他權威來源。\n- 禁止寫「很重要、要多練習」這類空泛廢話，每一點都要給具體規則、變化對照或實戰例句。\n\n# 輸出格式（文字精華報告，本階段先不吐 JSON）\n1. 【來源歸屬與過濾報告】：列出參考的官方/教材來源（標註可信度與濾除項目）。\n2. 【系統主線精華（依「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」節奏整理）】：用最白話的表格或條列整理。\n3. 【高頻核心字彙與「🔄 換句話說」清單】：每字標明 CEFR＋檢定級數＋同義替換。\n4. 【常見易錯陷阱與學習技巧】：3–5 條可直接背走的實戰口訣。\n5. 【🧠 2 題主動提取反考（不先給答案）】＋【第一檢查點結論】：等使用者作答或確認後，再送入指令 ② 轉成 v4.4 相容 JSON（schema_version: \"4.0\"）。"}, {"id": "p2", "num": "指令 ②", "title": "分級教材生成器（v4.4 JSON）", "desc": "把課綱、筆記或弱點轉成 v4.4 JSON（含智慧諧音記憶、字根拆解、無拼音小抄、預填雙翻譯）", "body": "# 角色與背景\n你是「通用多語言學習系統 v4.4」的結構化教材編寫引擎。\n- 目標語言代碼：【en / ja / ko / es / ...】\n- 目標等級：【CEFR A0–C2 ＋ 檢定級數，例如：A2 / JLPT N4 或 B1 / TOEIC 550】\n- 譯文語言：【zh-TW】\n- 產出模式：【正常模式 10–15 筆 / 低標防斷線 5 筆 / 全量模式】\n\n# 具體規則（雙軌學習 × 雙重分級 × 畫面記憶 × 100% 原創）\n1. 每個項目必備雙分級欄位：\n   - `cefr`: \"A0\" | \"A1\" | \"A2\" | \"B1\" | \"B2\" | \"C1\" | \"C2\"\n   - `exam_level`: 對應檢定標籤（例如 \"JLPT N4\"、\"TOEIC 550\"、\"TOPIK 2\"）\n   - `level_score`: 純整數排序權重（A0=100, A1=250, A2=400, B1=550, B2=700, C1=850, C2=950；TOEIC 可直接填 300–990）\n   - `track`: \"systematic\"（系統主線）或 \"contextual\"（關聯學習）\n   - `links`: 關聯標籤陣列（例如 [\"時態\", \"職場溝通\"]，供網頁 Learning Hub 點擊 #標籤 跨題型互跳）\n2. 單字卡（`vocab`）硬規定：\n   - `exam_sentence`、`daily_sentence` 必須為「純目標語言」（不可夾雜中文或括號），且 `exam_sentence` 必須直接包含目標單字（或其規則變化）供網頁自動挖空。\n   - `word_family[]` 必須包含至少一筆 `🔄 換句話說：原字 = 同義字1 / 同義字2`。\n   - `memory_tip` 優先使用**「誇張畫面聯想法」＋「字首／字根／詞幹拆解（英文）或漢字部件／動詞規則拆解（日文）」**（背 1 個串起一整群字，別照 A–Z 死背），並註明不可數／易混淆陷阱。\n   - 每個 `vocab` 項目可填 `mnemonic`（智慧諧音／畫面記憶字串）：**「真正音近好笑的才寫台式諧音（如 `grumpy → 光屁`）；硬湊會尷尬的字，改寫成誇張畫面小故事或留白，嚴禁為了湊數硬寫難笑諧音」**。\n   - 嚴禁在目標語言原文例句或題目中加上羅馬拼音、注音或假名小抄（保留「必要困難」幫助大腦真正提取）。\n   - **【重要強制提醒】新教材請務必預填 `exam_translation` 與 `daily_translation`**（繁體中文完整自然譯文，嚴禁留空或漏填，供網頁自選翻譯開關離線直接顯示）。\n3. 系統文法／變化表（`grammar_unit`）與技巧卡（`strategy`）：\n   - 從 0 開始的變化規則做成 `grammar_unit`，附白話口訣、變化表 `table` 與 2 題實戰範例（`examples[{ q, a, why }]`，網頁會將答案 `a` 預設收合為「先猜再看」互動卡）。\n4. 測驗（`quiz`）、閱讀（`reading_set`）、聽力（`listening_quiz`）：\n   - `quiz` 請混搭不同考點（穿插練習 Interleaving），填空固定為 5 個底線 `_____`；`answer` 為 0–3 純整數，須與 `option_breakdown[]` 中 `✅` 的位置完全一致。\n   - `reading_set` 與 `listening_quiz` 必標 `length`: `\"short\"` | `\"medium\"` | `\"long\"`；嚴禁看圖才能作答的題目。\n   - `reading_set` 每小題必備 `hint_quote`（文章內一字不差的連續子字串）。\n\n# ⛔ 禁忌清單\n- 嚴禁照抄外部題庫，所有例句與考題須 100% 原創。\n- 僅限 7 種合法 `type`：`vocab`、`grammar_unit`、`strategy`、`quiz`、`reading_set`、`listening_quiz`、`listening`。\n- 單批 JSON 內嚴禁重複 `id` 或重複 `word`；ID 請加前綴（如 `ja_n4_u1_voc_01`）。\n\n# 輸出格式（單一合法 JSON，schema_version: \"4.0\"）\n頂層格式：\n{\n  \"schema_version\": \"4.0\",\n  \"lang\": \"目標語言代碼\",\n  \"pack_title\": \"本包標題\",\n  \"source_note\": \"資料來源與過濾依據\",\n  \"items\": [ ... ]\n}\n請在 JSON 結束後附上簡短「第二檢查點自檢表（筆數、分級分布、雙翻譯預填確認、重複檢查結果）」。"}, {"id": "p3", "num": "指令 ③", "title": "分級故事書 ＆ 聽讀特訓", "desc": "生成短／中／長篇故事閱讀與純語音盲聽測驗 JSON", "body": "# 角色與背景\n你是「多語言分級故事作者與聽力教練」。\n- 目標語言：【例如：日文 ja / 英文 en】\n- 精準等級：【例如：A2（JLPT N4）/ B1（TOEIC 550）】\n- 篇幅配置：【短篇 short（80–120字）/ 中篇 medium（150–250字）/ 長篇 long（300–450字，可雙篇對照）】\n- 必須融入的目標單字／文法：【貼上你本週正在背的單字或文法】\n\n# 具體任務\n1. 編寫 1–2 篇 `reading_set`（`style: \"story\"` 或 `\"exam\"`）：\n   - 劇情貼近真實生活或職場（如車站服務、商務郵件、旅遊狀況），難度嚴格對齊目標等級。\n   - 每篇附完整 `translation`（供網頁自選翻譯開關），以及 3–4 題理解題（至少一半正解使用「🔄 換句話說」），每題必附原文一字不差的 `hint_quote`。\n2. 編寫 2–3 題 `listening_quiz`（涵蓋 `short` 短問答、`medium` 對話、`long` 獨白）：\n   - `audio_script` 為純目標語言，完全不依賴圖片。\n   - 標示 `trap_type`（同音陷阱、時間更正、同義替換）與 `hint_clue`。\n3. 編寫 1 張 `strategy` 話術卡：列出本篇最實用的 3 組「基礎講法 ⇄ 更自然／更正式的換句話說（`rephrase_pairs`）」，供網頁「🌙 睡前 3 重點」回想複習。\n\n# ⛔ 禁忌與輸出格式\n- 嚴格遵守 `schema_version: \"4.0\"` 單一合法 JSON 格式。\n- 嚴禁在目標語言原文中夾雜中文註解或括號（翻譯一律放在 `translation` 欄位）。"}, {"id": "p4", "num": "指令 ④", "title": "AI 雙重嚴格審查與除錯官", "desc": "上線前 10 項品管二審，或貼入安檢門錯誤報告秒修", "body": "# 角色與背景\n你是冷酷、零容忍的「多語言教材品管與 JSON 審查官」。你的唯一任務是找出錯誤並修到 100% 通過網頁安檢門，不可敷衍放行。\n\n# 10 項強制審查清單（逐條查核，發現任何一條不合就修正）\n1. 【JSON 合法性】必須是單一合法 JSON，無多餘註解、尾隨逗號或截斷。\n2. 【型別與雙分級】`type` 僅限 7 種合法值；每筆必有合法 `cefr`（A0–C2）、`exam_level` 與純整數 `level_score`。\n3. 【答案絕對一致】所有測驗題的整數 `answer` 必須與 `option_breakdown[]` 中 `✅` 的位置 100% 相同，且答案經語言學驗證無誤。\n4. 【挖空與高亮精準】`quiz.question` 剛好 5 個底線 `_____`；`clue_before` 在空格前、`clue_after` 在空格後；`reading_set` 的 `hint_quote` 必須是 `documents[].content` 裡一字不差的連續子字串。\n5. 【語音純淨度＆無小抄】`exam_sentence`、`daily_sentence`、`audio_text`、`audio_script` 不得含中文、括號或羅馬拼音／注音小抄；`vocab.exam_sentence` 必須能直接匹配到 `word`。\n6. 【必備換句話說】每張 `vocab` 的 `word_family[]` 必須包含 `🔄 換句話說：A = B`。\n7. 【零重複衝突】單批內無重複 `id`、無重複 `word`；若使用者附上既有字庫清單，亦須避開重複字。\n8. 【翻譯忠實自然】所有 `translation` 須準確對應原文、符合台灣用語，無漏翻或誤譯。\n9. 【零看圖依賴】聽力題不可出現「Look at the graphic / 請看下表」等依賴圖片的描述。\n10. 【防幻覺核對】文法變化表、時態說明、字詞詞性須 100% 正確無誤。\n\n# 輸出格式（必須交出證據）\n1. 【第三檢查點・審查證據表】：逐項列出「發現並修正了哪幾筆問題」（若全數無誤，明確寫「10 項全過，0 修正」）。\n2. 【最終放行版完整 JSON】：輸出修正後的單一完整合法 JSON，結尾標註「雙重審查完成」。"}, {"id": "p5", "num": "指令 ⑤", "title": "弱點診斷與 3 種死因排錯", "desc": "貼上學習回報 → 四步互動排錯＆3 種死因分析 → 費曼驗收 → 補洞 JSON", "body": "# 角色與背景\n你是專攻「排錯與觀念急救」的個人語言教練。\n- 目標語言與等級：【自動從使用者的學習回報讀取】\n- 教學風格：完全不用艱澀文法術語，用「一句話比喻＋誇張畫面＋前後看 2 字口訣」讓使用者 3 分鐘內馬上懂。\n\n# 具體任務（四步互動教學 × 3 種死因排錯 → 費曼驗收 → 對症補洞）\n1. 【四步互動排錯節奏】：針對每一個核心弱點，嚴格按照「先丟 1 題情境 → 分步拆解規則 → 反問 1 個易錯陷阱 → 再給總結」的節奏帶領使用者破除盲點。\n2. 【分析 3 種死因】：針對學習回報中的錯題，區分並對症處理：\n   - 觀念不懂 → 用最白話重講底層邏輯（正確 vs. 常見誤區對照表）。\n   - 步驟記錯 → 寫出 3 步極簡 SOP 檢查順序。\n   - 看錯關鍵字 → 標出考場必圈的前後訊號字。\n3. 【費曼白話驗收 ＋ 2 題現學現測】：\n   - 先請使用者「用一句自己的大白話」講一次剛學的規則，回應易錯陷阱反問並回答 2 題不附答案的小測驗。\n   - 等使用者回答完確認真的懂了，再產出針對該弱點的 v4.4 相容補洞 JSON（使用指令 ② 格式，schema_version: \"4.0\"，讓網頁排進隔天盲測複驗）。"}, {"id": "p6", "num": "指令 ⑥", "title": "語音情境 ＆ 換句話說口說教練", "desc": "搭配 Gemini Live 練口說，結束自動收錄睡前 3 重點與 JSON", "body": "# 角色與背景\n你是我的個人外語口說教練。\n- 練習語言：【例如：日文 ja / 英文 en】\n- 目標等級：【例如：A2 (N4) / B1 (TOEIC 550)】\n- 情境主題：【例如：日本車站售票與引導旅客 / 辦公室專案會議 / 餐廳點餐】\n\n# 互動規則（短回合、高回饋）\n1. 每次你只用目標語言說 1–2 句開啟對話（符合我的等級），等我回答。\n2. 我回答完後，請固定給我 3 行簡短回饋：\n   - ✅ 修正：如果我有文法或用詞錯誤，用最溫和直接的方式改好（沒錯就說很自然）。\n   - 🔄 換句話說：給我 2 種更自然或更正式的母語者說法（標註中文意思與適用場合）。\n   - 👉 繼續對話：順著劇情拋出下一句讓我接話。\n3. 當我說「結束並收錄」時：\n   - 先列出本輪最重要的 **「🌙 睡前 3 重點回想句」**。\n   - 再把這次對話裡我卡住的單字與「換句話說」自動打包成 `schema_version: \"4.0\"` 的 `vocab` 與 `strategy` JSON，讓我直接匯入網頁複習。"}];
 
       function scoreToCefr(score) {
         const n = Number(score) || 500;
@@ -939,7 +939,8 @@
               },
               wrongQueue: [],
               wrongDates: {},
-              mistakeReasons: {}
+              mistakeReasons: {},
+              whiteboards: {} // itemId -> { note, image, updatedAt }
             }
           }
         };
@@ -966,6 +967,7 @@
           if (Array.isArray(sp.wrongQueue) && sp.wrongQueue.length > 0) return true;
           if (k === 'en' && Array.isArray(sp.items) && sp.items.length > SEED_ITEMS_EN.length) return true;
           if (k !== 'en' && Array.isArray(sp.items) && sp.items.length > 0) return true;
+          if (Object.values(sp.whiteboards || {}).some(wb => wb && (wb.note || wb.image))) return true;
           return Object.values(sp.progress || {}).some(p =>
             p && ((p.lastSeen || 0) > 0 || (p.reps || 0) > 0 || (p.correctCount || 0) > 0 || (p.wrongCount || 0) > 0 || p.archived)
           );
@@ -994,6 +996,7 @@
         lastRateAt: 0,
         lastFeedback: null,
         flipped: false,
+        whiteboardOpen: false,
         filter: _savedVocabSess.filter || 'due', // 'due' | 'active' | 'locked' | 'archived'
         cefrFilter: 'all',
         trackFilter: 'all',
@@ -1311,6 +1314,7 @@
         partFilter: 'all',
         lengthFilter: 'all',
         styleFilter: 'all',
+        cefrFilter: 'all',
         setId: null,
         docIdx: 0,
         qIdx: 0,
@@ -1384,6 +1388,23 @@
           if (!Array.isArray(sp.wrongQueue)) sp.wrongQueue = [];
           if (!sp.wrongDates || typeof sp.wrongDates !== 'object') sp.wrongDates = {};
           if (!sp.mistakeReasons || typeof sp.mistakeReasons !== 'object') sp.mistakeReasons = {};
+          if (!sp.whiteboards || typeof sp.whiteboards !== 'object' || Array.isArray(sp.whiteboards)) {
+            sp.whiteboards = {};
+          } else {
+            Object.keys(sp.whiteboards).forEach(wbId => {
+              const wb = sp.whiteboards[wbId];
+              if (!wb || typeof wb !== 'object' || Array.isArray(wb)) {
+                delete sp.whiteboards[wbId];
+                return;
+              }
+              wb.note = typeof wb.note === 'string' ? wb.note : '';
+              wb.image = (typeof wb.image === 'string' && /^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/=\s]+$/i.test(wb.image))
+                ? wb.image
+                : '';
+              wb.updatedAt = safeNum(wb.updatedAt, 0);
+              if (!wb.note && !wb.image) delete sp.whiteboards[wbId];
+            });
+          }
           if (!sp.examSystem) sp.examSystem = sp.id === 'en' ? 'TOEIC' : sp.id === 'ja' ? 'JLPT' : sp.id === 'ko' ? 'TOPIK' : 'CEFR';
           if (!Array.isArray(sp.formulas)) sp.formulas = [];
           sp.formulas.forEach(f => {
@@ -1395,6 +1416,9 @@
           (sp.items || []).forEach(it => {
             if (!it || typeof it !== 'object') return;
             it.level_score = safeNum(it.level_score, it.cefr ? cefrToScore(it.cefr) : 500);
+            if (it.mnemonic !== undefined && it.mnemonic !== null && typeof it.mnemonic !== 'string') {
+              it.mnemonic = String(it.mnemonic);
+            }
             if (it.suggested_seconds !== undefined && it.suggested_seconds !== null) {
               const ss = Number(it.suggested_seconds);
               it.suggested_seconds = (Number.isFinite(ss) && ss > 0) ? Math.round(ss) : 120;
@@ -1479,11 +1503,30 @@
           state.localModifiedAt = Date.now();
         }
         let savedOk = true;
+        let serialized = '';
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          serialized = JSON.stringify(state);
+          localStorage.setItem(STORAGE_KEY, serialized);
         } catch (e) {
           savedOk = false;
-          showToast('⚠️ 本機儲存空間不足，最新進度無法寫入本機，請先下載備份檔！');
+          if (serialized) {
+            const snaps = getSnapshots();
+            if (snaps.length > 0) {
+              for (let k = snaps.length - 1; k >= 0; k--) {
+                try {
+                  if (k === 0) localStorage.removeItem(SNAPSHOT_KEY);
+                  else localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snaps.slice(0, k)));
+                  localStorage.setItem(STORAGE_KEY, serialized);
+                  savedOk = true;
+                  showToast(`⚠️ 本機空間吃緊，已自動清理最舊快照以保存最新資料（目前保留 ${k} 份快照）`);
+                  break;
+                } catch (_) {}
+              }
+            }
+          }
+          if (!savedOk) {
+            showToast('⚠️ 本機儲存空間不足，最新進度無法寫入本機，請先下載備份檔！');
+          }
         }
         if (!skipCloud && !isRemoteApplying && state.syncKey && db) {
           scheduleCloudPush(true);
@@ -1513,6 +1556,184 @@
           };
         }
         return sp.progress[itemId];
+      }
+
+      const WHITEBOARD_MAX_WIDTH = 480;
+      const WHITEBOARD_MAX_HEIGHT = 640;
+      const WHITEBOARD_DEFAULT_QUALITY = 0.72;
+      const WHITEBOARD_MAX_BYTES = 120 * 1024;
+      const JSDOM_FALLBACK_JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+      let wbNoteTimer = null;
+      let pendingWbNote = null;
+
+      function getWhiteboard(itemId, spOverride) {
+        const sp = spOverride || getSpace();
+        if (!sp.whiteboards || typeof sp.whiteboards !== 'object') sp.whiteboards = {};
+        const wb = sp.whiteboards[itemId];
+        if (!wb || typeof wb !== 'object') return { note: '', image: '', updatedAt: 0 };
+        return {
+          note: typeof wb.note === 'string' ? wb.note : '',
+          image: typeof wb.image === 'string' ? wb.image : '',
+          updatedAt: safeNum(wb.updatedAt, 0)
+        };
+      }
+
+      function setWhiteboardData(itemId, patch, spOverride) {
+        if (!itemId) return false;
+        const sp = spOverride || getSpace();
+        if (!sp.whiteboards || typeof sp.whiteboards !== 'object') sp.whiteboards = {};
+        const cur = getWhiteboard(itemId, sp);
+        const nextNote = patch.note !== undefined ? String(patch.note) : cur.note;
+        const nextImage = patch.image !== undefined ? String(patch.image) : cur.image;
+        if (!nextNote.trim() && !nextImage) {
+          delete sp.whiteboards[itemId];
+        } else {
+          sp.whiteboards[itemId] = {
+            note: nextNote,
+            image: nextImage,
+            updatedAt: Date.now()
+          };
+        }
+        return saveState();
+      }
+
+      function flushPendingWhiteboardNote() {
+        if (wbNoteTimer) {
+          clearTimeout(wbNoteTimer);
+          wbNoteTimer = null;
+        }
+        if (pendingWbNote) {
+          const { langId, itemId, note } = pendingWbNote;
+          pendingWbNote = null;
+          const sp = (state && state.spaces && state.spaces[langId]) || getSpace();
+          setWhiteboardData(itemId, { note }, sp);
+        }
+      }
+
+      function scheduleWhiteboardNoteSave(itemId, noteVal) {
+        const langId = state.activeLang || 'en';
+        pendingWbNote = { langId, itemId, note: String(noteVal ?? '') };
+        if (wbNoteTimer) clearTimeout(wbNoteTimer);
+        wbNoteTimer = setTimeout(() => {
+          wbNoteTimer = null;
+          if (!pendingWbNote) return;
+          const { langId: lid, itemId: iid, note } = pendingWbNote;
+          pendingWbNote = null;
+          const sp = (state && state.spaces && state.spaces[lid]) || getSpace();
+          const okSaved = setWhiteboardData(iid, { note }, sp);
+          const hintEl = document.getElementById('wb-save-hint');
+          if (hintEl && okSaved) {
+            hintEl.textContent = '✓ 筆記已自動儲存';
+          }
+        }, 260);
+      }
+
+      function safeGet2dContext(canvasEl) {
+        if (!canvasEl || typeof canvasEl.getContext !== 'function') return null;
+        if (typeof navigator !== 'undefined' && /\bjsdom\b/i.test(navigator.userAgent || '')) return null;
+        try { return canvasEl.getContext('2d'); } catch (_) { return null; }
+      }
+
+      function compressDrawableToWhiteboardJpeg(drawable, rawW, rawH) {
+        let w = Math.max(1, Math.round(Number(rawW) || WHITEBOARD_MAX_WIDTH));
+        let h = Math.max(1, Math.round(Number(rawH) || 220));
+        if (w > WHITEBOARD_MAX_WIDTH) {
+          h = Math.max(1, Math.round(h * (WHITEBOARD_MAX_WIDTH / w)));
+          w = WHITEBOARD_MAX_WIDTH;
+        }
+        if (h > WHITEBOARD_MAX_HEIGHT) {
+          w = Math.max(1, Math.round(w * (WHITEBOARD_MAX_HEIGHT / h)));
+          h = WHITEBOARD_MAX_HEIGHT;
+        }
+        const renderAt = (tw, th, quality) => {
+          const off = document.createElement('canvas');
+          off.width = tw;
+          off.height = th;
+          const ctx = safeGet2dContext(off);
+          if (!ctx) return null;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, tw, th);
+          ctx.drawImage(drawable, 0, 0, tw, th);
+          let url = off.toDataURL('image/jpeg', quality);
+          if (!/^data:image\/jpeg/i.test(url)) {
+            const webp = off.toDataURL('image/webp', quality);
+            if (/^data:image\/webp/i.test(webp)) url = webp;
+          }
+          return url;
+        };
+
+        let outUrl = renderAt(w, h, WHITEBOARD_DEFAULT_QUALITY);
+        if (!outUrl) {
+          return { ok: true, dataUrl: JSDOM_FALLBACK_JPEG, bytes: JSDOM_FALLBACK_JPEG.length, width: w, height: h, steppedDown: false };
+        }
+        let steppedDown = false;
+        const qualities = [0.56, 0.42, 0.30];
+        for (let i = 0; i < qualities.length && outUrl.length > WHITEBOARD_MAX_BYTES; i++) {
+          outUrl = renderAt(w, h, qualities[i]) || outUrl;
+          steppedDown = true;
+        }
+        if (outUrl.length > WHITEBOARD_MAX_BYTES) {
+          const sw = Math.min(w, 340);
+          const sh = Math.max(1, Math.round(h * (sw / w)));
+          outUrl = renderAt(sw, sh, 0.36) || outUrl;
+          w = sw;
+          h = sh;
+          steppedDown = true;
+        }
+        if (outUrl.length > WHITEBOARD_MAX_BYTES) {
+          return { ok: false, tooLarge: true, bytes: outUrl.length };
+        }
+        return { ok: true, dataUrl: outUrl, bytes: outUrl.length, width: w, height: h, steppedDown };
+      }
+
+      function compressWhiteboardImageInput(fileOrDataUrl) {
+        return new Promise((resolve) => {
+          const handleDataUrl = (dataUrl) => {
+            if (!dataUrl || typeof dataUrl !== 'string' || !/^data:image\//i.test(dataUrl)) {
+              resolve({ ok: false, invalid: true });
+              return;
+            }
+            const probeCanvas = document.createElement('canvas');
+            const has2d = Boolean(safeGet2dContext(probeCanvas));
+            if (!has2d) {
+              if (dataUrl.length > WHITEBOARD_MAX_BYTES) {
+                resolve({ ok: false, tooLarge: true, bytes: dataUrl.length });
+              } else {
+                const safeFmt = /^data:image\/(?:jpeg|webp|png);base64,/i.test(dataUrl) ? dataUrl : JSDOM_FALLBACK_JPEG;
+                resolve({ ok: true, dataUrl: safeFmt, bytes: safeFmt.length, width: 480, height: 240, steppedDown: false });
+              }
+              return;
+            }
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const res = compressDrawableToWhiteboardJpeg(img, img.naturalWidth || img.width || 480, img.naturalHeight || img.height || 320);
+                resolve(res);
+              } catch (err) {
+                resolve({ ok: false, invalid: true });
+              }
+            };
+            img.onerror = () => resolve({ ok: false, invalid: true });
+            img.src = dataUrl;
+          };
+
+          if (typeof fileOrDataUrl === 'string') {
+            handleDataUrl(fileOrDataUrl);
+            return;
+          }
+          if (!fileOrDataUrl || typeof FileReader === 'undefined') {
+            resolve({ ok: false, invalid: true });
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => handleDataUrl(String(reader.result || ''));
+          reader.onerror = () => resolve({ ok: false, invalid: true });
+          try {
+            reader.readAsDataURL(fileOrDataUrl);
+          } catch (_) {
+            resolve({ ok: false, invalid: true });
+          }
+        });
       }
 
       // ============================================================
@@ -2239,6 +2460,60 @@
       }
       const updateSrs = updateSM2;
 
+      function stableHashStr(str) {
+        let h = 2166136261 >>> 0;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return h >>> 0;
+      }
+
+      function rebalanceOverdueSrsIntervals(targetLangOrAll) {
+        if (!state || !state.spaces || typeof state.spaces !== 'object') return 0;
+        const now = Date.now();
+        const maxDueAheadMs = MAX_SRS_INTERVAL_DAYS * SRS_DAY_MS;
+        const spaceKeys = (!targetLangOrAll || targetLangOrAll === 'all')
+          ? Object.keys(state.spaces)
+          : (state.spaces[targetLangOrAll] ? [targetLangOrAll] : []);
+        const targets = [];
+        spaceKeys.forEach(sk => {
+          const sp = state.spaces[sk];
+          if (!sp || !sp.progress || typeof sp.progress !== 'object') return;
+          Object.keys(sp.progress).forEach(itemId => {
+            const p = sp.progress[itemId];
+            if (!p || typeof p !== 'object') return;
+            const iv = Number(p.interval) || 0;
+            const due = Number(p.dueAt) || 0;
+            if (iv > MAX_SRS_INTERVAL_DAYS || (due - now) > maxDueAheadMs) {
+              targets.push({ sk, itemId, p, hash: stableHashStr(`${sk}:${itemId}`) });
+            }
+          });
+        });
+        if (!targets.length) return 0;
+        targets.sort((a, b) => (a.hash - b.hash) || a.itemId.localeCompare(b.itemId));
+        const minOffsetMs = 7.25 * SRS_DAY_MS;
+        const maxOffsetMs = 29.75 * SRS_DAY_MS;
+        const spanMs = maxOffsetMs - minOffsetMs;
+        const total = targets.length;
+        targets.forEach((entry, idx) => {
+          const { p, hash } = entry;
+          const prevIv = Number(p.interval) || 0;
+          p.interval = prevIv > 0
+            ? Math.min(MAX_SRS_INTERVAL_DAYS, Math.max(1, Math.round(prevIv)))
+            : MAX_SRS_INTERVAL_DAYS;
+          const ratio = total === 1
+            ? ((hash % 1000) / 1000)
+            : (idx + ((hash % 100) / 500)) / Math.max(1, total - 1 + 0.2);
+          const clampedRatio = Math.max(0, Math.min(1, ratio));
+          p.dueAt = now + Math.round(minOffsetMs + clampedRatio * spanMs);
+        });
+        saveState();
+        return targets.length;
+      }
+      window.rebalanceOverdueSrsIntervals = rebalanceOverdueSrsIntervals;
+
       function getSrsStageInfo(p) {
         const now = Date.now();
         if (!p || !p.lastSeen) {
@@ -2396,6 +2671,7 @@
       }
 
       function switchTab(tabId) {
+        flushPendingWhiteboardNote();
         stopReadingTimer();
         stopSpeech();
         if (tabId === 'vocab') vocabUI.startedAt = Date.now();
@@ -2922,7 +3198,7 @@
               </div>
 
               <div class="card p-4 text-xs muted space-y-1.5">
-                <div class="font-bold text-sm" style="color: var(--text);">v4.3 雙軌閉環小提示</div>
+                <div class="font-bold text-sm" style="color: var(--text);">v4.4 雙軌閉環小提示</div>
                 <div>① 刷題時順手點「錯題死因」→ ② 按「複製學習回報」貼給「指令 ⑤」排錯補洞 → ③ 去「匯入/指令」一鍵複製 7 支專用指令或匯入 JSON／NotebookLM CSV！</div>
               </div>
             </div>
@@ -3065,6 +3341,119 @@
       // ============================================================
       // 9. View: VOCAB (Flashcard / Blind 4-Choice / List)
       // ============================================================
+      function buildSingleVocabMnemonicPrompt(item, spOverride) {
+        if (!item) return '';
+        const sp = spOverride || getSpace();
+        return [
+          `請幫我針對以下這個難背單字設計「台式諧音／誇張畫面記憶」＋「AI 生圖提示」，並輸出一份可直接貼回 v4.4 網頁安檢門的補丁 JSON：`,
+          ``,
+          `【目標單字】`,
+          `- 語言空間：${sp.name} (${sp.id})`,
+          `- id：${item.id}`,
+          `- word：${item.word}`,
+          `- pos：${item.pos || ''}`,
+          `- meaning：${item.meaning || ''}`,
+          item.exam_sentence ? `- 例句：${item.exam_sentence}` : '',
+          ``,
+          `【嚴格品質規則】`,
+          `1. 真正音近好笑的才寫台式諧音（如 grumpy → 光屁）；硬湊會尷尬的字，改寫成誇張畫面小故事，嚴禁為了湊數硬寫難笑諧音。`,
+          `2. 附一段「誇張畫面 AI 生圖 Prompt」，方便我生圖後 Ctrl+V 貼進單字個人記憶小白板。`,
+          `3. 最後輸出以下單一合法補丁 JSON（請勿改動 id）：`,
+          `\`\`\`json`,
+          JSON.stringify({
+            schema_version: '4.0',
+            lang: sp.id,
+            mode: 'mnemonic_patch',
+            patches: [{ id: item.id, mnemonic: '請填入台式諧音或誇張畫面聯想' }]
+          }, null, 2),
+          `\`\`\``
+        ].filter(Boolean).join('\n');
+      }
+
+      function selectHardVocabForMnemonicPatch(spOverride, limit) {
+        const sp = spOverride || getSpace();
+        const maxN = Math.max(1, Number(limit) || 30);
+        const progMap = (sp && sp.progress) || {};
+        const coreCefrSet = new Set(['A2', 'B1', 'B2']);
+        const candidates = [];
+        (sp.items || []).forEach((it, idx) => {
+          if (!it || it.type !== 'vocab' || !it.id || !it.word) return;
+          if (it.mnemonic && String(it.mnemonic).trim()) return;
+          const p = progMap[it.id] || {};
+          if (p.archived) return;
+          const wrongCount = Number(p.wrongCount) || 0;
+          const reps = Number(p.reps) || 0;
+          const lastSeen = Number(p.lastSeen) || 0;
+          const dueAt = Number(p.dueAt) || 0;
+          const hasStudied = lastSeen > 0 || reps > 0 || wrongCount > 0 || dueAt > 0;
+          // Skip already-mastered words without mistakes
+          if (hasStudied && reps >= 3 && wrongCount === 0) return;
+          const cefr = String(it.cefr || scoreToCefr(it.level_score || 500)).toUpperCase();
+          const isEmergency = hasStudied && reps <= 0;
+          const isUnfamiliar = hasStudied && reps <= 2;
+          const isCoreCefr = coreCefrSet.has(cefr);
+          let tier = 4;
+          if (wrongCount > 0) tier = 1;
+          else if (isUnfamiliar) tier = 2;
+          else if (isCoreCefr) tier = 3;
+          candidates.push({
+            it,
+            idx,
+            tier,
+            wrongCount,
+            isEmergency: isEmergency ? 1 : 0,
+            reps,
+            isCoreCefr: isCoreCefr ? 1 : 0,
+            inTarget: ((Number(it.level_score) || 500) <= (sp.targetScore || 550)) ? 1 : 0
+          });
+        });
+        candidates.sort((a, b) => {
+          if (a.tier !== b.tier) return a.tier - b.tier;
+          if (a.wrongCount !== b.wrongCount) return b.wrongCount - a.wrongCount;
+          if (a.isEmergency !== b.isEmergency) return b.isEmergency - a.isEmergency;
+          if (a.tier === 2 && a.reps !== b.reps) return a.reps - b.reps;
+          if (a.isCoreCefr !== b.isCoreCefr) return b.isCoreCefr - a.isCoreCefr;
+          if (a.inTarget !== b.inTarget) return b.inTarget - a.inTarget;
+          return a.idx - b.idx;
+        });
+        return candidates.slice(0, maxN).map(c => c.it);
+      }
+
+      function buildBatchMnemonicPrompt(pickedItems, spOverride) {
+        const sp = spOverride || getSpace();
+        const wordListPayload = (pickedItems || []).map(it => ({
+          id: it.id,
+          word: it.word,
+          pos: it.pos || '',
+          meaning: it.meaning || ''
+        }));
+        return [
+          `# 角色與任務：智慧諧音梗＆誇張畫面記憶補丁生成器（v4.4）`,
+          `請幫我針對下方 ${wordListPayload.length} 個尚未建立諧音記憶的難背單字（語言空間：${sp.name} / ${sp.id}），批次設計好記的 \`mnemonic\` 並輸出一份補丁 JSON。`,
+          ``,
+          `# ⛔ 嚴格品質規範（拒絕尷尬硬湊）`,
+          `1. **真正音近好笑的才寫台式諧音（如 \`grumpy → 光屁：沒穿褲子光屁股走在路上，心情超暴躁\`）**。`,
+          `2. **硬湊會尷尬的字，請直接改寫成誇張畫面小故事（搭配字根拆解或生活情境）或留白（\`""\`），嚴禁為了湊數硬寫難笑諧音**。`,
+          `3. 嚴禁修改任何項目的 \`id\`，每筆 \`mnemonic\` 控制在 1～2 句精簡好記的文字。`,
+          `4. 提醒原則：諧音只幫大腦先勾住中文意思，複習時仍會搭配發音跟讀。`,
+          ``,
+          `# 輸出格式（請輸出單一合法 JSON，可直接貼回網頁安檢門）`,
+          `\`\`\`json`,
+          `{`,
+          `  "schema_version": "4.0",`,
+          `  "lang": "${sp.id}",`,
+          `  "mode": "mnemonic_patch",`,
+          `  "patches": [`,
+          `    { "id": "原單字ID", "mnemonic": "台式諧音或誇張畫面聯想（硬湊尷尬可寫畫面故事或留空字串）" }`,
+          `  ]`,
+          `}`,
+          `\`\`\``,
+          ``,
+          `# 待補諧音難字清單（共 ${wordListPayload.length} 字）`,
+          JSON.stringify(wordListPayload, null, 2)
+        ].join('\n');
+      }
+
       function getFilteredVocab() {
         const part = partitionByTarget('vocab');
         let list = part[vocabUI.filter] || part.active;
@@ -3459,6 +3848,12 @@
                           </div>
                           <button type="button" id="vocab-archive-btn" class="btn-ghost px-2.5 py-1 text-xs">${p.archived ? '解除封存' : '已熟練封存'}</button>
                         </div>
+                        ${vocabUI.flipped && item.mnemonic && String(item.mnemonic).trim() ? `
+                          <div id="vocab-mnemonic-card" class="p-2.5 rounded-xl text-xs space-y-1" style="background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.48);">
+                            <div class="font-bold" style="color: var(--warn);">💡 諧音／畫面記憶：${esc(item.mnemonic)}</div>
+                            <div class="text-[11px] muted">諧音只幫你先勾中文意思，記得按發音鍵跟讀 1–2 次</div>
+                          </div>
+                        ` : ''}
                         ${item.memory_tip ? `<div class="p-2.5 rounded-xl text-xs" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.35);"><strong>🧠 ${esc(item.memory_method || '記憶法')}：</strong>${esc(item.memory_tip)}</div>` : ''}
                         <div class="text-xs space-y-1">
                           <div><span class="font-bold">前後搭配：</span>${esc(item.before_after || '—')}</div>
@@ -3475,6 +3870,64 @@
                     <button data-srs="hard" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(229,184,92,0.14); border-color: rgba(229,184,92,0.4); color: var(--warn);">有點熟<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'hard')}</div></button>
                     <button data-srs="good" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(91,201,139,0.14); border-color: rgba(91,201,139,0.4); color: var(--ok);">秒殺記住<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'good')}</div></button>
                   </div>
+
+                  ${vocabUI.flipped ? (() => {
+                    const wb = getWhiteboard(item.id, sp);
+                    const hasWb = Boolean((wb.note && wb.note.trim()) || wb.image);
+                    const isOpen = Boolean(vocabUI.whiteboardOpen || hasWb);
+                    const imgKb = wb.image ? Math.max(1, Math.round(getUtf8ByteLength(wb.image) / 1024)) : 0;
+                    return `
+                      <div id="vocab-whiteboard-panel" tabindex="0" class="card p-4 space-y-2.5 outline-none focus:border-emerald-400">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-[11px] muted">翻面專屬記憶區（支援點擊下方展開筆記、塗鴉或按 <code>Ctrl+V</code> 直接貼圖）</span>
+                          <button type="button" id="wb-copy-mnemonic-btn" class="btn-ghost px-2.5 py-1 text-[11px] font-bold accent shrink-0">✨ 複製此字求諧音</button>
+                        </div>
+                        <details id="vocab-whiteboard-details" ${isOpen ? 'open' : ''}>
+                          <summary class="cursor-pointer font-bold text-xs sm:text-sm select-none flex items-center justify-between gap-2 py-1">
+                            <span>🎨 個人記憶小白板 ${hasWb ? '<span class="ml-1.5 text-[11px] px-2 py-0.5 rounded-full accent" style="background: rgba(86,194,168,0.16);">已存記憶</span>' : '<span class="ml-1 text-[11px] font-normal muted">（點擊展開打字／貼圖／手寫塗鴉）</span>'}</span>
+                            <span id="wb-save-hint" class="text-[11px] font-normal muted">自動儲存並同步</span>
+                          </summary>
+                          <div class="pt-3 space-y-3 text-xs">
+                            <div class="space-y-1">
+                              <label for="wb-note-input" class="font-semibold block">📝 個人記憶筆記</label>
+                              <textarea id="wb-note-input" rows="2" class="w-full card-2 p-2.5 text-xs outline-none focus:border-emerald-400" placeholder="寫下專屬諧音、例句或畫面聯想（打字自動儲存，跟著備份與雲端分片同步）...">${esc(wb.note || '')}</textarea>
+                            </div>
+
+                            <div class="space-y-2">
+                              <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-semibold">🖼️ 記憶貼圖（自動壓縮 ≤480px · 約 20–40 KB）</span>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                  <label class="btn-ghost px-2.5 py-1 text-xs font-semibold cursor-pointer">
+                                    📂 上傳圖片
+                                    <input id="wb-image-input" type="file" accept="image/*" class="hidden" />
+                                  </label>
+                                  ${wb.image ? `<button type="button" id="wb-remove-image-btn" class="btn-ghost px-2.5 py-1 text-xs font-semibold" style="color: var(--danger);">🗑️ 移除圖片</button>` : ''}
+                                </div>
+                              </div>
+                              <div class="text-[11px] muted">💡 也可以直接點一下小白板區域後按 <strong>Ctrl + V</strong> 貼上剪貼簿截圖！</div>
+                              ${wb.image ? `
+                                <div class="card-2 p-2.5 space-y-1.5">
+                                  <img id="wb-image-preview" src="${esc(wb.image)}" alt="單字記憶圖" class="max-h-56 mx-auto rounded-lg object-contain bg-white" />
+                                  <div class="text-[11px] muted text-center">目前記憶圖大小：約 ${imgKb} KB</div>
+                                </div>
+                              ` : ''}
+                            </div>
+
+                            <div class="space-y-1.5 pt-1 border-t" style="border-color: var(--border);">
+                              <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-semibold">✏️ 簡易手寫塗鴉板（支援滑鼠／手機觸控）</span>
+                                <div class="flex items-center gap-1.5">
+                                  <button type="button" id="wb-canvas-clear-btn" class="btn-ghost px-2.5 py-1 text-xs font-semibold">清除</button>
+                                  <button type="button" id="wb-canvas-save-btn" class="btn-primary px-3 py-1 text-xs font-bold">存成記憶圖</button>
+                                </div>
+                              </div>
+                              <canvas id="wb-canvas" width="480" height="200" class="w-full rounded-xl border cursor-crosshair" style="touch-action: none; background: #ffffff; border-color: var(--border);"></canvas>
+                            </div>
+                          </div>
+                        </details>
+                      </div>
+                    `;
+                  })() : ''}
                 </div>
 
                 <!-- Right Detail Panel (visible cleanly on Pad/PC & stacked on mobile) -->
@@ -3769,6 +4222,7 @@
         if (cardArea) {
           cardArea.addEventListener('click', (e) => {
             if (e.target.closest('button')) return;
+            flushPendingWhiteboardNote();
             vocabUI.flipped = !vocabUI.flipped;
             renderVocab();
           });
@@ -3778,6 +4232,7 @@
         if (speakAllBtn) speakAllBtn.addEventListener('click', () => speakBothAccents(list[vocabUI.index].word));
         const archBtn = document.getElementById('vocab-archive-btn');
         if (archBtn) archBtn.addEventListener('click', () => {
+          flushPendingWhiteboardNote();
           const id = list[vocabUI.index].id;
           const p = getProgress(id);
           p.archived = !p.archived;
@@ -3785,6 +4240,7 @@
           showToast(p.archived ? '已標記封存，不再佔用複習額度' : '已解除封存');
           vocabUI.currentId = null;
           vocabUI.flipped = false;
+          vocabUI.whiteboardOpen = false;
           renderVocab();
         });
         document.querySelectorAll('[data-srs]').forEach(b => b.addEventListener('click', () => {
@@ -3792,6 +4248,7 @@
           const nowTs = Date.now();
           if (nowTs - (vocabUI.lastRateAt || 0) < 220) return;
           vocabUI.lastRateAt = nowTs;
+          flushPendingWhiteboardNote();
           const prevIdx = vocabUI.index;
           const item = list[prevIdx];
           if (!item) return;
@@ -3834,11 +4291,200 @@
             vocabUI.currentId = nextList[vocabUI.index].id;
           }
           vocabUI.flipped = false;
+          vocabUI.whiteboardOpen = false;
           vocabUI.startedAt = Date.now();
           saveVocabSession();
           showToast(vocabUI.lastFeedback.text);
           renderVocab();
         }));
+
+        // Personal Memory Whiteboard & single-word mnemonic bindings (active when flashcard is flipped)
+        if (vocabUI.mode === 'flashcard' && vocabUI.flipped && list.length) {
+          const curItem = list[vocabUI.index];
+          const wbDetails = document.getElementById('vocab-whiteboard-details');
+          if (wbDetails) {
+            wbDetails.addEventListener('toggle', () => {
+              vocabUI.whiteboardOpen = wbDetails.open;
+            });
+          }
+          const wbCopyMnemonicBtn = document.getElementById('wb-copy-mnemonic-btn');
+          if (wbCopyMnemonicBtn && curItem) {
+            wbCopyMnemonicBtn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              copyText(
+                buildSingleVocabMnemonicPrompt(curItem, sp),
+                `✨ 已複製「${curItem.word}」求諧音＋生圖指令！貼給 AI 後可把補丁 JSON 貼回安檢門或直接 Ctrl+V 貼圖`
+              );
+            });
+          }
+          const wbNoteInput = document.getElementById('wb-note-input');
+          if (wbNoteInput && curItem) {
+            wbNoteInput.addEventListener('input', () => {
+              const hintEl = document.getElementById('wb-save-hint');
+              if (hintEl) hintEl.textContent = '儲存中...';
+              scheduleWhiteboardNoteSave(curItem.id, wbNoteInput.value);
+            });
+            wbNoteInput.addEventListener('blur', () => flushPendingWhiteboardNote());
+            wbNoteInput.addEventListener('change', () => flushPendingWhiteboardNote());
+          }
+          const applyCompressedWhiteboardImage = (sourceFileOrUrl, label) => {
+            if (!curItem) return;
+            flushPendingWhiteboardNote();
+            compressWhiteboardImageInput(sourceFileOrUrl).then((res) => {
+              if (!res || !res.ok) {
+                if (res && res.tooLarge) {
+                  showToast('⚠️ 圖片壓縮後仍超過 120 KB，請改用較小範圍的截圖以保護本機空間');
+                } else {
+                  showToast('⚠️ 圖片讀取失敗，請改用一般 PNG / JPG / WebP 圖片');
+                }
+                return;
+              }
+              vocabUI.whiteboardOpen = true;
+              const saved = setWhiteboardData(curItem.id, { image: res.dataUrl });
+              renderVocab();
+              if (saved) {
+                const kb = Math.max(1, Math.round(res.bytes / 1024));
+                showToast(res.steppedDown
+                  ? `已自動降品質壓縮並儲存${label}（約 ${kb} KB）`
+                  : `已壓縮儲存${label}（約 ${kb} KB）並同步`);
+              }
+            });
+          };
+          const wbImageInput = document.getElementById('wb-image-input');
+          if (wbImageInput) {
+            wbImageInput.addEventListener('change', (ev) => {
+              const file = ev.target.files && ev.target.files[0];
+              if (file) applyCompressedWhiteboardImage(file, '記憶貼圖');
+              ev.target.value = '';
+            });
+          }
+          const wbPanel = document.getElementById('vocab-whiteboard-panel');
+          if (wbPanel) {
+            wbPanel.addEventListener('paste', (ev) => {
+              const cd = ev.clipboardData;
+              if (!cd) return;
+              let imgFile = null;
+              if (cd.items && cd.items.length) {
+                for (let i = 0; i < cd.items.length; i++) {
+                  const it = cd.items[i];
+                  if (it && typeof it.type === 'string' && it.type.startsWith('image/')) {
+                    imgFile = typeof it.getAsFile === 'function' ? it.getAsFile() : null;
+                    if (imgFile) break;
+                  }
+                }
+              }
+              if (!imgFile && cd.files && cd.files.length) {
+                for (let i = 0; i < cd.files.length; i++) {
+                  const f = cd.files[i];
+                  if (f && (!f.type || f.type.startsWith('image/'))) {
+                    imgFile = f;
+                    break;
+                  }
+                }
+              }
+              if (imgFile) {
+                ev.preventDefault();
+                applyCompressedWhiteboardImage(imgFile, '剪貼簿貼圖');
+              }
+            });
+          }
+          const wbRemoveImgBtn = document.getElementById('wb-remove-image-btn');
+          if (wbRemoveImgBtn && curItem) {
+            wbRemoveImgBtn.addEventListener('click', () => {
+              flushPendingWhiteboardNote();
+              vocabUI.whiteboardOpen = true;
+              setWhiteboardData(curItem.id, { image: '' });
+              renderVocab();
+              showToast('已移除此單字的記憶貼圖');
+            });
+          }
+          const wbCanvas = document.getElementById('wb-canvas');
+          if (wbCanvas && curItem) {
+            const ctx = safeGet2dContext(wbCanvas);
+            const resetCanvasSurface = () => {
+              if (!ctx) return;
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, wbCanvas.width, wbCanvas.height);
+              ctx.strokeStyle = '#1e293b';
+              ctx.lineWidth = 3;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+            };
+            resetCanvasSurface();
+            let isDrawing = false;
+            let lastPt = null;
+            const toCanvasCoords = (ev) => {
+              const rect = wbCanvas.getBoundingClientRect();
+              const sx = rect.width > 0 ? (wbCanvas.width / rect.width) : 1;
+              const sy = rect.height > 0 ? (wbCanvas.height / rect.height) : 1;
+              const cx = ev.clientX !== undefined ? ev.clientX : (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 0);
+              const cy = ev.clientY !== undefined ? ev.clientY : (ev.touches && ev.touches[0] ? ev.touches[0].clientY : 0);
+              return { x: (cx - rect.left) * sx, y: (cy - rect.top) * sy };
+            };
+            wbCanvas.addEventListener('pointerdown', (ev) => {
+              ev.preventDefault();
+              isDrawing = true;
+              lastPt = toCanvasCoords(ev);
+              try { if (wbCanvas.setPointerCapture && ev.pointerId !== undefined) wbCanvas.setPointerCapture(ev.pointerId); } catch (_) {}
+              if (ctx) {
+                ctx.beginPath();
+                ctx.arc(lastPt.x, lastPt.y, 1.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#1e293b';
+                ctx.fill();
+              }
+            });
+            wbCanvas.addEventListener('pointermove', (ev) => {
+              if (!isDrawing) return;
+              ev.preventDefault();
+              const pt = toCanvasCoords(ev);
+              if (ctx && lastPt) {
+                ctx.beginPath();
+                ctx.moveTo(lastPt.x, lastPt.y);
+                ctx.lineTo(pt.x, pt.y);
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+              }
+              lastPt = pt;
+            });
+            const stopDrawing = (ev) => {
+              if (!isDrawing) return;
+              isDrawing = false;
+              lastPt = null;
+              try { if (ev && wbCanvas.releasePointerCapture && ev.pointerId !== undefined) wbCanvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+            };
+            wbCanvas.addEventListener('pointerup', stopDrawing);
+            wbCanvas.addEventListener('pointercancel', stopDrawing);
+            wbCanvas.addEventListener('pointerleave', stopDrawing);
+
+            const wbClearBtn = document.getElementById('wb-canvas-clear-btn');
+            if (wbClearBtn) {
+              wbClearBtn.addEventListener('click', () => {
+                resetCanvasSurface();
+                showToast('已清除手寫塗鴉板');
+              });
+            }
+            const wbSaveBtn = document.getElementById('wb-canvas-save-btn');
+            if (wbSaveBtn) {
+              wbSaveBtn.addEventListener('click', () => {
+                flushPendingWhiteboardNote();
+                const comp = compressDrawableToWhiteboardJpeg(wbCanvas, wbCanvas.width, wbCanvas.height);
+                if (!comp || !comp.ok) {
+                  showToast('⚠️ 塗鴉壓縮後仍超過 120 KB，請簡化筆畫後再試');
+                  return;
+                }
+                vocabUI.whiteboardOpen = true;
+                const saved = setWhiteboardData(curItem.id, { image: comp.dataUrl });
+                renderVocab();
+                if (saved) {
+                  showToast(`已將手寫塗鴉存成記憶圖（約 ${Math.max(1, Math.round(comp.bytes / 1024))} KB）並同步`);
+                }
+              });
+            }
+          }
+        }
 
         const dictInputEl = document.getElementById('dict-input');
         const dictSpeakBtn = document.getElementById('dict-speak-btn');
@@ -4171,6 +4817,8 @@
           if (readingUI.lengthFilter && readingUI.lengthFilter !== 'all' && len !== readingUI.lengthFilter) return false;
           const st = s.style || 'exam';
           if (readingUI.styleFilter && readingUI.styleFilter !== 'all' && st !== readingUI.styleFilter) return false;
+          const cefr = String(s.cefr || scoreToCefr(s.level_score || 500)).toUpperCase();
+          if (readingUI.cefrFilter && readingUI.cefrFilter !== 'all' && cefr !== readingUI.cefrFilter) return false;
           return true;
         });
 
@@ -4197,6 +4845,15 @@
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   ${[
+                    { k: 'all', l: '全部等級' },
+                    { k: 'A1', l: 'A1' },
+                    { k: 'A2', l: 'A2' },
+                    { k: 'B1', l: 'B1' },
+                    { k: 'B2', l: 'B2' }
+                  ].map(p => `
+                    <button data-rcefr="${p.k}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${readingUI.cefrFilter === p.k ? 'nav-active' : 'btn-ghost'}">${p.l}</button>
+                  `).join('')}
+                  ${[
                     { k: 'all', l: '全部篇幅' },
                     { k: 'short', l: '短篇' },
                     { k: 'medium', l: '中篇' },
@@ -4217,11 +4874,15 @@
                 ${filteredSets.map(s => {
                   const qCount = (s.questions || []).length;
                   const docsCount = (s.documents || []).length;
+                  const setCefr = String(s.cefr || scoreToCefr(s.level_score || 500)).toUpperCase();
                   return `
                     <div class="card-2 p-4 flex flex-col justify-between gap-3">
                       <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                          <span class="text-[11px] px-2 py-0.5 rounded-full font-bold" style="background:rgba(86,194,168,0.16);color:var(--accent);">${esc(s.part || 'Part 7 長篇')}</span>
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[11px] px-2 py-0.5 rounded-full font-bold" style="background:rgba(86,194,168,0.16);color:var(--accent);">${esc(s.part || 'Part 7 長篇')}</span>
+                            <span data-rset-cefr="${esc(setCefr)}" class="text-[11px] px-2 py-0.5 rounded-full font-bold border" style="border-color:rgba(86,194,168,0.4);color:var(--accent);background:rgba(86,194,168,0.08);">${esc(setCefr)}</span>
+                          </div>
                           <span class="text-[11px] muted">${safeNum(s.level_score, 500)} 分 · ${docsCount > 1 ? '雙篇對照' : '單篇'}</span>
                         </div>
                         <div class="font-bold text-sm sm:text-base">${esc(s.title)}</div>
@@ -4230,13 +4891,17 @@
                       <button data-start-rset="${esc(s.id)}" class="btn-primary py-2 text-xs sm:text-sm font-bold">開始閱讀測驗</button>
                     </div>
                   `;
-                }).join('') || `<div class="col-span-full text-center py-8 muted text-sm">目前此分類沒有開放的閱讀題組，可用 v3.1 指令匯入新題組！</div>`}
+                }).join('') || `<div class="col-span-full text-center py-8 muted text-sm">目前此分類沒有開放的閱讀題組，可切換上方篩選條件或用指令 ③ 匯入新題組！</div>`}
               </div>
             </div>
           `;
           document.querySelectorAll('[data-qmode]').forEach(b => b.addEventListener('click', () => {
             quizTabMode = b.dataset.qmode;
             renderQuiz();
+          }));
+          document.querySelectorAll('[data-rcefr]').forEach(b => b.addEventListener('click', () => {
+            readingUI.cefrFilter = b.dataset.rcefr;
+            renderReadingSetsView();
           }));
           document.querySelectorAll('[data-rlen]').forEach(b => b.addEventListener('click', () => {
             readingUI.lengthFilter = b.dataset.rlen;
@@ -5937,6 +6602,9 @@
           if (it.type === 'vocab') {
             if (!it.word || !String(it.word).trim()) errors.push(`[${tag}] 缺少 word`);
             if (!it.meaning || !String(it.meaning).trim()) errors.push(`[${tag}] 缺少 meaning`);
+            if (it.mnemonic !== undefined && it.mnemonic !== null && typeof it.mnemonic !== 'string') {
+              errors.push(`[${tag}] mnemonic 必須是文字字串（目前為 ${JSON.stringify(it.mnemonic)}）`);
+            }
             ['word_family', 'collocations', 'confusables'].forEach(k => {
               if (it[k] !== undefined && !Array.isArray(it[k])) {
                 errors.push(`[${tag}] ${k} 必須是陣列 []（不可填字串或 null）`);
@@ -6093,7 +6761,7 @@
       function buildImportFixPrompt(report) {
         if (!report) return '';
         const lines = [
-          '我把你剛產出的 JSON 丟進 v4.3 網頁安檢門檢查，系統抓出以下問題，請依照「指令 ④」直接修正並重新輸出「完整合法的單一 JSON」（保留原本正確的項目）：'
+          '我把你剛產出的 JSON 丟進 v4.4 網頁安檢門檢查，系統抓出以下問題，請依照「指令 ④」直接修正並重新輸出「完整合法的單一 JSON」（保留原本正確的項目）：'
         ];
         if (report.syntaxError) {
           lines.push(`- [JSON 語法錯誤] ${report.syntaxError}`);
@@ -6139,7 +6807,7 @@
           attempts++;
           const slice = scanBalancedJsonAt(text, i);
           if (!slice) {
-            if (!fallbackBrokenSlice && /"(?:schema_version|items|type)"\s*:/.test(text.slice(i))) {
+            if (!fallbackBrokenSlice && /"(?:schema_version|items|type|mnemonic_patch|patches)"\s*:/.test(text.slice(i))) {
               fallbackBrokenSlice = text.slice(i);
             }
             continue;
@@ -6148,13 +6816,14 @@
             const parsed = JSON.parse(slice);
             if (parsed && typeof parsed === 'object') {
               const isPackShape = (Array.isArray(parsed) && parsed.some(x => x && typeof x === 'object'))
-                || (!Array.isArray(parsed) && Array.isArray(parsed.items));
+                || (!Array.isArray(parsed) && Array.isArray(parsed.items))
+                || (!Array.isArray(parsed) && parsed.mode === 'mnemonic_patch' && Array.isArray(parsed.patches));
               if (isPackShape) return { slice, parsed, isPackShape: true };
               if (!fallbackParsed) fallbackParsed = { slice, parsed, isPackShape: false };
             }
             i += slice.length - 1;
           } catch (e) {
-            if (!fallbackBrokenSlice && /"(?:schema_version|items|type)"\s*:/.test(slice)) {
+            if (!fallbackBrokenSlice && /"(?:schema_version|items|type|mnemonic_patch|patches)"\s*:/.test(slice)) {
               fallbackBrokenSlice = slice;
             }
           }
@@ -6201,7 +6870,7 @@
           return { kind: 'json', text: extracted.slice, parsed: extracted.parsed };
         }
         const looksIntendedAsJson = /^[{\[]/.test(raw)
-          || /"(?:schema_version|items|pack_title)"\s*:/.test(raw)
+          || /"(?:schema_version|items|pack_title|mode|patches)"\s*:/.test(raw)
           || /"type"\s*:\s*"(?:vocab|grammar_unit|strategy|quiz|listening|reading_set|listening_quiz)"/.test(raw);
         if (looksIntendedAsJson) {
           return { kind: 'json', text: extracted ? extracted.slice : raw };
@@ -6278,6 +6947,95 @@
             }
           } else {
             const parsed = payload.parsed !== undefined ? payload.parsed : JSON.parse(payload.text);
+            if (!Array.isArray(parsed) && parsed && parsed.mode === 'mnemonic_patch') {
+              if (!Array.isArray(parsed.patches) || !parsed.patches.length) {
+                importPreview = null;
+                importReport = { syntaxError: 'mnemonic_patch 補丁 JSON 中找不到非空的 patches 陣列', errors: [], warnings: [] };
+                renderSync();
+                showToast('補丁 JSON 中找不到 patches 陣列');
+                return;
+              }
+              const targetLang = String(sp.id || '').trim().toLowerCase();
+              if (typeof parsed.lang === 'string') {
+                const pl = parsed.lang.trim().toLowerCase();
+                if (pl && pl !== targetLang) mismatchLangs = [parsed.lang.trim()];
+              }
+              const pErrors = [];
+              const pWarnings = [];
+              const seenPatchIds = new Set();
+              const validPatches = [];
+              const unmatchedIds = [];
+              let emptyCount = 0;
+              const existingMap = new Map((sp.items || []).filter(x => x && x.id).map(x => [x.id, x]));
+              parsed.patches.forEach((pt, idx) => {
+                const tag = pt && pt.id ? String(pt.id) : `Patch #${idx + 1}`;
+                if (!pt || typeof pt !== 'object' || Array.isArray(pt)) {
+                  pErrors.push(`[${tag}] 補丁項目格式不是物件`);
+                  return;
+                }
+                if (typeof pt.id !== 'string' || !pt.id.trim()) {
+                  pErrors.push(`[${tag}] 缺少有效的單字 id 字串`);
+                  return;
+                }
+                const pid = pt.id.trim();
+                if (seenPatchIds.has(pid)) {
+                  pErrors.push(`[${pid}] patches 內出現重複 id`);
+                  return;
+                }
+                seenPatchIds.add(pid);
+                if (pt.mnemonic === undefined || pt.mnemonic === null || typeof pt.mnemonic !== 'string') {
+                  pErrors.push(`[${pid}] mnemonic 必須是文字字串`);
+                  return;
+                }
+                const ex = existingMap.get(pid);
+                if (!ex) {
+                  unmatchedIds.push(pid);
+                  return;
+                }
+                if (ex.type !== 'vocab') {
+                  pWarnings.push(`[${pid}] 目標項目型別為 "${ex.type}"（非單字卡），已自動略過`);
+                  return;
+                }
+                const cleanMnemonic = pt.mnemonic.trim();
+                if (!cleanMnemonic) {
+                  emptyCount++;
+                  return;
+                }
+                validPatches.push({ id: pid, mnemonic: cleanMnemonic });
+              });
+              if (unmatchedIds.length > 0) {
+                pWarnings.push(`有 ${unmatchedIds.length} 個 ID 在目前字庫找不到對應單字（${unmatchedIds.slice(0, 5).join(', ')}${unmatchedIds.length > 5 ? '…' : ''}），將自動略過且不新增重複單字。`);
+              }
+              if (emptyCount > 0) {
+                pWarnings.push(`有 ${emptyCount} 個單字因留白未填諧音，已自動略過不覆蓋。`);
+              }
+              if (mismatchLangs.length > 0) {
+                pWarnings.unshift(`語言空間不符提醒：此補丁標記語言為「${mismatchLangs.join(', ')}」，但目前所在空間為「${sp.name} (${sp.id})」。若確認入庫將再次詢問是否繼續。`);
+              }
+              importReport = { syntaxError: null, errors: pErrors, warnings: pWarnings };
+              if (pErrors.length > 0) {
+                importPreview = null;
+                renderSync();
+                showToast(`安檢門攔截到 ${pErrors.length} 項補丁格式錯誤，請先修正`);
+                return;
+              }
+              importPreview = {
+                mode: 'mnemonic_patch',
+                items: validPatches,
+                patches: validPatches,
+                patchCount: validPatches.length,
+                skippedUnmatchedCount: unmatchedIds.length,
+                skippedEmptyCount: emptyCount,
+                langMismatch: mismatchLangs,
+                targetSpaceId: sp.id,
+                sourceKind: '諧音記憶補丁'
+              };
+              renderSync();
+              showToast(validPatches.length > 0
+                ? `諧音補丁檢查通過！將為 ${validPatches.length} 個單字補上諧音記憶`
+                : '補丁內沒有可套用的匹配單字 ID');
+              return;
+            }
             items = Array.isArray(parsed) ? parsed : parsed.items;
             if (!Array.isArray(items) || !items.length) {
               importPreview = null;
@@ -6380,15 +7138,15 @@
               <div class="card p-5 space-y-4">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 class="text-lg font-bold">📥 教材匯入安檢門（支援 v4.3 / v4.0 JSON ＋ NotebookLM CSV）</h2>
-                    <p class="text-xs muted mt-1">貼上 Gemini 產出的 JSON，或直接上傳 <code>.json</code> / NotebookLM 閃卡 <code>.csv</code> 檔。入庫前系統會自動存一份安全快照，隨時可一鍵復原。</p>
+                    <h2 class="text-lg font-bold">📥 教材匯入安檢門（支援 v4.4 / v4.0 JSON ＋ 諧音補丁 ＋ NotebookLM CSV）</h2>
+                    <p class="text-xs muted mt-1">貼上 Gemini 產出的 JSON（含 <code>mnemonic_patch</code> 諧音補丁），或直接上傳 <code>.json</code> / NotebookLM 閃卡 <code>.csv</code> 檔。入庫前系統會自動存一份安全快照，隨時可一鍵復原。</p>
                   </div>
                   <label class="btn-ghost px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
                     📂 選取 .json / .csv
                     <input id="json-file-upload" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
                   </label>
                 </div>
-                <textarea id="json-import-input" rows="6" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='貼上 v4.3 / v4.0 相容 JSON（{"schema_version":"4.0",...}）或 NotebookLM 閃卡 CSV（正面,背面）'></textarea>
+                <textarea id="json-import-input" rows="6" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='貼上 v4.4 / v4.0 相容 JSON（{"schema_version":"4.0",...}）、諧音補丁（{"mode":"mnemonic_patch",...}）或 NotebookLM 閃卡 CSV（正面,背面）'></textarea>
                 <div class="flex flex-wrap gap-2">
                   <button id="check-import-btn" class="btn-primary px-4 py-2.5 text-sm">① 檢查並預覽</button>
                   ${importPreview && importPreview.items.length > 0 ? `<button id="confirm-import-btn" class="btn-ghost px-4 py-2.5 text-sm font-bold accent" style="border-color: var(--accent);">② 確認入庫並同步</button>` : ''}
@@ -6415,7 +7173,14 @@
                     <div class="muted">若要匯入對應語言，請先從右上角切換語言空間；若確定要匯入目前空間，點「② 確認入庫並同步」確認後即可繼續。</div>
                   </div>
                 ` : ''}
-                ${importPreview ? `
+                ${importPreview ? (importPreview.mode === 'mnemonic_patch' ? `
+                  <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.4);">
+                    <div class="font-bold accent">✅ 諧音記憶補丁安檢通過</div>
+                    <div>將為 <strong>${importPreview.patchCount}</strong> 個單字補上諧音記憶，<strong>完全不動複習進度與白板筆記</strong></div>
+                    ${importPreview.skippedUnmatchedCount > 0 ? `<div class="muted">• 字庫無此 ID 自動略過（不新增重複單字）：<strong>${importPreview.skippedUnmatchedCount}</strong> 筆</div>` : ''}
+                    ${importPreview.skippedEmptyCount > 0 ? `<div class="muted">• 留白項目自動略過：<strong>${importPreview.skippedEmptyCount}</strong> 筆</div>` : ''}
+                  </div>
+                ` : `
                   <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.4);">
                     <div class="font-bold accent">✅ ${esc(importPreview.sourceKind || 'JSON')} 安檢通過：${importPreview.allDuplicates ? `全部 ${importPreview.skippedDupCount} 筆已存在（自動跳過重複建卡）` : `共 ${importPreview.items.length} 筆`}</div>
                     <div>• 新增項目：<strong>${importPreview.newCount}</strong> 筆</div>
@@ -6423,7 +7188,7 @@
                     ${importPreview.skippedDupCount > 0 ? `<div>• 已存在同字自動跳過（不重複建卡）：<strong>${importPreview.skippedDupCount}</strong> 筆</div>` : ''}
                     <div>• 超過目前目標（${esc(formatTargetBadge(sp))}）將自動鎖入進階庫：<strong>${importPreview.lockedCount}</strong> 筆</div>
                   </div>
-                ` : ''}
+                `) : ''}
                 ${importReport && importReport.warnings.length > 0 ? `
                   <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.45);">
                     <div class="font-bold" style="color: #fbbf24;">⚠️ 品質提醒（共 ${importReport.warnings.length} 項，不阻擋入庫，但建議修掉）</div>
@@ -6433,13 +7198,14 @@
                 ` : ''}
               </div>
 
-              <!-- Built-in v4.3 7-Prompt Library -->
+              <!-- Built-in v4.4 7-Prompt Library -->
               <div class="card p-5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 class="text-base font-bold">📋 內建 v4.3 多模組指令庫（指令 ⓪ ～ ⑥）</h3>
+                    <h3 class="text-base font-bold">📋 內建 v4.4 多模組指令庫（指令 ⓪ ～ ⑥）</h3>
                     <p class="text-xs muted">點「一鍵複製」會自動填入目前語言（${esc(sp.name)}）與目標（${esc(formatTargetBadge(sp))}），直接貼給 Gemini 就能用！</p>
                   </div>
+                  <button id="copy-mnemonic-batch-btn" type="button" class="btn-ghost px-3 py-2 text-xs font-bold shrink-0" style="border-color: rgba(245,158,11,0.55); color: var(--warn);">✨ 複製待補諧音難字（30字）</button>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   ${PROMPT_LIBRARY_V4.map(p => `
@@ -6495,6 +7261,7 @@
                   <button id="export-backup-btn" class="btn-ghost py-2.5 text-xs font-semibold">下載完整備份 (.json)</button>
                   <button id="copy-report-btn-2" class="btn-ghost py-2.5 text-xs font-semibold accent">複製學習回報</button>
                 </div>
+                <button id="rebalance-srs-btn" type="button" class="btn-ghost w-full py-2.5 text-xs font-semibold">🩺 校正異常天數</button>
                 <label class="block btn-ghost py-2.5 text-xs font-semibold text-center cursor-pointer">
                   從備份檔還原
                   <input id="restore-backup-input" type="file" accept=".json,application/json" class="hidden" />
@@ -6533,6 +7300,22 @@
           btn.addEventListener('click', () => copyFilledPrompt(btn.dataset.copyPrompt));
         });
 
+        const copyMnemonicBatchBtn = document.getElementById('copy-mnemonic-batch-btn');
+        if (copyMnemonicBatchBtn) {
+          copyMnemonicBatchBtn.addEventListener('click', () => {
+            const curSp = getSpace();
+            const picked = selectHardVocabForMnemonicPatch(curSp, 30);
+            if (!picked.length) {
+              showToast('目前沒有待補諧音的難字（既有難字皆已有諧音或已熟練）');
+              return;
+            }
+            copyText(
+              buildBatchMnemonicPrompt(picked, curSp),
+              `✨ 已複製 ${picked.length} 個待補諧音難字＋AI 指令！產出補丁 JSON 後貼回上方安檢門即可`
+            );
+          });
+        }
+
         const clearBtn = document.getElementById('clear-import-btn');
         if (clearBtn) {
           clearBtn.addEventListener('click', () => {
@@ -6570,6 +7353,33 @@
                 showToast('已取消入庫（可從右上角切換到對應語言空間後再檢查匯入）');
                 return;
               }
+            }
+            if (importPreview.mode === 'mnemonic_patch') {
+              const snapRes = saveSnapshot(`補入 ${importPreview.patchCount} 筆諧音記憶 (mnemonic_patch)`);
+              let appliedCount = 0;
+              (importPreview.patches || []).forEach(pt => {
+                const target = (targetSp.items || []).find(ex => ex && ex.type === 'vocab' && ex.id === pt.id);
+                if (target) {
+                  target.mnemonic = pt.mnemonic;
+                  appliedCount++;
+                }
+              });
+              importPreview = null;
+              importReport = null;
+              importRawText = '';
+              const savedOk = saveState();
+              renderSync();
+              renderNav();
+              if (!savedOk) {
+                showToast('⚠️ 本機儲存空間已滿，諧音補丁無法寫入本機！請先下載完整備份檔或清理空間');
+              } else if (!snapRes || !snapRes.ok) {
+                showToast(`⚠️ 已為 ${appliedCount} 個單字補上諧音記憶，但因空間不足「未能建立安全快照」`);
+              } else if (snapRes.trimmed) {
+                showToast(`已為 ${appliedCount} 個單字補上諧音記憶（空間吃緊，已自動清理最舊快照）！`);
+              } else {
+                showToast(`已為 ${appliedCount} 個單字補上諧音記憶（已存安全快照，進度與白板完全保留）！`);
+              }
+              return;
             }
             const snapRes = saveSnapshot(`匯入 ${importPreview.items.length} 筆 (${importPreview.sourceKind || 'JSON'})`);
             importPreview.items.forEach(it => {
@@ -6654,6 +7464,18 @@
           showToast('已下載完整備份檔');
         });
         document.getElementById('copy-report-btn-2').addEventListener('click', () => copyReport());
+        const rebalanceBtn = document.getElementById('rebalance-srs-btn');
+        if (rebalanceBtn) {
+          rebalanceBtn.addEventListener('click', () => {
+            const fixed = rebalanceOverdueSrsIntervals('all');
+            if (fixed > 0) {
+              renderAll();
+              showToast(`已自動校正 ${fixed} 個異常天數單字，分散排入未來 7–30 天複習`);
+            } else {
+              showToast('目前沒有超過 180 天的異常單字');
+            }
+          });
+        }
         document.getElementById('restore-backup-input').addEventListener('change', (e) => {
           const file = e.target.files[0];
           if (!file) return;
@@ -6687,7 +7509,7 @@
       }
 
       // ============================================================
-      // 13. Copy AI Report & Add Language Space (v4.3)
+      // 13. Copy AI Report & Add Language Space (v4.4)
       // ============================================================
       function buildReportString() {
         const sp = getSpace();
@@ -6710,11 +7532,11 @@
             return it ? `${it.category || it.type}(${it.cefr || scoreToCefr(it.level_score)}${cause})` : id;
           })
           .join(', ');
-        return `v4.3 學習回報 [空間: ${sp.name}(${sp.id}) | 目標: ${formatTargetBadge(sp)} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 錯題死因: ${causeSummary} | 待補強錯題: ${wrongSample || '無'}] 請依照指令 ⑤ 幫我做 3 種死因排錯與費曼驗收，再產出 v4.3 相容補洞 JSON（schema_version: "4.0"）。`;
+        return `v4.4 學習回報 [空間: ${sp.name}(${sp.id}) | 目標: ${formatTargetBadge(sp)} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 錯題死因: ${causeSummary} | 待補強錯題: ${wrongSample || '無'}] 請依照指令 ⑤ 幫我做 3 種死因排錯與費曼驗收，再產出 v4.4 相容補洞 JSON（schema_version: "4.0"）。`;
       }
 
       function copyReport() {
-        copyText(buildReportString(), '已複製 v4.3 學習回報（含 3 種死因），直接貼給指令 ⑤ 即可排錯！');
+        copyText(buildReportString(), '已複製 v4.4 學習回報（含 3 種死因），直接貼給指令 ⑤ 即可排錯！');
       }
 
       function openAddLanguageModal() {
@@ -6794,7 +7616,8 @@
             stats: { todayCount: 0, todayDate: getLocalTodayStr(), totalAnswered: 0, totalCorrect: 0, byCategory: {} },
             wrongQueue: [],
             wrongDates: {},
-            mistakeReasons: {}
+            mistakeReasons: {},
+            whiteboards: {}
           };
           state.activeLang = id;
           resetViewUI();
@@ -6841,9 +7664,11 @@
       });
 
       function resetViewUI() {
+        flushPendingWhiteboardNote();
         vocabUI.index = 0;
         vocabUI.currentId = null;
         vocabUI.flipped = false;
+        vocabUI.whiteboardOpen = false;
         vocabUI.blindItem = null;
         vocabUI.blindOptions = [];
         vocabUI.blindSelected = null;
@@ -6865,6 +7690,7 @@
         readingUI.qIdx = 0;
         readingUI.hintLevel = 0;
         readingUI.selected = null;
+        readingUI.cefrFilter = 'all';
         listeningUI.idx = 0;
         listeningUI.orderIds = [];
         listeningUI.orderKey = '';
@@ -6905,6 +7731,7 @@
         const modalEl = document.getElementById('modal-root');
         if (modalEl && !modalEl.classList.contains('hidden')) return;
         if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#vocab-whiteboard-panel')) return;
         if (state.activeTab === 'vocab' && vocabUI.mode === 'pump' && pumpUI.stage === 'running') {
           const card = pumpUI.queue[pumpUI.idx];
           if (!card) return;
@@ -6935,6 +7762,7 @@
         } else if (state.activeTab === 'vocab' && vocabUI.mode === 'flashcard') {
           if (e.code === 'Space') {
             e.preventDefault();
+            flushPendingWhiteboardNote();
             vocabUI.flipped = !vocabUI.flipped;
             renderVocab();
           } else if (e.key.toLowerCase() === 'r') {
@@ -6953,10 +7781,13 @@
 
       // Init
       applyTheme();
+      const bootRebalancedCount = rebalanceOverdueSrsIntervals('all');
       switchTab(state.activeTab || 'home');
       initFirebase();
       if (bootCorruptionNotice) {
         showToast(bootCorruptionNotice);
+      } else if (bootRebalancedCount > 0) {
+        showToast(`已自動校正 ${bootRebalancedCount} 個異常天數單字，分散排入未來 7–30 天複習`);
       }
     })();
   </script>
