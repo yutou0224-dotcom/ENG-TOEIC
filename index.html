@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>通用多語言學習系統 v4.5（IndexedDB 大倉庫＋Learning Hub 四維篩選＋記憶小白板＋智慧諧音版）</title>
+  <title>通用多語言學習系統 v4.6（三軸主題分類＋科學複習防雪崩＋IndexedDB 大倉庫＋記憶小白板版）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
-    tailwind.config = {
+    if (typeof tailwind !== 'undefined') tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
@@ -91,17 +91,36 @@
     }
     .flip-scene { perspective: 1200px; }
     .flip-card {
-      transition: transform 0.42s cubic-bezier(0.2, 0.75, 0.2, 1);
+      transition: transform 0.36s cubic-bezier(0.2, 0.75, 0.2, 1);
       transform-style: preserve-3d;
       position: relative;
-      min-height: 290px;
+      min-height: 220px;
     }
     .flip-card.is-flipped { transform: rotateY(180deg); }
     .flip-face {
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
+    }
+    .flip-card:not(.is-flipped) .flip-front {
+      position: relative;
+      min-height: 220px;
+    }
+    .flip-card:not(.is-flipped) .flip-back {
       position: absolute;
       inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .flip-card.is-flipped .flip-front {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .flip-card.is-flipped .flip-back {
+      position: relative;
+      height: auto;
+      overflow: visible;
     }
     .flip-back { transform: rotateY(180deg); }
     .clue-pill {
@@ -173,7 +192,7 @@
           <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center font-black text-sm sm:text-base shrink-0" style="background: var(--accent); color: #0a1414;">語</div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 min-w-0">
-              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.5</span></h1>
+              <h1 class="text-sm sm:text-base font-bold truncate">多語言學習系統 <span class="text-[11px] accent font-black">v4.6</span></h1>
               <span id="target-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background: rgba(86,194,168,0.16); color: var(--accent);">B1 · 550</span>
             </div>
             <div class="flex items-center gap-1.5 text-[11px] muted min-w-0">
@@ -684,12 +703,598 @@
         const today = getLocalTodayStr();
         if (!sp || typeof sp !== 'object') return today;
         if (!sp.stats || typeof sp.stats !== 'object') {
-          sp.stats = { todayCount: 0, todayDate: today, totalAnswered: 0, totalCorrect: 0, byCategory: {} };
+          sp.stats = {
+            todayCount: 0,
+            todayReviewDone: 0,
+            todayNewDone: 0,
+            todayExtraQuota: 0,
+            todayDate: today,
+            totalAnswered: 0,
+            totalCorrect: 0,
+            byCategory: {}
+          };
         } else if (sp.stats.todayDate !== today) {
           sp.stats.todayDate = today;
           sp.stats.todayCount = 0;
+          sp.stats.todayReviewDone = 0;
+          sp.stats.todayNewDone = 0;
+          sp.stats.todayExtraQuota = 0;
+        } else {
+          sp.stats.todayReviewDone = Math.max(0, Math.round(safeNum(sp.stats.todayReviewDone, 0)));
+          sp.stats.todayNewDone = Math.max(0, Math.round(safeNum(sp.stats.todayNewDone, 0)));
+          sp.stats.todayExtraQuota = Math.max(0, Math.round(safeNum(sp.stats.todayExtraQuota, 0)));
         }
         return today;
+      }
+
+      // ============================================================
+      // 2.8. v4.6 Two-Tier Standard Topic Dictionary (8 Majors × 24 Sub-Topics) & Auto-Classifier
+      // ============================================================
+      const VOCAB_TOPIC_TAXONOMY = [
+        {
+          majorKey: 'travel',
+          majorLabel: '✈️ 旅遊交通',
+          subs: [
+            {
+              key: 'airport',
+              label: '✈️ 機場與登機',
+              shortLabel: '機場與登機',
+              domains: ['toeic', 'general'],
+              re: /\b(airport|gate|passport|boarding|cabin|flight|airline|luggage|baggage|customs|terminal|departure|arrival|itinerary|layover|visa|pilot|steward)\b|(機場|登機|護照|航班|機艙|海關|行李|航廈|起飛|降落|簽證|機票)/i
+            },
+            {
+              key: 'transit',
+              label: '🚆 大眾運輸',
+              shortLabel: '大眾運輸',
+              domains: ['toeic', 'general'],
+              re: /\b(train|platform|ticket|taxi|bus|subway|metro|shuttle|commute|commuter|station|route|traffic|fare|rail|ferry|pedestrian|highway|vehicle)\b|(大眾運輸|火車|列車|月台|車票|計程車|公車|捷運|地鐵|接駁|通勤|車站|路線|塞車|交通)/i
+            },
+            {
+              key: 'hotel',
+              label: '🏨 飯店與住宿',
+              shortLabel: '飯店與住宿',
+              domains: ['toeic', 'general'],
+              re: /\b(hotel|reservation|check-in|checkout|lobby|suite|accommodate|accommodation|concierge|reception|complimentary|hospitality|vacancy|banquet)\b|(飯店|旅館|住宿|訂房|大廳|套房|退房|櫃檯|房客|免費早餐|免費接駁)/i
+            }
+          ]
+        },
+        {
+          majorKey: 'food',
+          majorLabel: '🍎 飲食生活',
+          subs: [
+            {
+              key: 'fruit_food',
+              label: '🍎 水果與食材',
+              shortLabel: '水果與食材',
+              domains: ['general'],
+              re: /\b(fruit|apple|banana|orange|grape|berry|lemon|peach|vegetable|meat|beef|pork|chicken|seafood|fish|grocery|ingredient|organic|dairy|bread|beverage|drink|snack|nutrition|fresh)\b|(水果|食材|蘋果|香蕉|蔬菜|肉類|海鮮|生鮮|雜貨|有機|乳製品|飲料|零食|營養)/i
+            },
+            {
+              key: 'restaurant',
+              label: '🍽️ 餐廳點餐與結帳',
+              shortLabel: '餐廳點餐與結帳',
+              domains: ['toeic', 'general'],
+              re: /\b(restaurant|menu|waiter|waitress|server|dine|dining|cafe|coffee|catering|buffet|appetizer|dessert|tip|bill|chef|bistro|refreshment)\b|(餐廳|點餐|菜單|服務生|外燴|自助餐|甜點|咖啡廳|小費|買單|用餐|餐點|茶點)/i
+            },
+            {
+              key: 'cooking',
+              label: '🍳 烹飪與廚房',
+              shortLabel: '烹飪與廚房',
+              domains: ['general'],
+              re: /\b(cook|cooking|bake|bakery|recipe|kitchen|boil|fry|grill|roast|oven|stove|pan|pot|slice|chop|flavor|taste|spicy|sweet|sour)\b|(烹飪|廚房|食譜|烘烤|料理|水煮|油炸|烤箱|平底鍋|口味|調味料)/i
+            }
+          ]
+        },
+        {
+          majorKey: 'business',
+          majorLabel: '💼 職場商務',
+          subs: [
+            {
+              key: 'meeting',
+              label: '📊 會議與簡報',
+              shortLabel: '會議與簡報',
+              domains: ['toeic'],
+              re: /\b(meeting|conference|agenda|presentation|postpone|reschedule|negotiate|negotiation|consensus|compromise|seminar|workshop|committee|chairperson|keynote|briefing|adjourn)\b|(會議|簡報|議程|研討會|協商|談判|共識|妥協|延期|改期|委員會)/i
+            },
+            {
+              key: 'office_comm',
+              label: '✉️ 書信郵件與電話',
+              shortLabel: '書信郵件與電話',
+              domains: ['toeic', 'general'],
+              re: /\b(email|letter|memo|memorandum|inquire|inquiry|reply|respond|notice|notify|announce|announcement|attach|attachment|enclose|correspondence|extension|voicemail|document|copy|fax)\b|(書信|郵件|信件|備忘錄|詢問|回覆|通知|公告|附件|隨信附上|分機|電話|文書)/i
+            },
+            {
+              key: 'hr_finance',
+              label: '💰 人事財務與預算',
+              shortLabel: '人事財務與預算',
+              domains: ['toeic'],
+              re: /\b(budget|salary|wage|hire|recruit|recruitment|candidate|applicant|resume|promote|promotion|retire|pension|benefit|payroll|invoice|audit|revenue|profit|expense|reimburse|tax|accounting|financial|fund|allocate|deduct|subsidy)\b|(人事|財務|預算|薪資|招募|應徵|履歷|晉升|退休|福利|發票|審計|查帳|營收|利潤|報銷|費用|會計|稅務|撥款)/i
+            },
+            {
+              key: 'project',
+              label: '📅 專案與排程',
+              shortLabel: '專案與排程',
+              domains: ['toeic'],
+              re: /\b(project|schedule|deadline|launch|expand|expansion|contract|agreement|binding|stipulate|amend|dispute|clause|policy|approve|approval|proposal|strategy|implement|collaborate|supervise|assign|milestone|priority)\b|(專案|排程|行程|截止|期限|合約|協議|條款|修訂|爭議|政策|批准|核准|提案|策略|執行|監督)/i
+            }
+          ]
+        },
+        {
+          majorKey: 'home',
+          majorLabel: '🏠 居家日常',
+          subs: [
+            {
+              key: 'housing',
+              label: '🛋️ 租屋與居家設備',
+              shortLabel: '租屋與居家設備',
+              domains: ['toeic', 'general'],
+              re: /\b(apartment|house|housing|rent|rental|lease|tenant|landlord|furniture|appliance|repair|renovate|renovation|utility|electricity|plumbing|relocate|relocation|move|clean|garbage|laundry)\b|(租屋|房東|房客|租約|居家|公寓|家具|家電|維修|裝潢|水電|搬遷|搬家|打掃|洗衣)/i
+            },
+            {
+              key: 'family_social',
+              label: '👨‍👩‍👧 家庭與社交',
+              shortLabel: '家庭與社交',
+              domains: ['general'],
+              re: /\b(family|parent|child|relative|friend|friendship|neighbor|neighborhood|gift|party|wedding|anniversary|invite|invitation|celebrate|celebration|greet|chat|volunteer|community)\b|(家庭|父母|親友|朋友|社交|鄰居|禮物|派對|婚禮|邀請|慶祝|寒暄|社區|志工)/i
+            },
+            {
+              key: 'shopping',
+              label: '🛍️ 購物與付款',
+              shortLabel: '購物與付款',
+              domains: ['toeic', 'general'],
+              re: /\b(shop|shopping|store|mall|retail|discount|refund|receipt|price|cost|purchase|buy|pay|payment|cash|credit|coupon|voucher|warranty|exchange|bargain|checkout)\b|(購物|商店|百貨|零售|折扣|退貨|退款|收據|價格|購買|付款|現金|信用卡|優惠券|折扣券|保固)/i
+            }
+          ]
+        },
+        {
+          majorKey: 'health_leisure',
+          majorLabel: '🏃 健康休閒',
+          subs: [
+            {
+              key: 'sports_fitness',
+              label: '🏋️ 運動健身',
+              shortLabel: '運動健身',
+              domains: ['general'],
+              re: /\b(sport|gym|fitness|exercise|workout|run|jog|swim|yoga|hike|hiking|match|tournament|coach|athlete|stadium|team|score|champion)\b|(運動|健身|瑜珈|慢跑|游泳|登山|健行|比賽|教練|選手|體育館)/i
+            },
+            {
+              key: 'health',
+              label: '🩺 醫療與健康',
+              shortLabel: '醫療與健康',
+              domains: ['toeic', 'general'],
+              re: /\b(doctor|physician|nurse|hospital|clinic|dentist|pharmacy|medicine|medication|prescription|symptom|fever|pain|health|healthy|diet|treatment|patient|checkup|insurance|recover)\b|(醫療|健康|醫生|醫師|醫院|診所|牙醫|藥局|藥物|處方|症狀|發燒|治療|病患|健檢|保險)/i
+            },
+            {
+              key: 'entertainment',
+              label: '🎬 電影音樂與興趣',
+              shortLabel: '電影音樂與興趣',
+              domains: ['general'],
+              re: /\b(movie|film|cinema|music|concert|band|song|museum|gallery|exhibition|art|theater|drama|festival|game|hobby|photography|novel|performance|ticket)\b|(電影|音樂|演唱會|博物館|美術館|展覽|藝術|劇院|節慶|遊戲|興趣|攝影|表演)/i
+            }
+          ]
+        },
+        {
+          majorKey: 'edu_tech',
+          majorLabel: '🎓 學習科技',
+          subs: [
+            {
+              key: 'education',
+              label: '📚 校園與學習',
+              shortLabel: '校園與學習',
+              domains: ['general'],
+              re: /\b(school|university|college|campus|course|class|lesson|lecture|professor|teacher|student|exam|test|study|research|degree|scholarship|library|assignment|graduate|tuition)\b|(校園|學校|大學|學習|課程|講座|教授|老師|學生|考試|研究|學位|獎學金|圖書館|畢業|學費)/i
+            },
+            {
+              key: 'tech_digital',
+              label: '💻 科技與數位',
+              shortLabel: '科技與數位',
+              domains: ['toeic', 'general'],
+              re: /\b(software|hardware|computer|laptop|device|network|internet|server|database|data|digital|app|application|online|website|system|password|security|upgrade|download|cloud|automated)\b|(科技|數位|軟體|硬體|電腦|裝置|網路|伺服器|資料庫|系統|密碼|資安|升級|雲端|線上)/i
+            },
+            {
+              key: 'nature_weather',
+              label: '🌦️ 自然與天氣',
+              shortLabel: '自然與天氣',
+              domains: ['general'],
+              re: /\b(weather|forecast|rain|snow|storm|typhoon|sunny|cloudy|wind|climate|temperature|degree|environment|eco|sustainable|energy|solar|park|forest|beach|mountain|plant|animal)\b|(自然|天氣|氣象|下雨|颱風|氣候|溫度|環境|環保|永續|再生能源|公園|森林|海灘|山林|動植物)/i
+            }
+          ]
+        },
+        {
+          majorKey: 'industry_ops',
+          majorLabel: '📦 製造營運',
+          subs: [
+            {
+              key: 'manufacturing',
+              label: '🏭 製造與品管',
+              shortLabel: '製造與品管',
+              domains: ['toeic'],
+              re: /\b(factory|plant|manufacture|manufacturing|produce|production|assembly|quality|defect|inspect|inspection|equipment|machinery|safety|precaution|comply|standard|manual|laboratory)\b|(製造|品管|工廠|產線|生產|品質|瑕疵|檢驗|設備|機械|安全規範|遵守標準|實驗室)/i
+            },
+            {
+              key: 'marketing_sales',
+              label: '📣 行銷與業務',
+              shortLabel: '行銷與業務',
+              domains: ['toeic'],
+              re: /\b(market|marketing|sales|customer|client|consumer|campaign|brand|promote|advertise|advertising|commercial|survey|feedback|competitor|competition|trend|target|launch|brochure)\b|(行銷|業務|市場|客戶|消費者|廣告|品牌|促銷|問卷|回饋|競爭對手|趨勢|型錄)/i
+            },
+            {
+              key: 'logistics',
+              label: '🚚 物流與供應鏈',
+              shortLabel: '物流與供應鏈',
+              domains: ['toeic'],
+              re: /\b(ship|shipment|shipping|deliver|delivery|warehouse|inventory|stock|supply|supplier|vendor|distributor|cargo|freight|courier|packaging|dispatch|track|order|backorder)\b|(物流|供應鏈|出貨|配送|交貨|倉庫|庫存|缺貨|供應商|廠商|貨運|包裹|訂單)/i
+            }
+          ]
+        },
+        {
+          majorKey: 'core_comm',
+          majorLabel: '💬 通用核心',
+          subs: [
+            {
+              key: 'emotion_attitude',
+              label: '😊 情緒與態度',
+              shortLabel: '情緒與態度',
+              domains: ['general'],
+              re: /\b(grumpy|happy|glad|angry|upset|anxious|nervous|calm|polite|rude|honest|sincere|eager|willing|reluctant|confident|satisfied|disappointed|grateful|appreciate|urgent|careful|meticulous|patient)\b|(情緒|態度|心情|生氣|開心|焦慮|緊張|禮貌|誠懇|樂意|勉強|自信|滿意|失望|感謝|緊急|細心|一絲不苟)/i
+            },
+            {
+              key: 'general_core',
+              label: '🔤 高頻核心動作與狀態',
+              shortLabel: '高頻核心詞彙',
+              domains: ['toeic', 'general'],
+              re: null
+            }
+          ]
+        }
+      ];
+
+      const SUB_TOPIC_BY_KEY = {};
+      const MAJOR_BY_SUB_KEY = {};
+      VOCAB_TOPIC_TAXONOMY.forEach(maj => {
+        maj.subs.forEach(sub => {
+          SUB_TOPIC_BY_KEY[sub.key] = Object.assign({ majorKey: maj.majorKey, majorLabel: maj.majorLabel }, sub);
+          MAJOR_BY_SUB_KEY[sub.key] = maj.majorKey;
+        });
+      });
+
+      const TOPIC_KEY_ALIASES = {
+        fruit: 'fruit_food',
+        food: 'fruit_food',
+        groceries: 'fruit_food',
+        grocery: 'fruit_food',
+        cafe: 'restaurant',
+        dining: 'restaurant',
+        kitchen: 'cooking',
+        flight: 'airport',
+        aviation: 'airport',
+        transport: 'transit',
+        transportation: 'transit',
+        commute: 'transit',
+        accommodation: 'hotel',
+        office: 'office_comm',
+        email: 'office_comm',
+        communication: 'office_comm',
+        hr: 'hr_finance',
+        finance: 'hr_finance',
+        accounting: 'hr_finance',
+        budget: 'hr_finance',
+        contract: 'project',
+        schedule: 'project',
+        management: 'project',
+        rent: 'housing',
+        home: 'housing',
+        family: 'family_social',
+        social: 'family_social',
+        shop: 'shopping',
+        retail: 'shopping',
+        sports: 'sports_fitness',
+        fitness: 'sports_fitness',
+        medical: 'health',
+        hospital: 'health',
+        movie: 'entertainment',
+        music: 'entertainment',
+        leisure: 'entertainment',
+        school: 'education',
+        study: 'education',
+        tech: 'tech_digital',
+        technology: 'tech_digital',
+        it: 'tech_digital',
+        digital: 'tech_digital',
+        weather: 'nature_weather',
+        nature: 'nature_weather',
+        environment: 'nature_weather',
+        factory: 'manufacturing',
+        quality: 'manufacturing',
+        production: 'manufacturing',
+        marketing: 'marketing_sales',
+        sales: 'marketing_sales',
+        shipping: 'logistics',
+        delivery: 'logistics',
+        supply_chain: 'logistics',
+        emotion: 'emotion_attitude',
+        attitude: 'emotion_attitude',
+        daily: 'general_core',
+        general: 'general_core',
+        core: 'general_core'
+      };
+
+      const CATEGORY_TO_SUB_TOPIC = {
+        '交通差旅': 'airport',
+        '行銷業務': 'marketing_sales',
+        '辦公行政': 'office_comm',
+        '人事招募': 'hr_finance',
+        '財務預算': 'hr_finance',
+        '合約協商': 'project'
+      };
+
+      function normalizeTopicKey(rawKey) {
+        if (rawKey === null || rawKey === undefined) return '';
+        const k = String(rawKey).trim().toLowerCase().replace(/[\s-]+/g, '_');
+        if (!k) return '';
+        if (SUB_TOPIC_BY_KEY[k]) return k;
+        if (TOPIC_KEY_ALIASES[k]) return TOPIC_KEY_ALIASES[k];
+        // Match by Chinese shortLabel/label if user wrote Chinese topic name
+        const rawTrim = String(rawKey).trim();
+        for (const subKey of Object.keys(SUB_TOPIC_BY_KEY)) {
+          const meta = SUB_TOPIC_BY_KEY[subKey];
+          if (rawTrim === meta.label || rawTrim === meta.shortLabel) return subKey;
+        }
+        return k;
+      }
+
+      function normalizeDomainsArray(arr) {
+        if (!Array.isArray(arr)) return [];
+        const out = [];
+        arr.forEach(d => {
+          const clean = String(d || '').trim().toLowerCase();
+          const mapped = clean === 'business' ? 'toeic' : (clean === 'daily' || clean === 'life') ? 'general' : clean;
+          if ((mapped === 'toeic' || mapped === 'general') && !out.includes(mapped)) {
+            out.push(mapped);
+          }
+        });
+        return out;
+      }
+
+      function normalizeTopicsArray(arr) {
+        if (!Array.isArray(arr)) return [];
+        const out = [];
+        arr.forEach(t => {
+          const nk = normalizeTopicKey(t);
+          if (nk && !out.includes(nk)) out.push(nk);
+        });
+        if (out.length > 1 && out.includes('general_core')) {
+          return out.filter(k => k !== 'general_core');
+        }
+        return out;
+      }
+
+      function inferVocabDomainsAndTopics(it, sp) {
+        if (!it || typeof it !== 'object') return { domains: ['general'], topics: ['general_core'] };
+        const existingDomains = normalizeDomainsArray(it.domains);
+        const existingTopics = normalizeTopicsArray(it.topics);
+
+        let topics = existingTopics.slice();
+        if (!topics.length) {
+          const primaryBlob = [
+            it.word || '',
+            it.meaning || '',
+            Array.isArray(it.collocations) ? it.collocations.join(' ') : '',
+            Array.isArray(it.links) ? it.links.join(' ') : '',
+            it.topic || ''
+          ].join(' ');
+          const secondaryBlob = [
+            it.exam_sentence || '',
+            it.daily_sentence || '',
+            it.memory_tip || '',
+            it.before_after || ''
+          ].join(' ');
+
+          VOCAB_TOPIC_TAXONOMY.forEach(maj => {
+            maj.subs.forEach(sub => {
+              if (!sub.re) return;
+              if (sub.re.test(primaryBlob)) {
+                if (!topics.includes(sub.key)) topics.push(sub.key);
+              }
+            });
+          });
+          if (!topics.length && it.category && CATEGORY_TO_SUB_TOPIC[it.category]) {
+            topics.push(CATEGORY_TO_SUB_TOPIC[it.category]);
+          }
+          if (!topics.length) {
+            VOCAB_TOPIC_TAXONOMY.forEach(maj => {
+              maj.subs.forEach(sub => {
+                if (!sub.re || topics.length >= 2) return;
+                if (sub.re.test(secondaryBlob) && !topics.includes(sub.key)) {
+                  topics.push(sub.key);
+                }
+              });
+            });
+          }
+          if (topics.length > 3) topics = topics.slice(0, 3);
+          if (!topics.length) topics = ['general_core'];
+        }
+
+        let domains = existingDomains.slice();
+        if (!domains.length) {
+          const isToeicSpace = !sp || (sp.examSystem || 'TOEIC') === 'TOEIC' || sp.id === 'en';
+          const ctx = String(it.context || '').toLowerCase();
+          const metaBlob = `${it.exam_level || ''} ${it.category || ''} ${(Array.isArray(it.links) ? it.links.join(' ') : '')} ${it.memory_tip || ''}`;
+          const bizRe = /(TOEIC|多益|商務|職場|行銷|辦公|人事|財務|合約|會議|報價|外燴|預算|發票|審計|物流|採購|差旅|黃本)/i;
+          const lifeRe = /(日常|生活|旅遊|水果|食材|餐廳|烹飪|廚房|居家|家庭|社交|運動|健身|醫療|電影|音樂|校園|天氣|自然|情緒)/i;
+
+          let hasToeic = ctx === 'business' || bizRe.test(metaBlob);
+          let hasGeneral = ctx === 'general' || lifeRe.test(metaBlob);
+
+          topics.forEach(tk => {
+            const subMeta = SUB_TOPIC_BY_KEY[tk];
+            if (!subMeta || tk === 'general_core') return;
+            if (subMeta.domains.includes('toeic') && (isToeicSpace || ctx === 'business' || Boolean(it.exam_sentence))) {
+              hasToeic = true;
+            }
+            if (subMeta.domains.includes('general')) {
+              // Pure corporate categories stay TOEIC unless daily topic/sentence also signals general life
+              const pureCorpCat = ['行銷業務', '人事招募', '財務預算', '合約協商'].includes(it.category || '');
+              if (!pureCorpCat || ['airport', 'transit', 'hotel', 'restaurant', 'shopping', 'housing', 'health', 'tech_digital'].includes(tk)) {
+                hasGeneral = true;
+              }
+            }
+          });
+
+          const score = safeNum(it.level_score, 500);
+          if (!hasToeic && !hasGeneral) {
+            if (isToeicSpace) {
+              hasToeic = true;
+              if (score <= 450 || Boolean(it.daily_sentence)) hasGeneral = true;
+            } else {
+              hasGeneral = true;
+            }
+          }
+          if (hasToeic) domains.push('toeic');
+          if (hasGeneral) domains.push('general');
+          if (!domains.length) domains.push(isToeicSpace ? 'toeic' : 'general');
+        }
+
+        return { domains, topics };
+      }
+
+      function ensureVocabClassificationOnItem(it, sp) {
+        if (!it || typeof it !== 'object' || it.type !== 'vocab') return it;
+        const hasValidDomains = Array.isArray(it.domains) && normalizeDomainsArray(it.domains).length > 0;
+        const hasValidTopics = Array.isArray(it.topics) && normalizeTopicsArray(it.topics).length > 0;
+        if (hasValidDomains && hasValidTopics) {
+          it.domains = normalizeDomainsArray(it.domains);
+          it.topics = normalizeTopicsArray(it.topics);
+          return it;
+        }
+        const inferred = inferVocabDomainsAndTopics(it, sp);
+        if (!hasValidDomains) it.domains = inferred.domains;
+        else it.domains = normalizeDomainsArray(it.domains);
+        if (!hasValidTopics) it.topics = inferred.topics;
+        else it.topics = normalizeTopicsArray(it.topics);
+        return it;
+      }
+
+      function getItemDomains(it, sp) {
+        if (!it || typeof it !== 'object') return ['general'];
+        if (it.type === 'vocab') {
+          ensureVocabClassificationOnItem(it, sp);
+          return it.domains;
+        }
+        const explicit = normalizeDomainsArray(it.domains);
+        if (explicit.length) return explicit;
+        const ctx = String(it.context || '').toLowerCase();
+        if (ctx === 'business') return ['toeic'];
+        if (ctx === 'general') return ['general'];
+        const blob = [
+          it.part || '', it.category || '', it.title || '', it.prompt || '',
+          it.audio_script || '', it.audio_text || '', it.meaning || '',
+          it.trap_type || '', Array.isArray(it.links) ? it.links.join(' ') : ''
+        ].join(' ');
+        const bizRe = /\b(meeting|conference|client|customer|budget|invoice|contract|office|manager|department|shipment|warehouse|proposal|agenda|colleague|company|hire|salary|audit|revenue|project|deadline|supplier|memorandum)\b|(商務|職場|會議|簡報|客戶|預算|發票|合約|辦公室|主管|部門|出貨|倉庫|提案|招募|薪資|報價|多益|TOEIC)/i;
+        const lifeRe = /\b(weather|rain|cafe|coffee|restaurant|dinner|lunch|movie|concert|doctor|clinic|dentist|bus|train|subway|shop|store|mall|friend|family|weekend|park|hotel|flight|passport|kitchen|fruit|gym)\b|(日常|天氣|下雨|咖啡|餐廳|晚餐|午餐|電影|演唱會|醫生|診所|公車|火車|捷運|購物|商店|朋友|家庭|週末|公園|飯店|航班|機場|運動)/i;
+        const hasBiz = bizRe.test(blob);
+        const hasLife = lifeRe.test(blob);
+        const out = [];
+        if (hasBiz) out.push('toeic');
+        if (hasLife) out.push('general');
+        if (!out.length) {
+          const isToeicPart = /Part\s*[2-7]/i.test(String(it.part || ''));
+          out.push((isToeicPart || (!sp || sp.examSystem === 'TOEIC')) ? 'toeic' : 'general');
+        }
+        return out;
+      }
+
+      function getSubTopicMeta(subKey) {
+        if (SUB_TOPIC_BY_KEY[subKey]) return SUB_TOPIC_BY_KEY[subKey];
+        return {
+          key: subKey,
+          majorKey: 'core_comm',
+          majorLabel: '💬 通用核心',
+          label: `🏷️ ${subKey}`,
+          shortLabel: String(subKey),
+          domains: ['toeic', 'general']
+        };
+      }
+
+      function normalizeDailyQuotaSetting(val, fallbackVal, allowZero) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return fallbackVal;
+        const r = Math.round(n);
+        if (r < 0) return -1; // -1 = unlimited (無上限)
+        if (r === 0) return allowZero ? 0 : -1;
+        return Math.min(999, Math.max(1, r));
+      }
+
+      function computeVocabDueQuota(sp, duePool) {
+        ensureTodayStats(sp);
+        const revLim = normalizeDailyQuotaSetting(state.dailyReviewLimit, 20, false);
+        const newLim = normalizeDailyQuotaSetting(state.dailyNewLimit, 15, true);
+        const revDone = Math.max(0, Math.round(safeNum(sp.stats.todayReviewDone, 0)));
+        const newDone = Math.max(0, Math.round(safeNum(sp.stats.todayNewDone, 0)));
+        const extraQuota = Math.max(0, Math.round(safeNum(sp.stats.todayExtraQuota, 0)));
+        const today = sp.stats.todayDate || getLocalTodayStr();
+
+        const urgentAll = [];
+        const newAll = [];
+        (duePool || []).forEach(it => {
+          const p = (sp.progress && sp.progress[it.id]) || {};
+          const isBrandNew = !(p.lastSeen > 0) && !(p.wrongCount > 0);
+          // An item first seen today that got 'again' (5-min retry) stays urgent so it isn't blocked!
+          if (!isBrandNew) urgentAll.push(it);
+          else newAll.push(it);
+        });
+
+        // Always allow 5-minute forgotten retries from today even if base review limit was reached
+        const todayRetryUrgent = urgentAll.filter(it => {
+          const p = (sp.progress && sp.progress[it.id]) || {};
+          return p.reps === 0 && p.lastSeen > 0 && p.doneDate !== today;
+        });
+        const regularUrgent = urgentAll.filter(it => !todayRetryUrgent.includes(it));
+
+        const baseRemRev = revLim < 0
+          ? regularUrgent.length
+          : Math.min(regularUrgent.length, Math.max(0, revLim - revDone));
+        const baseRemNew = newLim < 0
+          ? newAll.length
+          : Math.min(newAll.length, Math.max(0, newLim - newDone));
+
+        const overRev = revLim < 0 ? 0 : Math.max(0, revDone - revLim);
+        const overNew = newLim < 0 ? 0 : Math.max(0, newDone - newLim);
+        const extraRem = Math.max(0, extraQuota - (overRev + overNew));
+
+        const uncoveredUrgent = Math.max(0, regularUrgent.length - baseRemRev);
+        const extraForRev = Math.min(uncoveredUrgent, extraRem);
+        const uncoveredNew = Math.max(0, newAll.length - baseRemNew);
+        const extraForNew = Math.min(uncoveredNew, Math.max(0, extraRem - extraForRev));
+
+        const pickedRegularUrgent = regularUrgent.slice(0, baseRemRev + extraForRev);
+        const urgentQueue = [...todayRetryUrgent, ...pickedRegularUrgent];
+        const newQueue = newAll.slice(0, baseRemNew + extraForNew);
+        const combinedQueue = [...urgentQueue, ...newQueue];
+
+        const doneToday = revDone + newDone;
+        const targetToday = doneToday + combinedQueue.length;
+        const hiddenOverflow = Math.max(0, (duePool || []).length - combinedQueue.length);
+        const quotaReached = combinedQueue.length === 0 && (duePool || []).length > 0;
+
+        return {
+          revLim,
+          newLim,
+          revDone,
+          newDone,
+          extraQuota,
+          extraRem,
+          urgentAll,
+          newAll,
+          urgentQueue,
+          newQueue,
+          combinedQueue,
+          doneToday,
+          targetToday,
+          hiddenOverflow,
+          quotaReached
+        };
       }
 
       function getNextDayBlindIds(sp) {
@@ -1124,7 +1729,7 @@
       // 3. State Management
       // ============================================================
       function defaultState() {
-        return {
+        const st = {
           schema_version: '1.0',
           theme: 'dark',
           activeLang: 'en',
@@ -1133,6 +1738,8 @@
           lastSyncAt: null,
           paused: false,
           dailyLimit: 20,
+          dailyReviewLimit: 20,
+          dailyNewLimit: 15,
           speechAccent: 'en-US',
           speechRate: 0.95,
           translationMode: 'toggle',
@@ -1150,6 +1757,9 @@
               progress: {}, // itemId -> { reps, interval, ease, dueAt, archived, wrongCount, correctCount, fastCount, lastSeen }
               stats: {
                 todayCount: 0,
+                todayReviewDone: 0,
+                todayNewDone: 0,
+                todayExtraQuota: 0,
                 todayDate: getLocalTodayStr(),
                 totalAnswered: 0,
                 totalCorrect: 0,
@@ -1162,6 +1772,13 @@
             }
           }
         };
+        (st.spaces.en.items || []).forEach(it => {
+          if (it && typeof it === 'object') {
+            if (!it.cefr) it.cefr = scoreToCefr(it.level_score || 500);
+            if (it.type === 'vocab') ensureVocabClassificationOnItem(it, st.spaces.en);
+          }
+        });
+        return st;
       }
 
       let bootCorruptionNotice = '';
@@ -1217,7 +1834,12 @@
         flipped: false,
         whiteboardOpen: false,
         filter: _savedVocabSess.filter || 'due', // 'due' | 'active' | 'locked' | 'archived'
+        domainFilter: 'all', // 'all' | 'toeic' | 'general'
         cefrFilter: 'all',
+        majorTopicFilter: 'all',
+        subTopicFilter: 'all',
+        dueTrackFilter: 'all', // 'all' | 'urgent' | 'new'
+        quotaSettingsOpen: false,
         trackFilter: 'all',
         search: '',
         blindItem: null,
@@ -1462,7 +2084,10 @@
         if (!card) return;
         const p = getProgress(card.item.id);
         if (card.kind === 'new') {
-          if (!p.lastSeen) p.lastSeen = Date.now();
+          if (!p.lastSeen) {
+            p.lastSeen = Date.now();
+            p.firstSeenDate = getLocalTodayStr();
+          }
           pumpUI.stats.newDone += 1;
           saveState();
         } else if (card.kind === 'listen') {
@@ -1527,7 +2152,7 @@
       let importPreview = null;
       let importRawText = '';
       let importReport = null;
-      let homeUI = { weakTab: 'grammar', wakeupRevealed: {}, focusSec: 0, focusRunning: false, focusPreset: 15, focusHandle: null };
+      let homeUI = { weakTab: 'grammar', wakeupRevealed: {}, focusSec: 0, focusRunning: false, focusPreset: 15, focusHandle: null, quotaSettingsOpen: false };
       let notesUI = { tab: 'all', cefrFilter: 'all', skill: 'all', context: 'all', typeFilter: 'all', topicFilter: 'all', linkFilter: 'all', revealedExamples: {}, showLimit: 36 };
       let readingUI = {
         partFilter: 'all',
@@ -1548,6 +2173,8 @@
         tab: 'quiz',
         partFilter: 'all',
         lengthFilter: 'all',
+        domainFilter: 'all',
+        cefrFilter: 'all',
         idx: 0,
         orderIds: [],
         orderKey: '',
@@ -1577,20 +2204,39 @@
       function normalizeAndMergeSeeds(parsed) {
         if (!parsed || !parsed.spaces || !parsed.spaces.en) return defaultState();
         parsed.dailyLimit = Math.max(5, Math.min(200, Math.round(safeNum(parsed.dailyLimit, 20))));
+        parsed.dailyReviewLimit = normalizeDailyQuotaSetting(parsed.dailyReviewLimit, 20, false);
+        parsed.dailyNewLimit = normalizeDailyQuotaSetting(parsed.dailyNewLimit, 15, true);
         parsed.speechRate = safeNum(parsed.speechRate, 0.95);
         const today = getLocalTodayStr();
         Object.values(parsed.spaces).forEach(sp => {
           if (!sp || typeof sp !== 'object') return;
           sp.targetScore = safeNum(sp.targetScore, 550);
           sp.maxScore = safeNum(sp.maxScore, 990);
-          if (!sp.stats || typeof sp.stats !== 'object') sp.stats = { todayCount: 0, todayDate: today, totalAnswered: 0, totalCorrect: 0, byCategory: {} };
+          if (!sp.stats || typeof sp.stats !== 'object') {
+            sp.stats = {
+              todayCount: 0,
+              todayReviewDone: 0,
+              todayNewDone: 0,
+              todayExtraQuota: 0,
+              todayDate: today,
+              totalAnswered: 0,
+              totalCorrect: 0,
+              byCategory: {}
+            };
+          }
           sp.stats.todayCount = safeNum(sp.stats.todayCount, 0);
+          sp.stats.todayReviewDone = Math.max(0, Math.round(safeNum(sp.stats.todayReviewDone, 0)));
+          sp.stats.todayNewDone = Math.max(0, Math.round(safeNum(sp.stats.todayNewDone, 0)));
+          sp.stats.todayExtraQuota = Math.max(0, Math.round(safeNum(sp.stats.todayExtraQuota, 0)));
           sp.stats.totalAnswered = safeNum(sp.stats.totalAnswered, 0);
           sp.stats.totalCorrect = safeNum(sp.stats.totalCorrect, 0);
           if (!sp.stats.byCategory || typeof sp.stats.byCategory !== 'object') sp.stats.byCategory = {};
           if (sp.stats.todayDate !== today) {
             sp.stats.todayDate = today;
             sp.stats.todayCount = 0;
+            sp.stats.todayReviewDone = 0;
+            sp.stats.todayNewDone = 0;
+            sp.stats.todayExtraQuota = 0;
           }
           if (!sp.progress || typeof sp.progress !== 'object') sp.progress = {};
           Object.values(sp.progress).forEach(p => {
@@ -1667,6 +2313,16 @@
             }
           });
         }
+        // Ensure every vocab item across all spaces has domains & topics inferred non-destructively
+        Object.values(parsed.spaces).forEach(sp => {
+          if (!sp || !Array.isArray(sp.items)) return;
+          sp.items.forEach(it => {
+            if (it && typeof it === 'object') {
+              if (!it.cefr) it.cefr = scoreToCefr(it.level_score || 500);
+              if (it.type === 'vocab') ensureVocabClassificationOnItem(it, sp);
+            }
+          });
+        });
         if (enSp && Array.isArray(enSp.formulas)) {
           const deletedFIds = new Set(enSp.deletedFormulaIds || []);
           SEED_FORMULAS_EN.forEach(f => {
@@ -2676,8 +3332,13 @@
 
       function updateSM2(itemId, rating, elapsedMs) {
         // rating: 'again' (0), 'hard' (1), 'good' (2)
+        const sp = getSpace();
+        const today = ensureTodayStats(sp);
         const p = getProgress(itemId);
         const now = Date.now();
+        const wasDue = (Number(p.dueAt) || 0) <= now;
+        const wasBrandNew = !(p.lastSeen > 0) && !(p.wrongCount > 0);
+        if (wasBrandNew) p.firstSeenDate = today;
         const sched = computeNextSrsSchedule(p, rating, elapsedMs, now);
         p.lastSeen = now;
 
@@ -2707,11 +3368,184 @@
           p.correctCount = (p.correctCount || 0) + 1;
           if (sched.fast) p.fastCount = (p.fastCount || 0) + 1;
         }
-        const sp = getSpace();
+        const targetItem = (sp.items || []).find(x => x && x.id === itemId);
+        if (targetItem && targetItem.type === 'vocab' && wasDue && rating !== 'again' && p.doneDate !== today) {
+          p.doneDate = today;
+          if (wasBrandNew || p.firstSeenDate === today) {
+            sp.stats.todayNewDone = (sp.stats.todayNewDone || 0) + 1;
+          } else {
+            sp.stats.todayReviewDone = (sp.stats.todayReviewDone || 0) + 1;
+          }
+        }
         sp.stats.todayCount = (sp.stats.todayCount || 0) + 1;
         saveState();
       }
       const updateSrs = updateSM2;
+
+      function renderDailyQuotaControlHtml(prefix, quota, isOpen, extraOpts) {
+        const opts = extraOpts || {};
+        const pct = quota.targetToday > 0
+          ? Math.min(100, Math.round((quota.doneToday / quota.targetToday) * 100))
+          : (quota.doneToday > 0 ? 100 : 0);
+        const revPresets = [
+          { v: 10, l: '10' },
+          { v: 20, l: '20' },
+          { v: 30, l: '30' },
+          { v: 50, l: '50' },
+          { v: -1, l: '無上限' }
+        ];
+        const newPresets = [
+          { v: 0, l: '0' },
+          { v: 10, l: '10' },
+          { v: 15, l: '15' },
+          { v: 20, l: '20' },
+          { v: 30, l: '30' },
+          { v: -1, l: '無上限' }
+        ];
+        const revTargetLabel = quota.revLim < 0 ? '無上限' : String(quota.revLim);
+        const newTargetLabel = quota.newLim < 0 ? '無上限' : String(quota.newLim);
+        const revQueueTotal = quota.revDone + quota.urgentQueue.length;
+        const newQueueTotal = quota.newDone + quota.newQueue.length;
+        const showTrackTabs = Boolean(opts.showTrackTabs);
+        const activeTrack = opts.dueTrackFilter || 'all';
+
+        return `
+          <div id="${prefix}-quota-panel" class="card-2 p-3 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold" style="color: var(--text);">🛡️ 今日配額 <strong>${quota.doneToday} / ${quota.targetToday}</strong></span>
+                <span class="px-2 py-0.5 rounded-full font-semibold" style="background: rgba(248,113,113,0.14); color: #f87171;">🔥 優先急救 ${quota.revDone}/${revQueueTotal}${quota.urgentAll.length > quota.urgentQueue.length ? ` (待清 ${quota.urgentAll.length})` : ''}</span>
+                <span class="px-2 py-0.5 rounded-full font-semibold" style="background: rgba(74,222,128,0.14); color: #4ade80;">🌱 今日新字 ${quota.newDone}/${newQueueTotal}${quota.newAll.length > quota.newQueue.length ? ` (庫存 ${quota.newAll.length})` : ''}</span>
+                ${quota.extraQuota > 0 ? `<span class="px-2 py-0.5 rounded-full font-bold accent" style="background: rgba(86,194,168,0.15);">+今日加練 ${quota.extraQuota}</span>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${quota.hiddenOverflow > 0 && !quota.quotaReached ? `<button type="button" data-extra-10="${prefix}" class="btn-ghost px-2.5 py-1 text-[11px] font-bold accent">+ 今天再加練 10 字</button>` : ''}
+                <button type="button" id="${prefix}-quota-toggle-btn" class="btn-ghost px-2.5 py-1 text-[11px] font-semibold">⚙️ 每日上限（舊 ${revTargetLabel} · 新 ${newTargetLabel}）</button>
+              </div>
+            </div>
+
+            <div class="h-2 bar-bg">
+              <div class="h-full rounded-full transition-all" style="width: ${quota.targetToday > 0 ? Math.max(quota.doneToday > 0 ? 5 : 0, pct) : 0}%; background: var(--accent);"></div>
+            </div>
+
+            ${showTrackTabs ? `
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span class="muted font-semibold text-[11px]">待複習分流：</span>
+                <button type="button" data-vduetrack="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${activeTrack === 'all' ? 'nav-active' : 'btn-ghost'}">全部今日配額 (${quota.combinedQueue.length})</button>
+                <button type="button" data-vduetrack="urgent" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${activeTrack === 'urgent' ? 'nav-active' : 'btn-ghost'}">🔥 優先急救（到期／錯題）(${quota.urgentQueue.length})</button>
+                <button type="button" data-vduetrack="new" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${activeTrack === 'new' ? 'nav-active' : 'btn-ghost'}">🌱 今日新字 (${quota.newQueue.length})</button>
+                ${quota.hiddenOverflow > 0 ? `<span class="text-[11px] muted ml-auto">已自動防雪崩分流 ${quota.hiddenOverflow} 字至後續天數</span>` : ''}
+              </div>
+            ` : ''}
+
+            ${quota.quotaReached ? `
+              <div class="p-3 rounded-xl flex flex-wrap items-center justify-between gap-2" style="background: rgba(86,194,168,0.14); border: 1px solid rgba(86,194,168,0.45);">
+                <div class="space-y-0.5">
+                  <div class="font-bold accent">🎉 今日單字配額已達成（${quota.doneToday} / ${quota.targetToday}）！</div>
+                  <div class="text-[11px] muted">今日排程清單目前沒有單字待刷，剩餘 ${quota.hiddenOverflow} 字已自動分流保護。想趁手感好繼續刷可點右側臨時加開額度！</div>
+                </div>
+                <button type="button" data-extra-10="${prefix}" class="btn-primary px-3.5 py-2 text-xs font-black shrink-0">+ 今天再加練 10 字</button>
+              </div>
+            ` : ''}
+
+            ${isOpen ? `
+              <div class="pt-2 border-t space-y-2.5" style="border-color: var(--border);">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-semibold">🔥 每日優先複習上限（到期舊字／錯題急救）：</span>
+                  <div class="flex flex-wrap items-center gap-1">
+                    ${revPresets.map(p => `
+                      <button type="button" data-qset-rev="${p.v}" data-qprefix="${prefix}" class="px-2 py-1 rounded-lg text-[11px] font-bold ${quota.revLim === p.v ? 'nav-active' : 'btn-ghost'}">${p.l}</button>
+                    `).join('')}
+                    <input id="${prefix}-rev-limit-input" type="number" min="1" max="999" value="${quota.revLim > 0 ? quota.revLim : ''}" placeholder="自訂" class="w-16 card px-2 py-1 text-center text-[11px] outline-none" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-semibold">🌱 每日新字上限（尚未背過的新字）：</span>
+                  <div class="flex flex-wrap items-center gap-1">
+                    ${newPresets.map(p => `
+                      <button type="button" data-qset-new="${p.v}" data-qprefix="${prefix}" class="px-2 py-1 rounded-lg text-[11px] font-bold ${quota.newLim === p.v ? 'nav-active' : 'btn-ghost'}">${p.l}</button>
+                    `).join('')}
+                    <input id="${prefix}-new-limit-input" type="number" min="0" max="999" value="${quota.newLim >= 0 ? quota.newLim : ''}" placeholder="自訂" class="w-16 card px-2 py-1 text-center text-[11px] outline-none" />
+                  </div>
+                </div>
+                <div class="text-[11px] muted">💡 設定會自動儲存並跨裝置同步；「+ 今天再加練 10 字」只會擴充今日臨時額度，不會改動這裡的永久設定。</div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      function bindDailyQuotaControlEvents(prefix, toggleOpenFn, rerenderFn) {
+        const toggleBtn = document.getElementById(`${prefix}-quota-toggle-btn`);
+        if (toggleBtn) {
+          toggleBtn.addEventListener('click', () => {
+            toggleOpenFn();
+            rerenderFn();
+          });
+        }
+        document.querySelectorAll(`[data-extra-10="${prefix}"]`).forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sp = getSpace();
+            ensureTodayStats(sp);
+            const curQ = computeVocabDueQuota(sp);
+            const overUsed = (curQ.revLim >= 0 ? Math.max(0, curQ.revDone - curQ.revLim) : 0)
+              + (curQ.newLim >= 0 ? Math.max(0, curQ.newDone - curQ.newLim) : 0);
+            sp.stats.todayExtraQuota = Math.max(sp.stats.todayExtraQuota || 0, overUsed) + 10;
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            saveState();
+            rerenderFn();
+            showToast('🔥 已為今天臨時加開 10 字額度（永久每日上限維持不變）！');
+          });
+        });
+        document.querySelectorAll(`[data-qset-rev][data-qprefix="${prefix}"]`).forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.dailyReviewLimit = normalizeDailyQuotaSetting(btn.dataset.qsetRev, 20, false);
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            saveState();
+            rerenderFn();
+            showToast(`每日優先複習上限已設為：${state.dailyReviewLimit < 0 ? '無上限' : state.dailyReviewLimit + ' 字'}`);
+          });
+        });
+        document.querySelectorAll(`[data-qset-new][data-qprefix="${prefix}"]`).forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.dailyNewLimit = normalizeDailyQuotaSetting(btn.dataset.qsetNew, 15, true);
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            saveState();
+            rerenderFn();
+            showToast(`每日新字上限已設為：${state.dailyNewLimit < 0 ? '無上限' : state.dailyNewLimit + ' 字'}`);
+          });
+        });
+        const revInp = document.getElementById(`${prefix}-rev-limit-input`);
+        if (revInp) {
+          revInp.addEventListener('change', () => {
+            const raw = String(revInp.value || '').trim();
+            if (!raw) return;
+            state.dailyReviewLimit = Math.min(999, Math.max(1, Math.round(Number(raw) || 20)));
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            saveState();
+            rerenderFn();
+            showToast(`每日優先複習上限已設為：${state.dailyReviewLimit} 字`);
+          });
+        }
+        const newInp = document.getElementById(`${prefix}-new-limit-input`);
+        if (newInp) {
+          newInp.addEventListener('change', () => {
+            const raw = String(newInp.value || '').trim();
+            if (raw === '') return;
+            const num = Math.round(Number(raw));
+            state.dailyNewLimit = Number.isFinite(num) ? Math.min(999, Math.max(0, num)) : 15;
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            saveState();
+            rerenderFn();
+            showToast(`每日新字上限已設為：${state.dailyNewLimit} 字`);
+          });
+        }
+      }
 
       function stableHashStr(str) {
         let h = 2166136261 >>> 0;
@@ -3196,6 +4030,7 @@
       function renderHome() {
         const sp = getSpace();
         const vPart = partitionByTarget('vocab');
+        const homeQuota = computeVocabDueQuota(sp, vPart.due);
         const qPart = partitionByTarget('quiz');
         const acc = sp.stats.totalAnswered > 0 ? Math.round((sp.stats.totalCorrect / sp.stats.totalAnswered) * 100) : 0;
 
@@ -3312,8 +4147,10 @@
 
                 <div class="flex flex-wrap gap-2.5">
                   <button id="home-quick-quiz" class="btn-primary px-5 py-3 text-sm sm:text-base flex-1 min-w-[165px]">⚡ 今日 5 題快速開刷</button>
-                  <button id="home-quick-vocab" class="btn-ghost px-4 py-3 text-sm font-semibold">📘 複習到期單字 (${vPart.due.length})</button>
+                  <button id="home-quick-vocab" class="btn-ghost px-4 py-3 text-sm font-semibold">📘 複習今日單字 (${homeQuota.combinedQueue.length})${homeQuota.hiddenOverflow > 0 ? ` <span class="text-[11px] muted">/ 總待複習 ${vPart.due.length}</span>` : ''}</button>
                 </div>
+
+                ${renderDailyQuotaControlHtml('home', homeQuota, homeUI.quotaSettingsOpen, { showTrackTabs: false })}
 
                 <!-- Lightweight Focus Timer Bar -->
                 <div class="p-3 rounded-xl card-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -3451,13 +4288,14 @@
               </div>
 
               <div class="card p-4 text-xs muted space-y-1.5">
-                <div class="font-bold text-sm" style="color: var(--text);">v4.4 雙軌閉環小提示</div>
+                <div class="font-bold text-sm" style="color: var(--text);">v4.6 雙軌閉環小提示</div>
                 <div>① 刷題時順手點「錯題死因」→ ② 按「複製學習回報」貼給「指令 ⑤」排錯補洞 → ③ 去「匯入/指令」一鍵複製 7 支專用指令或匯入 JSON／NotebookLM CSV！</div>
               </div>
             </div>
           </div>
         `;
 
+        bindDailyQuotaControlEvents('home', () => { homeUI.quotaSettingsOpen = !homeUI.quotaSettingsOpen; }, renderHome);
         const copyP0Btn = document.getElementById('home-copy-p0');
         if (copyP0Btn) copyP0Btn.addEventListener('click', () => copyFilledPrompt('p0'));
         const goSyncBtn = document.getElementById('home-go-sync');
@@ -3543,7 +4381,7 @@
           if (startQuizSession()) switchTab('quiz');
         });
         document.getElementById('home-quick-vocab').addEventListener('click', () => {
-          vocabUI.filter = vPart.due.length ? 'due' : 'active';
+          vocabUI.filter = (homeQuota.combinedQueue.length || vPart.due.length) ? 'due' : 'active';
           vocabUI.mode = 'flashcard';
           vocabUI.index = 0;
           vocabUI.flipped = false;
@@ -3598,7 +4436,7 @@
         if (!item) return '';
         const sp = spOverride || getSpace();
         return [
-          `請幫我針對以下這個難背單字設計「台式諧音／誇張畫面記憶」＋「AI 生圖提示」，並輸出一份可直接貼回 v4.4 網頁安檢門的補丁 JSON：`,
+          `請幫我針對以下這個難背單字設計「台式諧音／誇張畫面記憶」＋「AI 生圖提示」，並輸出一份可直接貼回 v4.6 網頁安檢門的補丁 JSON：`,
           ``,
           `【目標單字】`,
           `- 語言空間：${sp.name} (${sp.id})`,
@@ -3681,7 +4519,7 @@
           meaning: it.meaning || ''
         }));
         return [
-          `# 角色與任務：智慧諧音梗＆誇張畫面記憶補丁生成器（v4.4）`,
+          `# 角色與任務：智慧諧音梗＆誇張畫面記憶補丁生成器（v4.6）`,
           `請幫我針對下方 ${wordListPayload.length} 個尚未建立諧音記憶的難背單字（語言空間：${sp.name} / ${sp.id}），批次設計好記的 \`mnemonic\` 並輸出一份補丁 JSON。`,
           ``,
           `# ⛔ 嚴格品質規範（拒絕尷尬硬湊）`,
@@ -3708,11 +4546,42 @@
       }
 
       function getFilteredVocab() {
+        const sp = getSpace();
         const part = partitionByTarget('vocab');
-        let list = part[vocabUI.filter] || part.active;
+        const overallQuota = computeVocabDueQuota(sp, part.due);
+        let list = (part[vocabUI.filter] || part.active).slice();
+        list.forEach(it => ensureVocabClassificationOnItem(it, sp));
+
+        if (vocabUI.domainFilter && vocabUI.domainFilter !== 'all') {
+          list = list.filter(item => getItemDomains(item, sp).includes(vocabUI.domainFilter));
+        }
         if (vocabUI.cefrFilter && vocabUI.cefrFilter !== 'all') {
           list = list.filter(item => (item.cefr || scoreToCefr(item.level_score)) === vocabUI.cefrFilter);
         }
+
+        // Dynamic counts under current Status × Domain × CEFR
+        const poolAfterAxis12 = list;
+        const topicCounts = {};
+        const majorCounts = {};
+        const customSubKeys = [];
+        poolAfterAxis12.forEach(item => {
+          const seenMajors = new Set();
+          (item.topics || ['general_core']).forEach(tk => {
+            topicCounts[tk] = (topicCounts[tk] || 0) + 1;
+            if (!SUB_TOPIC_BY_KEY[tk] && !customSubKeys.includes(tk)) customSubKeys.push(tk);
+            seenMajors.add(getSubTopicMeta(tk).majorKey);
+          });
+          seenMajors.forEach(mj => {
+            majorCounts[mj] = (majorCounts[mj] || 0) + 1;
+          });
+        });
+
+        if (vocabUI.subTopicFilter && vocabUI.subTopicFilter !== 'all') {
+          list = list.filter(item => (item.topics || []).includes(vocabUI.subTopicFilter));
+        } else if (vocabUI.majorTopicFilter && vocabUI.majorTopicFilter !== 'all') {
+          list = list.filter(item => (item.topics || []).some(tk => getSubTopicMeta(tk).majorKey === vocabUI.majorTopicFilter));
+        }
+
         if (vocabUI.trackFilter && vocabUI.trackFilter !== 'all') {
           list = list.filter(item => (item.track || 'contextual') === vocabUI.trackFilter);
         }
@@ -3723,7 +4592,24 @@
             (item.meaning || '').toLowerCase().includes(q)
           );
         }
-        return { list, part };
+
+        const dueQuota = vocabUI.filter === 'due' ? computeVocabDueQuota(sp, list) : overallQuota;
+        if (vocabUI.filter === 'due') {
+          if (vocabUI.dueTrackFilter === 'urgent') list = dueQuota.urgentQueue;
+          else if (vocabUI.dueTrackFilter === 'new') list = dueQuota.newQueue;
+          else list = dueQuota.combinedQueue;
+        }
+
+        return {
+          list,
+          part,
+          overallQuota,
+          dueQuota,
+          topicCounts,
+          majorCounts,
+          customSubKeys,
+          axis12Count: poolAfterAxis12.length
+        };
       }
 
       function setupBlindQuestion(list) {
@@ -3761,9 +4647,32 @@
         return { ok: actual === expected, expected: String(item.word || '').trim(), actual: String(rawInput || '').trim() };
       }
 
+      function renderVocabItemTagBadges(item, sp) {
+        ensureVocabClassificationOnItem(item, sp);
+        const doms = item.domains || [];
+        const domBadges = [];
+        if (doms.includes('toeic')) domBadges.push('<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background: rgba(56,189,248,0.15); color: #38bdf8;">💼 TOEIC</span>');
+        if (doms.includes('general')) domBadges.push('<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background: rgba(74,222,128,0.15); color: #4ade80;">🌿 生活</span>');
+        const topBadges = (item.topics || []).slice(0, 2).map(tk => {
+          const meta = getSubTopicMeta(tk);
+          return `<span class="text-[10px] px-1.5 py-0.5 rounded-full card-2 muted">${esc(meta.label)}</span>`;
+        });
+        return [...domBadges, ...topBadges].join('');
+      }
+
       function renderVocab(preserveSearchInput) {
         const sp = getSpace();
-        const { list, part } = getFilteredVocab();
+        const {
+          list,
+          part,
+          overallQuota,
+          dueQuota,
+          topicCounts,
+          majorCounts,
+          customSubKeys,
+          axis12Count
+        } = getFilteredVocab();
+
         if (vocabUI.mode !== 'blind' || vocabUI.blindSelected === null) {
           if (vocabUI.currentId) {
             const foundIdx = list.findIndex(x => x.id === vocabUI.currentId);
@@ -3776,6 +4685,13 @@
           if (vocabUI.index >= list.length) vocabUI.index = 0;
           if (list.length) vocabUI.currentId = list[vocabUI.index].id;
         }
+
+        const emptyMsgHtml = (vocabUI.filter === 'due' && dueQuota && dueQuota.quotaReached)
+          ? `<div class="card p-6 text-center space-y-2">
+               <div class="text-lg font-black accent">🎉 今日複習配額已完成（${dueQuota.doneToday} / ${dueQuota.targetToday}）！</div>
+               <div class="text-xs muted">今日清單目前沒有單字待刷，其餘 ${dueQuota.hiddenOverflow} 字已自動保護分流至明日。若想多刷幾字，可點上方「+ 今天再加練 10 字」！</div>
+             </div>`
+          : `<div class="card p-8 text-center muted">這個篩選條件下目前沒有單字，請切換上方分頁或篩選條件。</div>`;
 
         let bodyHtml = '';
         if (vocabUI.mode === 'pump') {
@@ -3799,7 +4715,7 @@
                     <p class="text-xs muted mt-1">新字導入 ＋ 例句挖空測驗 ＋ 盲聽磨耳朵，一輪刷完直接收工</p>
                   </div>
                   <div class="flex items-center gap-4 text-center">
-                    <div><div class="text-lg font-black">${part.due.length}</div><div class="text-[11px] muted">待複習</div></div>
+                    <div><div class="text-lg font-black">${overallQuota.combinedQueue.length}</div><div class="text-[11px] muted">今日待複習</div></div>
                     <div><div class="text-lg font-black" style="color:#f59e0b;">${cYellow + cRed}</div><div class="text-[11px] muted">學習中</div></div>
                     <div><div class="text-lg font-black" style="color:#10b981;">${cGreen}</div><div class="text-[11px] muted">已熟記</div></div>
                     <div><div class="text-lg font-black accent">${sp.stats.todayCount || 0}</div><div class="text-[11px] muted">今日已刷</div></div>
@@ -4043,15 +4959,21 @@
           }
         } else if (vocabUI.mode === 'flashcard') {
           if (!list.length) {
-            bodyHtml = `<div class="card p-8 text-center muted">這個篩選條件下目前沒有單字。</div>`;
+            bodyHtml = emptyMsgHtml;
           } else {
             const item = list[vocabUI.index];
             const p = getProgress(item.id);
+            const hasMnemonic = Boolean(vocabUI.flipped && item.mnemonic && String(item.mnemonic).trim());
+            const memTipStr = String(item.memory_tip || '').trim();
+            const beforeAfterStr = String(item.before_after || '').trim();
+            const showDistinctMemTip = Boolean(memTipStr && memTipStr !== beforeAfterStr);
+            const hasBeforeAfter = Boolean(beforeAfterStr);
+
             bodyHtml = `
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div class="lg:col-span-7 space-y-3">
+                <div class="lg:col-span-7 space-y-2.5">
                   ${vocabUI.lastFeedback ? `
-                    <div class="px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2" style="background: ${vocabUI.lastFeedback.bg}; border: 1px solid ${vocabUI.lastFeedback.border}; color: ${vocabUI.lastFeedback.color};">
+                    <div class="px-3 py-1.5 rounded-xl text-xs flex items-center justify-between gap-2" style="background: ${vocabUI.lastFeedback.bg}; border: 1px solid ${vocabUI.lastFeedback.border}; color: ${vocabUI.lastFeedback.color};">
                       <span>${esc(vocabUI.lastFeedback.text)}</span>
                       <span class="text-[11px] opacity-80 shrink-0">${esc(vocabUI.lastFeedback.sub)}</span>
                     </div>
@@ -4059,16 +4981,22 @@
                   ${(() => {
                     const st = getSrsStageInfo(p);
                     const dots = [1, 2, 3, 4, 5].map(n => `<span style="display:inline-block;width:8px;height:8px;border-radius:9999px;background:${st.lv >= n ? st.color : 'rgba(148,163,184,0.28)'};"></span>`).join('');
+                    const trackTag = vocabUI.filter === 'due'
+                      ? ((p.lastSeen > 0 || p.wrongCount > 0)
+                          ? `<span class="px-2 py-0.5 rounded-full font-bold text-[10px]" style="background: rgba(248,113,113,0.16); color: #f87171;">🔥 優先急救</span>`
+                          : `<span class="px-2 py-0.5 rounded-full font-bold text-[10px]" style="background: rgba(74,222,128,0.16); color: #4ade80;">🌱 今日新字</span>`)
+                      : '';
                     return `
                       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
                           <span class="muted">第 ${vocabUI.index + 1} / ${list.length} 字</span>
+                          ${trackTag}
                           <span class="px-2 py-0.5 rounded-full font-bold text-[11px]" style="background:${st.bg}; color:${st.color};">${st.label}</span>
                         </div>
                         <div class="flex items-center gap-2 muted text-[11px]">
                           <span class="inline-flex items-center gap-1" title="遺忘曲線熟練度 Lv.${st.lv}/5">${dots}</span>
                           <span>對 ${p.correctCount || 0} / 錯 ${p.wrongCount || 0}</span>
-                          <span class="font-semibold px-2 py-0.5 rounded-full" style="background: var(--surface-2);">難度 ${safeNum(item.level_score, 500)} 分</span>
+                          <span class="font-semibold px-2 py-0.5 rounded-full" style="background: var(--surface-2);">${esc(item.cefr || scoreToCefr(item.level_score))} · ${safeNum(item.level_score, 500)}</span>
                         </div>
                       </div>
                     `;
@@ -4077,51 +5005,72 @@
                   <div class="flip-scene cursor-pointer" id="flashcard-area">
                     <div class="flip-card ${vocabUI.flipped ? 'is-flipped' : ''}">
                       <!-- Front -->
-                      <div class="flip-face card p-6 flex flex-col justify-between">
-                        <div class="flex items-center justify-between">
-                          <span class="text-xs font-bold px-2.5 py-1 rounded-lg accent" style="background: rgba(86,194,168,0.14);">${esc(item.pos)}</span>
-                          <div class="flex items-center gap-1">
+                      <div class="flip-face flip-front card p-4 sm:p-5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg accent" style="background: rgba(86,194,168,0.14);">${esc(item.pos)}</span>
+                            ${renderVocabItemTagBadges(item, sp)}
+                          </div>
+                          <div class="flex items-center gap-1 shrink-0">
                             <button type="button" data-vspeak-lang="en-US" class="btn-ghost px-2 py-1 text-[11px] font-bold">美</button>
                             <button type="button" data-vspeak-lang="en-GB" class="btn-ghost px-2 py-1 text-[11px] font-bold">英</button>
                             <button type="button" id="vocab-speak-all" class="btn-ghost px-2 py-1 text-[11px] font-bold accent" title="依序聽美音與英音">雙音</button>
                           </div>
                         </div>
-                        <div class="text-center my-6">
+                        <div class="text-center my-4">
                           <div class="text-3xl sm:text-4xl font-black tracking-wide">${esc(item.word)}</div>
-                          <div class="text-xs muted mt-3">先在腦中回想意思與搭配，再點卡片翻面（空白鍵）</div>
+                          <div class="text-xs muted mt-2">先在腦中回想意思與搭配，再點卡片翻面（空白鍵）</div>
                         </div>
                         <div class="text-center text-[11px] muted">科學方法：${esc(item.memory_method || '主動回想')}</div>
                       </div>
-                      <!-- Back -->
-                      <div class="flip-face flip-back card p-5 overflow-y-auto space-y-3">
+                      <!-- Back (Compact 1080p zero-scrollbar layout) -->
+                      <div class="flip-face flip-back card p-3.5 sm:p-4 space-y-2">
                         <div class="flex items-start justify-between gap-2">
-                          <div>
-                            <div class="text-2xl font-black accent">${esc(item.word)}</div>
-                            <div class="text-base font-bold mt-0.5">${esc(item.meaning)}</div>
+                          <div class="min-w-0">
+                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                              <span class="text-xl sm:text-2xl font-black accent">${esc(item.word)}</span>
+                              <span class="text-xs muted">${esc(item.pos || '')}</span>
+                              <span class="text-sm sm:text-base font-bold">${esc(item.meaning)}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1 mt-1">${renderVocabItemTagBadges(item, sp)}</div>
                           </div>
-                          <button type="button" id="vocab-archive-btn" class="btn-ghost px-2.5 py-1 text-xs">${p.archived ? '解除封存' : '已熟練封存'}</button>
+                          <button type="button" id="vocab-archive-btn" class="btn-ghost px-2.5 py-1 text-xs shrink-0">${p.archived ? '解除封存' : '已熟練封存'}</button>
                         </div>
-                        ${vocabUI.flipped && item.mnemonic && String(item.mnemonic).trim() ? `
-                          <div id="vocab-mnemonic-card" class="p-2.5 rounded-xl text-xs space-y-1" style="background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.48);">
-                            <div class="font-bold" style="color: var(--warn);">💡 諧音／畫面記憶：${esc(item.mnemonic)}</div>
-                            <div class="text-[11px] muted">諧音只幫你先勾中文意思，記得按發音鍵跟讀 1–2 次</div>
+
+                        ${(hasMnemonic || showDistinctMemTip || hasBeforeAfter) ? `
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                            ${hasMnemonic ? `
+                              <div id="vocab-mnemonic-card" class="p-2 rounded-xl space-y-0.5 ${(!showDistinctMemTip && !hasBeforeAfter) ? 'sm:col-span-2' : ''}" style="background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.48);">
+                                <div class="font-bold leading-snug" style="color: var(--warn);">💡 諧音／畫面記憶：${esc(item.mnemonic)}</div>
+                                <div class="text-[10px] muted">諧音只幫你先勾中文意思，記得按發音鍵跟讀 1–2 次</div>
+                              </div>
+                            ` : ''}
+                            ${showDistinctMemTip ? `
+                              <div class="p-2 rounded-xl leading-snug ${(!hasMnemonic && !hasBeforeAfter) ? 'sm:col-span-2' : ''}" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.35);">
+                                <strong>🧠 ${esc(item.memory_method || '記憶法')}：</strong>${esc(memTipStr)}
+                              </div>
+                            ` : ''}
+                            ${hasBeforeAfter ? `
+                              <div class="p-2 rounded-xl card-2 leading-snug ${((hasMnemonic && showDistinctMemTip) || (!hasMnemonic && !showDistinctMemTip)) ? 'sm:col-span-2' : ''}">
+                                <span class="font-bold accent">🔗 前後搭配：</span>${esc(beforeAfterStr)}
+                              </div>
+                            ` : ''}
                           </div>
                         ` : ''}
-                        ${item.memory_tip ? `<div class="p-2.5 rounded-xl text-xs" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.35);"><strong>🧠 ${esc(item.memory_method || '記憶法')}：</strong>${esc(item.memory_tip)}</div>` : ''}
-                        <div class="text-xs space-y-1">
-                          <div><span class="font-bold">前後搭配：</span>${esc(item.before_after || '—')}</div>
-                          <div><span class="font-bold">考試例句：</span>${esc(item.exam_sentence || '—')} ${item.exam_sentence ? `<button type="button" id="fc-trans-btn" class="ml-1 text-[11px] px-1.5 py-0.5 rounded btn-ghost">🌐 翻譯</button>` : ''}</div>
-                          <div id="fc-sent-trans" class="${getCachedSentenceTranslation(item, item.exam_sentence || '') ? '' : 'hidden'} px-2 py-1 rounded" style="background: rgba(139,92,246,0.12);">${esc(getCachedSentenceTranslation(item, item.exam_sentence || ''))}</div>
-                          <div><span class="font-bold">日常例句：</span>${esc(item.daily_sentence || '—')}</div>
+
+                        <div class="card-2 p-2.5 rounded-xl text-xs space-y-1 leading-snug">
+                          <div><span class="font-bold">📝 考試例句：</span>${esc(item.exam_sentence || '—')}${item.exam_sentence ? ` <button type="button" id="fc-trans-btn" class="ml-1 text-[11px] px-1.5 py-0.5 rounded btn-ghost">🌐 翻譯</button>` : ''}</div>
+                          <div id="fc-sent-trans" class="${getCachedSentenceTranslation(item, item.exam_sentence || '') ? '' : 'hidden'} px-2 py-1 rounded text-[11px]" style="background: rgba(139,92,246,0.12);">${esc(getCachedSentenceTranslation(item, item.exam_sentence || ''))}</div>
+                          <div><span class="font-bold">💬 日常例句：</span>${esc(item.daily_sentence || '—')}</div>
                         </div>
                       </div>
                     </div>
                   </div>
 
                   <div class="grid grid-cols-3 gap-2">
-                    <button data-srs="again" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(226,109,109,0.14); border-color: rgba(226,109,109,0.4); color: var(--danger);">還不熟<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'again')}</div></button>
-                    <button data-srs="hard" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(229,184,92,0.14); border-color: rgba(229,184,92,0.4); color: var(--warn);">有點熟<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'hard')}</div></button>
-                    <button data-srs="good" class="py-3 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(91,201,139,0.14); border-color: rgba(91,201,139,0.4); color: var(--ok);">秒殺記住<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'good')}</div></button>
+                    <button data-srs="again" class="py-2.5 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(226,109,109,0.14); border-color: rgba(226,109,109,0.4); color: var(--danger);">還不熟<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'again')}</div></button>
+                    <button data-srs="hard" class="py-2.5 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(229,184,92,0.14); border-color: rgba(229,184,92,0.4); color: var(--warn);">有點熟<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'hard')}</div></button>
+                    <button data-srs="good" class="py-2.5 rounded-xl font-bold text-xs sm:text-sm border" style="background: rgba(91,201,139,0.14); border-color: rgba(91,201,139,0.4); color: var(--ok);">秒殺記住<div class="text-[11px] font-normal opacity-90 mt-0.5">${previewNextIntervalLabel(p, 'good')}</div></button>
                   </div>
 
                   ${vocabUI.flipped ? (() => {
@@ -4130,13 +5079,13 @@
                     const isOpen = Boolean(vocabUI.whiteboardOpen || hasWb);
                     const imgKb = wb.image ? Math.max(1, Math.round(getUtf8ByteLength(wb.image) / 1024)) : 0;
                     return `
-                      <div id="vocab-whiteboard-panel" tabindex="0" class="card p-4 space-y-2.5 outline-none focus:border-emerald-400">
+                      <div id="vocab-whiteboard-panel" tabindex="0" class="card p-3.5 space-y-2 outline-none focus:border-emerald-400">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                           <span class="text-[11px] muted">翻面專屬記憶區（支援點擊下方展開筆記、塗鴉或按 <code>Ctrl+V</code> 直接貼圖）</span>
                           <button type="button" id="wb-copy-mnemonic-btn" class="btn-ghost px-2.5 py-1 text-[11px] font-bold accent shrink-0">✨ 複製此字求諧音</button>
                         </div>
                         <details id="vocab-whiteboard-details" ${isOpen ? 'open' : ''}>
-                          <summary class="cursor-pointer font-bold text-xs sm:text-sm select-none flex items-center justify-between gap-2 py-1">
+                          <summary class="cursor-pointer font-bold text-xs sm:text-sm select-none flex items-center justify-between gap-2 py-0.5">
                             <span>🎨 個人記憶小白板 ${hasWb ? '<span class="ml-1.5 text-[11px] px-2 py-0.5 rounded-full accent" style="background: rgba(86,194,168,0.16);">已存記憶</span>' : '<span class="ml-1 text-[11px] font-normal muted">（點擊展開打字／貼圖／手寫塗鴉）</span>'}</span>
                             <span id="wb-save-hint" class="text-[11px] font-normal muted">自動儲存並同步</span>
                           </summary>
@@ -4184,7 +5133,7 @@
                 </div>
 
                 <!-- Right Detail Panel (visible cleanly on Pad/PC & stacked on mobile) -->
-                <div class="lg:col-span-5 card p-5 space-y-3">
+                <div class="lg:col-span-5 card p-4 sm:p-5 space-y-3">
                   <h3 class="font-bold text-sm">同字根家族 ＆ 易混淆對照</h3>
                   <div>
                     <div class="text-xs font-semibold muted mb-1.5">同家族詞性 ＆ 換句話說（同義替換）</div>
@@ -4210,7 +5159,7 @@
           }
         } else if (vocabUI.mode === 'blind') {
           if (!list.length && !(vocabUI.blindItem && vocabUI.blindSelected !== null)) {
-            bodyHtml = `<div class="card p-8 text-center muted">目前沒有可測驗的單字。</div>`;
+            bodyHtml = emptyMsgHtml;
           } else {
             if (!vocabUI.blindItem || (vocabUI.blindSelected === null && !list.some(x => x.id === vocabUI.blindItem.id))) {
               setupBlindQuestion(list);
@@ -4255,7 +5204,7 @@
           }
         } else if (vocabUI.mode === 'dictation') {
           if (!list.length && !(vocabUI.dictationStatus === 'correct' && vocabUI.dictationItemId)) {
-            bodyHtml = `<div class="card p-8 text-center muted">這個篩選條件下目前沒有單字，請切換上方分頁或篩選條件。</div>`;
+            bodyHtml = emptyMsgHtml;
           } else {
             // R1 fix: after a correct answer SM-2 may drop the word out of the current filter (e.g. '到期'),
             // so list[index] would already be the NEXT word. Pin the answered word while showing the result.
@@ -4343,6 +5292,7 @@
                         <span class="text-[11px] font-bold px-2 py-0.5 rounded-full card-2">${safeNum(item.level_score, 500)}</span>
                       </div>
                     </div>
+                    <div class="flex flex-wrap gap-1">${renderVocabItemTagBadges(item, sp)}</div>
                     ${state.translationMode === 'hide' ? `<div class="text-xs muted italic">（翻譯已隱藏）</div>` : state.translationMode === 'toggle' ? `<details class="text-sm"><summary class="cursor-pointer accent font-semibold text-xs select-none">👀 點擊看中文</summary><div class="font-semibold accent mt-1">${esc(item.meaning)}</div></details>` : `<div class="text-sm font-semibold accent">${esc(item.meaning)}</div>`}
                     <div class="text-xs muted">${esc(item.memory_tip || '')}</div>
                     <div class="flex items-center justify-between pt-1 text-[11px] muted">
@@ -4373,6 +5323,34 @@
         if (existingBodySlot && existingSearchEl) {
           existingBodySlot.innerHTML = bodyHtml;
         } else {
+          // Build Axis 3 Major & Visible Non-Zero Sub-topic Capsules
+          const visibleMajors = VOCAB_TOPIC_TAXONOMY.filter(maj =>
+            (majorCounts[maj.majorKey] || 0) > 0 || vocabUI.majorTopicFilter === maj.majorKey
+          );
+          const candidateSubs = [];
+          VOCAB_TOPIC_TAXONOMY.forEach(maj => {
+            if (vocabUI.majorTopicFilter !== 'all' && vocabUI.majorTopicFilter !== maj.majorKey) return;
+            maj.subs.forEach(sub => {
+              const cnt = topicCounts[sub.key] || 0;
+              if (cnt > 0) candidateSubs.push({ key: sub.key, label: sub.label, count: cnt });
+            });
+          });
+          if (vocabUI.majorTopicFilter === 'all' || vocabUI.majorTopicFilter === 'core_comm') {
+            (customSubKeys || []).forEach(ck => {
+              const cnt = topicCounts[ck] || 0;
+              if (cnt > 0) candidateSubs.push({ key: ck, label: getSubTopicMeta(ck).label, count: cnt });
+            });
+          }
+          const hasAnyVocabAxisFilter = (
+            vocabUI.domainFilter !== 'all' ||
+            vocabUI.cefrFilter !== 'all' ||
+            vocabUI.majorTopicFilter !== 'all' ||
+            vocabUI.subTopicFilter !== 'all' ||
+            vocabUI.trackFilter !== 'all' ||
+            vocabUI.dueTrackFilter !== 'all' ||
+            Boolean(vocabUI.search.trim())
+          );
+
           document.getElementById('view-vocab').innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap gap-1.5">
@@ -4382,8 +5360,8 @@
                 <button data-vmode="dictation" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'dictation' ? 'nav-active' : ''}">✍️ 默寫拼字</button>
                 <button data-vmode="list" class="btn-ghost px-3 py-1.5 text-xs sm:text-sm font-semibold ${vocabUI.mode === 'list' ? 'nav-active' : ''}">列表</button>
               </div>
-              <div class="flex gap-1.5 overflow-x-auto">
-                <button data-vfilter="due" class="btn-ghost px-2.5 py-1 text-xs font-semibold ${vocabUI.filter === 'due' ? 'nav-active' : ''}">🧠 科學待複習 (${part.due.length})</button>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-vfilter="due" class="btn-ghost px-2.5 py-1 text-xs font-semibold ${vocabUI.filter === 'due' ? 'nav-active' : ''}">🧠 科學待複習 (${overallQuota.combinedQueue.length}${overallQuota.hiddenOverflow > 0 ? `/${part.due.length}` : ''})</button>
                 <button data-vfilter="active" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'active' ? 'nav-active' : ''}">全部開放 (${part.active.length})</button>
                 <button data-vfilter="locked" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'locked' ? 'nav-active' : ''}">🔒 進階 (${part.locked.length})</button>
                 <button data-vfilter="archived" class="btn-ghost px-2.5 py-1 text-xs ${vocabUI.filter === 'archived' ? 'nav-active' : ''}">封存 (${part.archived.length})</button>
@@ -4391,24 +5369,83 @@
             </div>
 
             ${vocabUI.mode === 'pump' ? '' : `
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span class="muted font-semibold">等級：</span>
-                ${['all', ...CEFR_LEVELS].map(lv => `
-                  <button data-vcefr="${lv}" class="px-2 py-1 rounded-lg font-bold ${vocabUI.cefrFilter === lv ? 'nav-active' : 'btn-ghost'}">${lv === 'all' ? '全 CEFR' : lv}</button>
-                `).join('')}
-                <span class="muted font-semibold ml-1">路線：</span>
-                ${[
-                  { k: 'all', l: '全部' },
-                  { k: 'systematic', l: '系統主線' },
-                  { k: 'contextual', l: '關聯實戰' }
-                ].map(t => `
-                  <button data-vtrack="${t.k}" class="px-2 py-1 rounded-lg font-bold ${vocabUI.trackFilter === t.k ? 'nav-active' : 'btn-ghost'}">${t.l}</button>
-                `).join('')}
+              ${vocabUI.filter === 'due' ? renderDailyQuotaControlHtml('vocab', dueQuota, vocabUI.quotaSettingsOpen, { showTrackTabs: true, dueTrackFilter: vocabUI.dueTrackFilter }) : ''}
+
+              <div class="card p-3 space-y-2 text-[11px]" id="vocab-3axis-bar">
+                <!-- Axis 1: Domain + Quick Reset -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="muted font-bold">領域：</span>
+                    ${[
+                      { k: 'all', l: '全部' },
+                      { k: 'toeic', l: '💼 TOEIC 必考' },
+                      { k: 'general', l: '🌿 一般生活' }
+                    ].map(d => `
+                      <button type="button" data-vdomain="${d.k}" class="px-2.5 py-1 rounded-lg font-bold text-xs ${vocabUI.domainFilter === d.k ? 'nav-active' : 'btn-ghost'}">${d.l}</button>
+                    `).join('')}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    ${hasAnyVocabAxisFilter ? `<button type="button" id="vocab-reset-filters-btn" class="btn-ghost px-2.5 py-1 text-[11px] font-bold accent">✕ 重設篩選</button>` : ''}
+                    <details class="relative">
+                      <summary class="cursor-pointer muted select-none hover:text-emerald-400">次要路線${vocabUI.trackFilter !== 'all' ? ' (已套用)' : ''}</summary>
+                      <div class="flex flex-wrap gap-1 pt-1.5">
+                        ${[
+                          { k: 'all', l: '全部路線' },
+                          { k: 'systematic', l: '系統主線' },
+                          { k: 'contextual', l: '關聯實戰' }
+                        ].map(t => `
+                          <button type="button" data-vtrack="${t.k}" class="px-2 py-0.5 rounded-lg font-bold ${vocabUI.trackFilter === t.k ? 'nav-active' : 'btn-ghost'}">${t.l}</button>
+                        `).join('')}
+                      </div>
+                    </details>
+                  </div>
+                </div>
+
+                <!-- Axis 2: CEFR -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="muted font-bold">等級：</span>
+                  ${['all', ...CEFR_LEVELS].map(lv => `
+                    <button type="button" data-vcefr="${lv}" class="px-2 py-1 rounded-lg font-bold ${vocabUI.cefrFilter === lv ? 'nav-active' : 'btn-ghost'}">${lv === 'all' ? '全 CEFR' : lv}</button>
+                  `).join('')}
+                </div>
+
+                <!-- Axis 3: 2-Tier Topic Capsules (Major Categories + Non-Zero Sub-Topic Capsules) -->
+                <div class="space-y-1.5 pt-1 border-t" style="border-color: var(--border);">
+                  <div class="flex flex-wrap items-center gap-1.5" id="vocab-major-topic-row">
+                    <span class="muted font-bold">大類：</span>
+                    <button type="button" data-vmajor="all" class="px-2.5 py-1 rounded-lg font-bold ${vocabUI.majorTopicFilter === 'all' ? 'nav-active' : 'btn-ghost'}">全部主題 (${axis12Count})</button>
+                    ${visibleMajors.map(maj => `
+                      <button type="button" data-vmajor="${maj.majorKey}" class="px-2.5 py-1 rounded-lg font-bold ${vocabUI.majorTopicFilter === maj.majorKey ? 'nav-active' : 'btn-ghost'}">${esc(maj.majorLabel)} (${majorCounts[maj.majorKey] || 0})</button>
+                    `).join('')}
+                  </div>
+                  ${candidateSubs.length ? `
+                    <div class="flex flex-wrap items-center gap-1.5" id="vocab-sub-topic-row">
+                      <span class="muted font-bold">細主題：</span>
+                      <button type="button" data-vtopic="all" class="px-2 py-0.5 rounded-full font-bold ${vocabUI.subTopicFilter === 'all' ? 'nav-active' : 'btn-ghost'}">全部細主題</button>
+                      ${candidateSubs.map(sub => `
+                        <button type="button" data-vtopic="${esc(sub.key)}" class="px-2.5 py-0.5 rounded-full font-bold ${vocabUI.subTopicFilter === sub.key ? 'nav-active' : 'btn-ghost'}">${esc(sub.label)} (${sub.count})</button>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
               </div>
-              <input id="vocab-search" value="${esc(vocabUI.search)}" placeholder="搜尋單字或中文..." class="w-full card-2 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400" />
+
+              <input id="vocab-search" value="${esc(vocabUI.search)}" placeholder="搜尋單字或中文..." class="w-full card-2 px-3.5 py-2 text-sm outline-none focus:border-emerald-400" />
             `}
             <div id="vocab-body-slot" class="space-y-4">${bodyHtml}</div>
           `;
+
+          if (vocabUI.filter === 'due' && vocabUI.mode !== 'pump') {
+            bindDailyQuotaControlEvents('vocab', () => { vocabUI.quotaSettingsOpen = !vocabUI.quotaSettingsOpen; }, renderVocab);
+            document.querySelectorAll('[data-vduetrack]').forEach(b => b.addEventListener('click', () => {
+              vocabUI.dueTrackFilter = b.dataset.vduetrack || 'all';
+              vocabUI.index = 0;
+              vocabUI.currentId = null;
+              vocabUI.flipped = false;
+              resetDictationTransient();
+              renderVocab();
+            }));
+          }
 
           // Header / filter event bindings (only bound when outer view is rendered)
           document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
@@ -4435,10 +5472,57 @@
             saveVocabSession();
             renderVocab();
           }));
+          document.querySelectorAll('[data-vdomain]').forEach(b => b.addEventListener('click', () => {
+            vocabUI.domainFilter = b.dataset.vdomain;
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            vocabUI.flipped = false;
+            resetDictationTransient();
+            const probe = getFilteredVocab();
+            if (vocabUI.subTopicFilter !== 'all' && !(probe.topicCounts[vocabUI.subTopicFilter] > 0)) {
+              vocabUI.subTopicFilter = 'all';
+            }
+            if (vocabUI.majorTopicFilter !== 'all' && !(probe.majorCounts[vocabUI.majorTopicFilter] > 0)) {
+              vocabUI.majorTopicFilter = 'all';
+            }
+            renderVocab();
+          }));
           document.querySelectorAll('[data-vcefr]').forEach(b => b.addEventListener('click', () => {
             vocabUI.cefrFilter = b.dataset.vcefr;
             vocabUI.index = 0;
             vocabUI.currentId = null;
+            vocabUI.flipped = false;
+            resetDictationTransient();
+            const probe = getFilteredVocab();
+            if (vocabUI.subTopicFilter !== 'all' && !(probe.topicCounts[vocabUI.subTopicFilter] > 0)) {
+              vocabUI.subTopicFilter = 'all';
+            }
+            if (vocabUI.majorTopicFilter !== 'all' && !(probe.majorCounts[vocabUI.majorTopicFilter] > 0)) {
+              vocabUI.majorTopicFilter = 'all';
+            }
+            renderVocab();
+          }));
+          document.querySelectorAll('[data-vmajor]').forEach(b => b.addEventListener('click', () => {
+            const nextMaj = b.dataset.vmajor;
+            vocabUI.majorTopicFilter = (vocabUI.majorTopicFilter === nextMaj && nextMaj !== 'all') ? 'all' : nextMaj;
+            if (vocabUI.majorTopicFilter !== 'all' && vocabUI.subTopicFilter !== 'all') {
+              const subMaj = getSubTopicMeta(vocabUI.subTopicFilter).majorKey;
+              if (subMaj !== vocabUI.majorTopicFilter) vocabUI.subTopicFilter = 'all';
+            } else if (vocabUI.majorTopicFilter === 'all') {
+              vocabUI.subTopicFilter = 'all';
+            }
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            vocabUI.flipped = false;
+            resetDictationTransient();
+            renderVocab();
+          }));
+          document.querySelectorAll('[data-vtopic]').forEach(b => b.addEventListener('click', () => {
+            const nextSub = b.dataset.vtopic;
+            vocabUI.subTopicFilter = (vocabUI.subTopicFilter === nextSub && nextSub !== 'all') ? 'all' : nextSub;
+            vocabUI.index = 0;
+            vocabUI.currentId = null;
+            vocabUI.flipped = false;
             resetDictationTransient();
             renderVocab();
           }));
@@ -4449,6 +5533,23 @@
             resetDictationTransient();
             renderVocab();
           }));
+          const resetVocabFiltersBtn = document.getElementById('vocab-reset-filters-btn');
+          if (resetVocabFiltersBtn) {
+            resetVocabFiltersBtn.addEventListener('click', () => {
+              vocabUI.domainFilter = 'all';
+              vocabUI.cefrFilter = 'all';
+              vocabUI.majorTopicFilter = 'all';
+              vocabUI.subTopicFilter = 'all';
+              vocabUI.trackFilter = 'all';
+              vocabUI.dueTrackFilter = 'all';
+              vocabUI.search = '';
+              vocabUI.index = 0;
+              vocabUI.currentId = null;
+              vocabUI.flipped = false;
+              resetDictationTransient();
+              renderVocab();
+            });
+          }
           const vSearchEl = document.getElementById('vocab-search');
           if (vSearchEl) {
             const applyVocabSearch = (val) => {
@@ -5756,10 +6857,11 @@
         const lqAll = (sp.items || []).filter(x => x.type === 'listening_quiz' && (Number(x.level_score) || 500) <= sp.targetScore);
         const lqLocked = (sp.items || []).filter(x => x.type === 'listening_quiz' && (Number(x.level_score) || 500) > sp.targetScore);
         const part = partitionByTarget('listening');
+        const LISTEN_CEFR_OPTS = ['all', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
         const tabHeader = `
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button data-ltab="quiz" class="${listeningUI.tab === 'quiz' ? 'nav-active' : 'btn-ghost'} px-3.5 py-2 text-xs sm:text-sm font-bold">🎯 盲聽測驗 Part 2/4 (${lqAll.length} 題)</button>
               <button data-ltab="paraphrase" class="${listeningUI.tab === 'paraphrase' ? 'nav-active' : 'btn-ghost'} px-3.5 py-2 text-xs sm:text-sm font-bold">🔁 同義替換速查 (${part.active.length} 組)</button>
             </div>
@@ -5772,14 +6874,58 @@
           </div>
         `;
 
+        const domainAndCefrBarHtml = `
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="muted font-bold">情境：</span>
+            ${[
+              { k: 'all', l: '全部' },
+              { k: 'toeic', l: 'TOEIC' },
+              { k: 'general', l: '日常情境' }
+            ].map(d => `
+              <button type="button" data-ldomain="${d.k}" class="px-2.5 py-1 rounded-lg font-bold ${listeningUI.domainFilter === d.k ? 'nav-active' : 'btn-ghost'}">${d.l}</button>
+            `).join('')}
+            <span class="muted font-bold ml-1">CEFR：</span>
+            ${LISTEN_CEFR_OPTS.map(lv => `
+              <button type="button" data-lcefr="${lv}" class="px-2 py-1 rounded-lg font-bold ${listeningUI.cefrFilter === lv ? 'nav-active' : 'btn-ghost'}">${lv === 'all' ? '全 CEFR' : lv}</button>
+            `).join('')}
+          </div>
+        `;
+
+        const bindCommonListeningFilters = () => {
+          document.querySelectorAll('[data-ldomain]').forEach(b => b.addEventListener('click', () => {
+            stopSpeech();
+            listeningUI.domainFilter = b.dataset.ldomain || 'all';
+            listeningUI.orderKey = '';
+            listeningUI.idx = 0;
+            listeningUI.hintLevel = 0;
+            listeningUI.selected = null;
+            renderListening();
+          }));
+          document.querySelectorAll('[data-lcefr]').forEach(b => b.addEventListener('click', () => {
+            stopSpeech();
+            listeningUI.cefrFilter = b.dataset.lcefr || 'all';
+            listeningUI.orderKey = '';
+            listeningUI.idx = 0;
+            listeningUI.hintLevel = 0;
+            listeningUI.selected = null;
+            renderListening();
+          }));
+        };
+
         if (listeningUI.tab === 'quiz') {
           const rawList = lqAll.filter(x => {
             if (listeningUI.partFilter !== 'all' && x.part !== listeningUI.partFilter) return false;
             const len = x.length || ((x.part || '').includes('2') ? 'short' : 'long');
             if (listeningUI.lengthFilter && listeningUI.lengthFilter !== 'all' && len !== listeningUI.lengthFilter) return false;
+            if (listeningUI.domainFilter && listeningUI.domainFilter !== 'all') {
+              if (!getItemDomains(x, sp).includes(listeningUI.domainFilter)) return false;
+            }
+            if (listeningUI.cefrFilter && listeningUI.cefrFilter !== 'all') {
+              if ((x.cefr || scoreToCefr(x.level_score)) !== listeningUI.cefrFilter) return false;
+            }
             return true;
           });
-          const orderKey = `${sp.id}|${sp.targetScore}|${listeningUI.partFilter}|${listeningUI.lengthFilter}|${rawList.length}`;
+          const orderKey = `${sp.id}|${sp.targetScore}|${listeningUI.partFilter}|${listeningUI.lengthFilter}|${listeningUI.domainFilter}|${listeningUI.cefrFilter}|${rawList.length}`;
           if (listeningUI.orderKey !== orderKey || !listeningUI.orderIds.length) {
             // Prioritize unseen questions first, then wrong/unmastered, then least-recently-seen
             const sorted = rawList.slice().sort((a, b) => {
@@ -5808,7 +6954,7 @@
 
           document.getElementById('view-listening').innerHTML = `
             ${tabHeader}
-            <div class="card p-5 max-w-2xl mx-auto space-y-4">
+            <div class="card p-5 max-w-2xl mx-auto space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap gap-1.5">
                   ${['all', 'Part 2 問答', 'Part 4 獨白'].map(p => `
@@ -5826,9 +6972,11 @@
                 <span class="text-xs muted">${list.length ? `第 ${listeningUI.idx + 1} / ${list.length} 題` : '尚無題目'}${lqLocked.length ? `（另有 ${lqLocked.length} 題鎖定）` : ''}</span>
               </div>
 
+              ${domainAndCefrBarHtml}
+
               ${item ? `
                 <div class="card-2 p-4 space-y-3 text-center">
-                  <div class="text-xs font-bold accent">${esc(item.part)} · ${safeNum(item.level_score, 500)} 分 · ${!getProgress(item.id).lastSeen ? '🆕 新題' : (getProgress(item.id).reps || 0) === 0 ? '🔴 待補強' : '✅ 已練過'}</div>
+                  <div class="text-xs font-bold accent">${esc(item.part)} · ${esc(item.cefr || scoreToCefr(item.level_score))} (${safeNum(item.level_score, 500)} 分) · ${getItemDomains(item, sp).includes('general') && !getItemDomains(item, sp).includes('toeic') ? '🌿 日常情境' : '💼 TOEIC'} · ${!getProgress(item.id).lastSeen ? '🆕 新題' : (getProgress(item.id).reps || 0) === 0 ? '🔴 待補強' : '✅ 已練過'}</div>
                   <button id="lq-play-btn" class="btn-primary px-6 py-3 text-sm sm:text-base font-bold">
                     🔊 ${isPart2 ? '播放題目與 A / B / C 選項' : '播放獨白廣播'}
                   </button>
@@ -5888,7 +7036,7 @@
                     <button id="lq-next-btn" class="btn-primary w-full py-2.5 text-sm font-bold">下一題 →</button>
                   </div>
                 ` : ''}
-              ` : `<div class="text-center py-8 muted text-sm">目前沒有開放的盲聽測驗題。</div>`}
+              ` : `<div class="text-center py-8 muted text-sm">目前篩選條件下沒有符合的盲聽測驗題。</div>`}
             </div>
           `;
 
@@ -5925,6 +7073,7 @@
             listeningUI.selected = null;
             renderListening();
           }));
+          bindCommonListeningFilters();
           const playBtn = document.getElementById('lq-play-btn');
           if (playBtn && item) playBtn.addEventListener('click', () => {
             if (isPart2 && Array.isArray(item.options_audio) && item.options_audio.length) {
@@ -5980,9 +7129,15 @@
           return;
         }
 
-        // Paraphrase lookup tab (original listening view preserved)
+        // Paraphrase lookup tab (original listening view preserved + Domain/CEFR filter)
         const q = (listeningUI.search || '').trim().toLowerCase();
         const list = part.active.filter(item => {
+          if (listeningUI.domainFilter && listeningUI.domainFilter !== 'all') {
+            if (!getItemDomains(item, sp).includes(listeningUI.domainFilter)) return false;
+          }
+          if (listeningUI.cefrFilter && listeningUI.cefrFilter !== 'all') {
+            if ((item.cefr || scoreToCefr(item.level_score)) !== listeningUI.cefrFilter) return false;
+          }
           if (!q) return true;
           return [item.audio_text, item.paraphrase, item.meaning, item.tip].join(' ').toLowerCase().includes(q);
         });
@@ -5991,7 +7146,7 @@
                 <button type="button" data-listen-speak="${esc(item.audio_text)}" class="card-2 p-3.5 text-left flex items-center justify-between gap-3 hover:border-emerald-400 transition">
                   <div class="min-w-0">
                     <div class="text-sm font-bold truncate">🔊 ${esc(item.audio_text)}</div>
-                    <div class="text-[11px] muted mt-0.5">${Number(item.level_score) || 500} 分${item.tip ? ` · ${esc(item.tip)}` : ''}</div>
+                    <div class="text-[11px] muted mt-0.5">${esc(item.cefr || scoreToCefr(item.level_score))} · ${Number(item.level_score) || 500} 分${item.tip ? ` · ${esc(item.tip)}` : ''}</div>
                   </div>
                   <div class="text-right shrink-0 ${listeningUI.masked ? 'blur-sm select-none' : ''}">
                     <div class="text-xs sm:text-sm font-bold accent">${esc(item.paraphrase)}</div>
@@ -6007,16 +7162,17 @@
         } else {
           document.getElementById('view-listening').innerHTML = `
             ${tabHeader}
-            <div class="card p-5 space-y-4">
+            <div class="card p-5 space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 class="text-lg sm:text-xl font-bold">🔁 聽力高頻同義替換（開放 ${part.active.length} 組）</h2>
+                  <h2 class="text-lg sm:text-xl font-bold">🔁 聽力高頻同義替換（符合 ${list.length} / 開放 ${part.active.length} 組）</h2>
                   <p class="text-xs muted mt-0.5">點擊左側英文即可發音，開啟右側遮蔽可自我抽考。${part.locked.length ? `另有 ${part.locked.length} 組進階項目已鎖定。` : ''}</p>
                 </div>
                 <button id="listen-mask-btn" class="btn-ghost px-3 py-1.5 text-xs font-bold accent">
                   ${listeningUI.masked ? '👁️ 顯示答案' : '👁️ 遮蔽測驗'}
                 </button>
               </div>
+              ${domainAndCefrBarHtml}
               <input id="listen-search-input" value="${esc(listeningUI.search)}" placeholder="搜尋聽力替換（例：postpone, stock, 免費...）" class="w-full card-2 px-3.5 py-2.5 text-sm outline-none" />
               <div id="listen-list-slot" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 ${listItemsHtml}
@@ -6042,6 +7198,7 @@
             listeningUI.speed = Number(b.dataset.lspeed) || 1.0;
             renderListening();
           }));
+          bindCommonListeningFilters();
           const lSearchEl = document.getElementById('listen-search-input');
           if (lSearchEl) {
             const applyListenSearch = (val) => {
@@ -6106,13 +7263,19 @@
         if (x && x.skill && valid.has(String(x.skill).toLowerCase())) {
           return String(x.skill).toLowerCase();
         }
+        const idStr = String((x && x.id) || '');
+        const linksArr = (x && Array.isArray(x.links)) ? x.links : [];
+        const hasWritingId = /_wri_/i.test(idStr);
+        const hasWritingLink = linksArr.some(l => /(寫作|書信|郵件|寫作技巧|信件寫作|writing|email\s*writing)/i.test(String(l || '')));
+        if (hasWritingId || hasWritingLink) return 'writing';
+
         const t = x && x.type;
         if (t === 'listening' || t === 'listening_quiz') return 'listening';
         if (t === 'reading_set') return 'reading';
         if (t === 'vocab') return 'vocabulary';
         if (t === 'strategy') {
           const blob = `${x.title || ''} ${x.summary || ''}`.toLowerCase();
-          if (blob.includes('寫作') || blob.includes('writing') || blob.includes('信件') || blob.includes('email')) {
+          if (blob.includes('寫作') || blob.includes('書信') || blob.includes('郵件') || blob.includes('writing') || blob.includes('信件') || blob.includes('email')) {
             return 'writing';
           }
           return 'speaking';
@@ -6135,14 +7298,46 @@
       }
 
       function inferHubTopic(x) {
-        if (x && x.topic && String(x.topic).trim()) return String(x.topic).trim();
-        if (x && x.category && String(x.category).trim()) return String(x.category).trim();
-        if (x && x.part && String(x.part).trim()) return String(x.part).trim();
-        if (x && x.type === 'formulas') return '公式速查';
-        if (x && x.type === 'grammar_unit') return '基礎文法';
-        if (x && x.type === 'strategy') return '換句話說策略';
-        if (x && x.type === 'listening') return '聽力同義替換';
-        return '一般主題';
+        if (!x || typeof x !== 'object') return SUB_TOPIC_BY_KEY.general_core.label;
+        if (x.type === 'vocab') {
+          ensureVocabClassificationOnItem(x, getSpace());
+        }
+        if (Array.isArray(x.topics) && x.topics.length) {
+          const specificKey = x.topics.map(normalizeTopicKey).find(k => k && k !== 'general_core' && SUB_TOPIC_BY_KEY[k]);
+          if (specificKey) return SUB_TOPIC_BY_KEY[specificKey].label;
+          const firstKey = normalizeTopicKey(x.topics[0]);
+          if (firstKey && SUB_TOPIC_BY_KEY[firstKey]) return SUB_TOPIC_BY_KEY[firstKey].label;
+        }
+        if (x.topic && String(x.topic).trim()) {
+          const nk = normalizeTopicKey(x.topic);
+          if (nk && SUB_TOPIC_BY_KEY[nk]) return SUB_TOPIC_BY_KEY[nk].label;
+        }
+        const blob = [
+          x.topic || '',
+          x.title || '',
+          x.word || '',
+          x.meaning || '',
+          x.question || '',
+          x.prompt || '',
+          x.audio_text || '',
+          x.audio_script || '',
+          Array.isArray(x.links) ? x.links.join(' ') : ''
+        ].join(' ');
+        for (let mi = 0; mi < VOCAB_TOPIC_TAXONOMY.length; mi++) {
+          const maj = VOCAB_TOPIC_TAXONOMY[mi];
+          for (let si = 0; si < maj.subs.length; si++) {
+            const sub = maj.subs[si];
+            if (sub.re && sub.re.test(blob)) return sub.label;
+          }
+        }
+        if (x.category && CATEGORY_TO_SUB_TOPIC[x.category]) {
+          return SUB_TOPIC_BY_KEY[CATEGORY_TO_SUB_TOPIC[x.category]].label;
+        }
+        if (x.type === 'formulas' || x.type === 'grammar_unit') return '🧱 文法結構與速查公式';
+        if (x.type === 'strategy') return '🔄 換句話說與寫作策略';
+        if (x.type === 'listening' || x.type === 'listening_quiz') return '🎧 聽力應答與同義替換';
+        if (x.type === 'quiz') return '🧱 文法結構與速查公式';
+        return SUB_TOPIC_BY_KEY.general_core.label;
       }
 
       function extractValidLinks(x) {
@@ -6850,6 +8045,46 @@
             it.cefr = scoreToCefr(it.level_score);
           }
 
+          if (it.domains !== undefined) {
+            if (!Array.isArray(it.domains)) {
+              errors.push(`[${tag}] domains 必須是陣列 []（例如 ["toeic"] 或 ["toeic", "general"]）`);
+            } else {
+              const allowedRawDomains = new Set(['toeic', 'general', 'business', 'daily', 'life']);
+              let domInvalid = false;
+              it.domains.forEach(d => {
+                if (typeof d !== 'string' || !allowedRawDomains.has(d.trim().toLowerCase())) {
+                  errors.push(`[${tag}] domains 含無效值 ${JSON.stringify(d)}（僅接受 "toeic" 或 "general"）`);
+                  domInvalid = true;
+                }
+              });
+              if (!domInvalid) {
+                it.domains = normalizeDomainsArray(it.domains);
+              }
+            }
+          }
+
+          if (it.topics !== undefined) {
+            if (!Array.isArray(it.topics)) {
+              errors.push(`[${tag}] topics 必須是陣列 []（例如 ["airport", "hotel"]）`);
+            } else {
+              let topInvalid = false;
+              it.topics.forEach(tp => {
+                if (typeof tp !== 'string' || !tp.trim()) {
+                  errors.push(`[${tag}] topics 內每個元素都必須是非空字串（目前含 ${JSON.stringify(tp)}）`);
+                  topInvalid = true;
+                }
+              });
+              if (!topInvalid) {
+                it.topics = normalizeTopicsArray(it.topics);
+                it.topics.forEach(tk => {
+                  if (!SUB_TOPIC_BY_KEY[tk]) {
+                    warnings.push(`[${tag}] topics 含自訂細主題 "${tk}"（不在標準 24 細主題字典內，仍會保留顯示）`);
+                  }
+                });
+              }
+            }
+          }
+
           const itemLang = it.lang || sp.id || 'en';
 
           if (it.type === 'vocab') {
@@ -7011,10 +8246,176 @@
         return { errors, warnings };
       }
 
+      function validateVocabTagPatches(rawPatches, sp) {
+        const pErrors = [];
+        const pWarnings = [];
+        const validPatches = [];
+        const unmatchedKeys = [];
+        const seenTargetIds = new Set();
+        const validCefr = new Set(CEFR_LEVELS);
+        const allowedRawDomains = new Set(['toeic', 'general', 'business', 'daily', 'life']);
+
+        const byId = new Map();
+        const byWord = new Map();
+        (sp.items || []).forEach(ex => {
+          if (!ex || ex.type !== 'vocab') return;
+          if (ex.id) byId.set(String(ex.id).trim(), ex);
+          if (ex.word) {
+            const wl = String(ex.word).trim().toLowerCase();
+            if (wl && !byWord.has(wl)) byWord.set(wl, ex);
+          }
+        });
+
+        (rawPatches || []).forEach((pt, idx) => {
+          const tag = (pt && (pt.id || pt.word)) ? String(pt.id || pt.word) : `TagPatch #${idx + 1}`;
+          if (!pt || typeof pt !== 'object' || Array.isArray(pt)) {
+            pErrors.push(`[${tag}] 標籤補丁項目格式不是物件`);
+            return;
+          }
+          const rawId = typeof pt.id === 'string' ? pt.id.trim() : '';
+          const rawWord = typeof pt.word === 'string' ? pt.word.trim() : '';
+          if (!rawId && !rawWord) {
+            pErrors.push(`[${tag}] 必須提供單字 id 或 word 以定位目標單字卡`);
+            return;
+          }
+
+          const hasDom = pt.domains !== undefined;
+          const hasTop = pt.topics !== undefined;
+          const hasCefr = pt.cefr !== undefined && String(pt.cefr).trim() !== '';
+          if (!hasDom && !hasTop && !hasCefr) {
+            pWarnings.push(`[${tag}] 未提供 domains / topics / cefr 任何一項，已略過`);
+            return;
+          }
+
+          let normDoms = null;
+          if (hasDom) {
+            if (!Array.isArray(pt.domains)) {
+              pErrors.push(`[${tag}] domains 必須是陣列 []（僅接受 "toeic" 或 "general"）`);
+              return;
+            }
+            for (const d of pt.domains) {
+              if (typeof d !== 'string' || !allowedRawDomains.has(d.trim().toLowerCase())) {
+                pErrors.push(`[${tag}] domains 含無效值 ${JSON.stringify(d)}（僅接受 "toeic" 或 "general"）`);
+                return;
+              }
+            }
+            normDoms = normalizeDomainsArray(pt.domains);
+          }
+
+          let normTops = null;
+          if (hasTop) {
+            if (!Array.isArray(pt.topics)) {
+              pErrors.push(`[${tag}] topics 必須是陣列 []`);
+              return;
+            }
+            for (const tp of pt.topics) {
+              if (typeof tp !== 'string' || !tp.trim()) {
+                pErrors.push(`[${tag}] topics 內每個元素都必須是非空字串`);
+                return;
+              }
+            }
+            normTops = normalizeTopicsArray(pt.topics);
+            normTops.forEach(tk => {
+              if (!SUB_TOPIC_BY_KEY[tk]) {
+                pWarnings.push(`[${tag}] topics 含自訂細主題 "${tk}"（不在標準 24 細主題字典內，仍會保留）`);
+              }
+            });
+          }
+
+          let normCefr = null;
+          if (hasCefr) {
+            const up = String(pt.cefr).trim().toUpperCase();
+            if (!validCefr.has(up)) {
+              pErrors.push(`[${tag}] cefr 無效（須為 A0–C2，目前為 ${JSON.stringify(pt.cefr)}）`);
+              return;
+            }
+            normCefr = up;
+          }
+
+          const target = (rawId && byId.get(rawId)) || (rawWord && byWord.get(rawWord.toLowerCase())) || null;
+          if (!target) {
+            unmatchedKeys.push(rawId || rawWord);
+            return;
+          }
+          if (seenTargetIds.has(target.id)) {
+            pWarnings.push(`[${target.id}] 同一批補丁重複指向單字 "${target.word}"，將以後出現者合併`);
+          }
+          seenTargetIds.add(target.id);
+          validPatches.push({
+            id: target.id,
+            word: target.word,
+            domains: normDoms,
+            topics: normTops,
+            cefr: normCefr
+          });
+        });
+
+        if (unmatchedKeys.length > 0) {
+          pWarnings.push(`有 ${unmatchedKeys.length} 筆在目前字庫找不到對應單字（${unmatchedKeys.slice(0, 5).join(', ')}${unmatchedKeys.length > 5 ? '…' : ''}），將自動略過不新增卡片。`);
+        }
+
+        return { pErrors, pWarnings, validPatches, unmatchedCount: unmatchedKeys.length };
+      }
+
+      function applyVocabTagPatchesToSpace(validPatches, targetSp, mergeExisting) {
+        const doMerge = mergeExisting !== false;
+        let appliedCount = 0;
+        const byId = new Map((targetSp.items || []).filter(x => x && x.type === 'vocab' && x.id).map(x => [x.id, x]));
+        (validPatches || []).forEach(pt => {
+          const target = byId.get(pt.id);
+          if (!target) return;
+          ensureVocabClassificationOnItem(target, targetSp);
+          let changed = false;
+          if (Array.isArray(pt.domains) && pt.domains.length) {
+            target.domains = doMerge
+              ? normalizeDomainsArray([...(target.domains || []), ...pt.domains])
+              : normalizeDomainsArray(pt.domains);
+            changed = true;
+          }
+          if (Array.isArray(pt.topics) && pt.topics.length) {
+            target.topics = doMerge
+              ? normalizeTopicsArray([...(target.topics || []), ...pt.topics])
+              : normalizeTopicsArray(pt.topics);
+            changed = true;
+          }
+          if (pt.cefr) {
+            target.cefr = pt.cefr;
+            changed = true;
+          }
+          if (changed) appliedCount++;
+        });
+        return appliedCount;
+      }
+
+      function buildSlimVocabExportPayload(spOverride) {
+        const sp = spOverride || getSpace();
+        const vocabs = (sp.items || []).filter(x => x && x.type === 'vocab');
+        const slimItems = vocabs.map(it => {
+          ensureVocabClassificationOnItem(it, sp);
+          return {
+            id: it.id,
+            word: it.word,
+            meaning: it.meaning,
+            cefr: it.cefr || scoreToCefr(it.level_score || 500),
+            domains: (it.domains || []).slice(),
+            topics: (it.topics || []).slice(),
+            links: extractValidLinks(it)
+          };
+        });
+        return {
+          schema_version: '4.0',
+          lang: sp.id,
+          space_name: sp.name,
+          exported_at: getLocalTodayStr(),
+          count: slimItems.length,
+          items: slimItems
+        };
+      }
+
       function buildImportFixPrompt(report) {
         if (!report) return '';
         const lines = [
-          '我把你剛產出的 JSON 丟進 v4.4 網頁安檢門檢查，系統抓出以下問題，請依照「指令 ④」直接修正並重新輸出「完整合法的單一 JSON」（保留原本正確的項目）：'
+          '我把你剛產出的 JSON 丟進 v4.6 網頁安檢門檢查，系統抓出以下問題，請依照「指令 ④」直接修正並重新輸出「完整合法的單一 JSON」（保留原本正確的項目）：'
         ];
         if (report.syntaxError) {
           lines.push(`- [JSON 語法錯誤] ${report.syntaxError}`);
@@ -7060,7 +8461,7 @@
           attempts++;
           const slice = scanBalancedJsonAt(text, i);
           if (!slice) {
-            if (!fallbackBrokenSlice && /"(?:schema_version|items|type|mnemonic_patch|patches)"\s*:/.test(text.slice(i))) {
+            if (!fallbackBrokenSlice && /"(?:schema_version|items|type|mnemonic_patch|vocab_tag_patch|tag_patch|patches)"\s*:/.test(text.slice(i))) {
               fallbackBrokenSlice = text.slice(i);
             }
             continue;
@@ -7070,13 +8471,13 @@
             if (parsed && typeof parsed === 'object') {
               const isPackShape = (Array.isArray(parsed) && parsed.some(x => x && typeof x === 'object'))
                 || (!Array.isArray(parsed) && Array.isArray(parsed.items))
-                || (!Array.isArray(parsed) && parsed.mode === 'mnemonic_patch' && Array.isArray(parsed.patches));
+                || (!Array.isArray(parsed) && (parsed.mode === 'mnemonic_patch' || parsed.mode === 'vocab_tag_patch' || parsed.mode === 'tag_patch') && Array.isArray(parsed.patches));
               if (isPackShape) return { slice, parsed, isPackShape: true };
               if (!fallbackParsed) fallbackParsed = { slice, parsed, isPackShape: false };
             }
             i += slice.length - 1;
           } catch (e) {
-            if (!fallbackBrokenSlice && /"(?:schema_version|items|type|mnemonic_patch|patches)"\s*:/.test(slice)) {
+            if (!fallbackBrokenSlice && /"(?:schema_version|items|type|mnemonic_patch|vocab_tag_patch|tag_patch|patches)"\s*:/.test(slice)) {
               fallbackBrokenSlice = slice;
             }
           }
@@ -7200,6 +8601,48 @@
             }
           } else {
             const parsed = payload.parsed !== undefined ? payload.parsed : JSON.parse(payload.text);
+            if (!Array.isArray(parsed) && parsed && (parsed.mode === 'vocab_tag_patch' || parsed.mode === 'tag_patch')) {
+              const patchArr = Array.isArray(parsed.patches) ? parsed.patches : (Array.isArray(parsed.items) ? parsed.items : null);
+              if (!Array.isArray(patchArr) || !patchArr.length) {
+                importPreview = null;
+                importReport = { syntaxError: 'vocab_tag_patch 分類標籤補丁 JSON 中找不到非空的 patches 陣列', errors: [], warnings: [] };
+                renderSync();
+                showToast('分類標籤補丁 JSON 中找不到 patches 陣列');
+                return;
+              }
+              const targetLang = String(sp.id || '').trim().toLowerCase();
+              if (typeof parsed.lang === 'string') {
+                const pl = parsed.lang.trim().toLowerCase();
+                if (pl && pl !== targetLang) mismatchLangs = [parsed.lang.trim()];
+              }
+              const { pErrors, pWarnings, validPatches, unmatchedCount } = validateVocabTagPatches(patchArr, sp);
+              if (mismatchLangs.length > 0) {
+                pWarnings.unshift(`語言空間不符提醒：此補丁標記語言為「${mismatchLangs.join(', ')}」，但目前所在空間為「${sp.name} (${sp.id})」。若確認入庫將再次詢問是否繼續。`);
+              }
+              importReport = { syntaxError: null, errors: pErrors, warnings: pWarnings };
+              if (pErrors.length > 0) {
+                importPreview = null;
+                renderSync();
+                showToast(`安檢門攔截到 ${pErrors.length} 項分類標籤格式錯誤，請先修正`);
+                return;
+              }
+              importPreview = {
+                mode: 'vocab_tag_patch',
+                mergeExisting: parsed.replace !== true,
+                items: validPatches,
+                patches: validPatches,
+                patchCount: validPatches.length,
+                skippedUnmatchedCount: unmatchedCount,
+                langMismatch: mismatchLangs,
+                targetSpaceId: sp.id,
+                sourceKind: '單字分類標籤補丁'
+              };
+              renderSync();
+              showToast(validPatches.length > 0
+                ? `分類標籤補丁檢查通過！將更新 ${validPatches.length} 個單字的分類標籤（完全保留 SRS 進度）`
+                : '補丁內沒有匹配目前字庫的單字');
+              return;
+            }
             if (!Array.isArray(parsed) && parsed && parsed.mode === 'mnemonic_patch') {
               if (!Array.isArray(parsed.patches) || !parsed.patches.length) {
                 importPreview = null;
@@ -7323,6 +8766,7 @@
           items.forEach(it => {
             if (!it.id) it.id = `${sp.id}_${it.type || 'vocab'}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
             if (!it.cefr) it.cefr = scoreToCefr(it.level_score || 500);
+            if (it.type === 'vocab') ensureVocabClassificationOnItem(it, sp);
             if (sp.items.some(ex => ex.id === it.id)) mergeCount++;
             else newCount++;
             if ((it.level_score || 500) > sp.targetScore) lockedCount++;
@@ -7380,9 +8824,98 @@
         copyText(text, `已複製「${entry.num} ${entry.title}」（已自動帶入目前語言與目標）！`);
       }
 
+      function openVocabTagPatchModal() {
+        const curSp = getSpace();
+        const vocabCount = (curSp.items || []).filter(x => x && x.type === 'vocab').length;
+        const sampleJson = JSON.stringify([
+          { id: '單字ID（或改填 word: "boarding"）', domains: ['toeic', 'general'], topics: ['airport'], cefr: 'A2' }
+        ], null, 2);
+        openModal(`
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold">🏷️ 批次更新單字分類標籤（${esc(curSp.name)} · 共 ${vocabCount} 字）</h3>
+                <p class="text-xs muted mt-0.5">僅更新匹配單字的 <code>domains</code>、<code>topics</code>、<code>cefr</code>，<strong>100% 保留原有 SRS 複習進度、錯題紀錄與記憶小白板</strong>，套用前會自動建立安全快照。</p>
+              </div>
+              <button type="button" id="tag-patch-close-x" class="btn-ghost px-2.5 py-1 text-xs">✕</button>
+            </div>
+            <textarea id="tag-patch-textarea" rows="8" class="w-full card-2 p-3 text-xs font-mono outline-none focus:border-emerald-400" placeholder='貼上分類標籤陣列 JSON，例如：\n${esc(sampleJson)}'></textarea>
+            <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+              <input id="tag-patch-merge-chk" type="checkbox" checked class="accent-emerald-400" />
+              <span>合併既有標籤（推薦；取消勾選則以新傳入的 <code>domains</code> / <code>topics</code> 覆蓋舊標籤）</span>
+            </label>
+            <div id="tag-patch-feedback" class="hidden p-3 rounded-xl text-xs space-y-1"></div>
+            <div class="flex flex-wrap justify-end gap-2 pt-1">
+              <button type="button" id="tag-patch-cancel-btn" class="btn-ghost px-4 py-2 text-xs font-semibold">取消</button>
+              <button type="button" id="tag-patch-apply-btn" class="btn-primary px-4 py-2 text-xs font-bold">✅ 套用分類標籤更新（自動存快照）</button>
+            </div>
+          </div>
+        `);
+        const closeFn = () => closeModal();
+        const closeX = document.getElementById('tag-patch-close-x');
+        if (closeX) closeX.addEventListener('click', closeFn);
+        const cancelBtn = document.getElementById('tag-patch-cancel-btn');
+        if (cancelBtn) cancelBtn.addEventListener('click', closeFn);
+        const applyBtn = document.getElementById('tag-patch-apply-btn');
+        if (applyBtn) {
+          applyBtn.addEventListener('click', () => {
+            const raw = String((document.getElementById('tag-patch-textarea') || {}).value || '').trim();
+            const fb = document.getElementById('tag-patch-feedback');
+            const showErr = (lines) => {
+              if (!fb) return;
+              fb.className = 'p-3 rounded-xl text-xs space-y-1';
+              fb.style.background = 'rgba(239,68,68,0.12)';
+              fb.style.border = '1px solid rgba(239,68,68,0.45)';
+              fb.innerHTML = `<div class="font-bold" style="color:#f87171;">🚫 格式檢查未通過：</div>` + lines.slice(0, 8).map(l => `<div>• ${esc(l)}</div>`).join('');
+            };
+            if (!raw) {
+              showErr(['請先貼上包含 id（或 word）與 domains / topics / cefr 的 JSON']);
+              return;
+            }
+            const extracted = extractImportPayload(raw, false);
+            if (extracted.kind !== 'json') {
+              showErr([extracted.error || '無法解析為合法 JSON']);
+              return;
+            }
+            let parsed = null;
+            try {
+              parsed = extracted.parsed !== undefined ? extracted.parsed : JSON.parse(extracted.text);
+            } catch (err) {
+              showErr([err.message || 'JSON 語法解析失敗']);
+              return;
+            }
+            const rawPatches = Array.isArray(parsed)
+              ? parsed
+              : (parsed && Array.isArray(parsed.patches) ? parsed.patches : (parsed && Array.isArray(parsed.items) ? parsed.items : null));
+            if (!Array.isArray(rawPatches) || !rawPatches.length) {
+              showErr(['找不到非空的標籤陣列（請貼上 [...] 或 {"patches":[...]}）']);
+              return;
+            }
+            const targetSp = getSpace();
+            const { pErrors, validPatches, unmatchedCount } = validateVocabTagPatches(rawPatches, targetSp);
+            if (pErrors.length > 0) {
+              showErr(pErrors);
+              return;
+            }
+            if (!validPatches.length) {
+              showErr([`沒有任何項目匹配目前「${targetSp.name}」字庫中的單字（略過 ${unmatchedCount} 筆未匹配項目）`]);
+              return;
+            }
+            const mergeExisting = Boolean((document.getElementById('tag-patch-merge-chk') || {}).checked);
+            saveSnapshot(`批次更新 ${validPatches.length} 筆單字分類標籤 (vocab_tag_patch)`);
+            const applied = applyVocabTagPatchesToSpace(validPatches, targetSp, mergeExisting);
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`🏷️ 已更新 ${applied} 個單字的分類標籤（SRS 進度與小白板完全保留，已存安全快照）！`);
+          });
+        }
+      }
+
       function renderSync() {
         const sp = getSpace();
         const snaps = getSnapshots();
+        const vocabCount = (sp.items || []).filter(x => x && x.type === 'vocab').length;
         const hasIssues = importReport && (importReport.syntaxError || importReport.errors.length > 0 || importReport.warnings.length > 0);
         document.getElementById('view-sync').innerHTML = `
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -7391,15 +8924,15 @@
               <div class="card p-5 space-y-4">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 class="text-lg font-bold">📥 教材匯入安檢門（支援 v4.4 / v4.0 JSON ＋ 諧音補丁 ＋ NotebookLM CSV）</h2>
-                    <p class="text-xs muted mt-1">貼上 Gemini 產出的 JSON（含 <code>mnemonic_patch</code> 諧音補丁），或直接上傳 <code>.json</code> / NotebookLM 閃卡 <code>.csv</code> 檔。入庫前系統會自動存一份安全快照，隨時可一鍵復原。</p>
+                    <h2 class="text-lg font-bold">📥 教材匯入安檢門（支援 v4.6 / v4.0 JSON ＋ 分類／諧音補丁 ＋ NotebookLM CSV）</h2>
+                    <p class="text-xs muted mt-1">貼上 Gemini 產出的 JSON（支援 <code>domains</code> / <code>topics</code>、<code>mnemonic_patch</code> 諧音補丁、<code>vocab_tag_patch</code> 分類補丁），或上傳 <code>.json</code> / NotebookLM 閃卡 <code>.csv</code> 檔。入庫前自動存安全快照，隨時可一鍵復原。</p>
                   </div>
                   <label class="btn-ghost px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0">
                     📂 選取 .json / .csv
                     <input id="json-file-upload" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
                   </label>
                 </div>
-                <textarea id="json-import-input" rows="6" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='貼上 v4.4 / v4.0 相容 JSON（{"schema_version":"4.0",...}）、諧音補丁（{"mode":"mnemonic_patch",...}）或 NotebookLM 閃卡 CSV（正面,背面）'></textarea>
+                <textarea id="json-import-input" rows="6" class="w-full card-2 p-3 text-xs font-mono outline-none" placeholder='貼上 v4.6 / v4.0 相容 JSON（{"schema_version":"4.0",...}）、諧音補丁（{"mode":"mnemonic_patch",...}）、分類補丁（{"mode":"vocab_tag_patch",...}）或 NotebookLM 閃卡 CSV（正面,背面）'></textarea>
                 <div class="flex flex-wrap gap-2">
                   <button id="check-import-btn" class="btn-primary px-4 py-2.5 text-sm">① 檢查並預覽</button>
                   ${importPreview && importPreview.items.length > 0 ? `<button id="confirm-import-btn" class="btn-ghost px-4 py-2.5 text-sm font-bold accent" style="border-color: var(--accent);">② 確認入庫並同步</button>` : ''}
@@ -7433,6 +8966,12 @@
                     ${importPreview.skippedUnmatchedCount > 0 ? `<div class="muted">• 字庫無此 ID 自動略過（不新增重複單字）：<strong>${importPreview.skippedUnmatchedCount}</strong> 筆</div>` : ''}
                     ${importPreview.skippedEmptyCount > 0 ? `<div class="muted">• 留白項目自動略過：<strong>${importPreview.skippedEmptyCount}</strong> 筆</div>` : ''}
                   </div>
+                ` : importPreview.mode === 'vocab_tag_patch' ? `
+                  <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.4);">
+                    <div class="font-bold accent">✅ 單字分類標籤補丁安檢通過</div>
+                    <div>將為 <strong>${importPreview.patchCount}</strong> 個單字合併更新 <code>domains</code> / <code>topics</code> / <code>cefr</code>，<strong>完全保留原有 SRS 複習進度與記憶小白板</strong></div>
+                    ${importPreview.skippedUnmatchedCount > 0 ? `<div class="muted">• 字庫無對應單字自動略過（不新增卡片）：<strong>${importPreview.skippedUnmatchedCount}</strong> 筆</div>` : ''}
+                  </div>
                 ` : `
                   <div class="p-3.5 rounded-xl text-xs space-y-1.5" style="background: rgba(86,194,168,0.12); border: 1px solid rgba(86,194,168,0.4);">
                     <div class="font-bold accent">✅ ${esc(importPreview.sourceKind || 'JSON')} 安檢通過：${importPreview.allDuplicates ? `全部 ${importPreview.skippedDupCount} 筆已存在（自動跳過重複建卡）` : `共 ${importPreview.items.length} 筆`}</div>
@@ -7451,11 +8990,11 @@
                 ` : ''}
               </div>
 
-              <!-- Built-in v4.4 7-Prompt Library -->
+              <!-- Built-in 7-Prompt Library -->
               <div class="card p-5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 class="text-base font-bold">📋 內建 v4.4 多模組指令庫（指令 ⓪ ～ ⑥）</h3>
+                    <h3 class="text-base font-bold">📋 內建 v4.6 多模組指令庫（指令 ⓪ ～ ⑥）</h3>
                     <p class="text-xs muted">點「一鍵複製」會自動填入目前語言（${esc(sp.name)}）與目標（${esc(formatTargetBadge(sp))}），直接貼給 Gemini 就能用！</p>
                   </div>
                   <button id="copy-mnemonic-batch-btn" type="button" class="btn-ghost px-3 py-2 text-xs font-bold shrink-0" style="border-color: rgba(245,158,11,0.55); color: var(--warn);">✨ 複製待補諧音難字（30字）</button>
@@ -7474,7 +9013,7 @@
               </div>
             </div>
 
-            <!-- Right: Cloud Sync & Backup -->
+            <!-- Right: Cloud Sync, Vocab Classification Tools & Backup -->
             <div class="lg:col-span-5 space-y-4">
               <div class="card p-5 space-y-3">
                 <h3 class="text-base font-bold">☁️ 跨裝置即時同步（Firebase）</h3>
@@ -7488,9 +9027,19 @@
               </div>
 
               <div class="card p-5 space-y-3">
+                <h3 class="text-base font-bold">🏷️ 單字多維分類標籤工具（共 ${vocabCount} 字）</h3>
+                <p class="text-xs muted">可一鍵匯出目前單字精簡清單（<code>id / word / meaning / cefr / links</code> 與目前 <code>domains / topics</code>）方便用腳本或 AI 精修分類，再安全合併回字庫（不動 SRS 進度）。</p>
+                <button id="open-tag-patch-modal-btn" type="button" class="btn-primary w-full py-2.5 text-xs font-bold">🏷️ 批次更新單字分類標籤（僅合併 domains / topics / cefr）</button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="export-vocab-slim-btn" type="button" class="btn-ghost py-2 text-xs font-semibold">📤 匯出單字精簡清單 (.json)</button>
+                  <button id="copy-vocab-slim-btn" type="button" class="btn-ghost py-2 text-xs font-semibold accent">📋 複製單字精簡清單</button>
+                </div>
+              </div>
+
+              <div class="card p-5 space-y-3">
                 <h3 class="text-base font-bold">🛠️ 學習設定與本機備份</h3>
                 <div class="flex items-center justify-between text-xs sm:text-sm">
-                  <span>每日複習上限</span>
+                  <span>每日目標提醒題數</span>
                   <input id="daily-limit-input" type="number" min="5" max="200" value="${safeNum(state.dailyLimit, 20)}" class="w-20 card-2 px-2 py-1 text-center outline-none" />
                 </div>
                 <div class="flex items-center justify-between text-xs sm:text-sm">
@@ -7570,6 +9119,41 @@
           });
         }
 
+        const openTagModalBtn = document.getElementById('open-tag-patch-modal-btn');
+        if (openTagModalBtn) {
+          openTagModalBtn.addEventListener('click', () => openVocabTagPatchModal());
+        }
+
+        const exportSlimBtn = document.getElementById('export-vocab-slim-btn');
+        if (exportSlimBtn) {
+          exportSlimBtn.addEventListener('click', () => {
+            const curSp = getSpace();
+            const payload = buildSlimVocabExportPayload(curSp);
+            window.__lastSlimVocabExport = payload;
+            const jsonStr = JSON.stringify(payload, null, 2);
+            try {
+              const blob = new Blob([jsonStr], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `vocab-slim-${curSp.id}-${getLocalTodayStr()}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            } catch (_) {}
+            showToast(`📤 已匯出 ${payload.count} 筆單字精簡清單 (.json)`);
+          });
+        }
+
+        const copySlimBtn = document.getElementById('copy-vocab-slim-btn');
+        if (copySlimBtn) {
+          copySlimBtn.addEventListener('click', () => {
+            const curSp = getSpace();
+            const payload = buildSlimVocabExportPayload(curSp);
+            window.__lastSlimVocabExport = payload;
+            copyText(JSON.stringify(payload, null, 2), `📋 已複製 ${payload.count} 筆單字精簡清單 JSON！`);
+          });
+        }
+
         const clearBtn = document.getElementById('clear-import-btn');
         if (clearBtn) {
           clearBtn.addEventListener('click', () => {
@@ -7608,6 +9192,26 @@
                 return;
               }
             }
+            if (importPreview.mode === 'vocab_tag_patch') {
+              const snapRes = saveSnapshot(`批次更新 ${importPreview.patchCount} 筆單字分類標籤 (vocab_tag_patch)`);
+              const appliedCount = applyVocabTagPatchesToSpace(importPreview.patches || [], targetSp, importPreview.mergeExisting !== false);
+              importPreview = null;
+              importReport = null;
+              importRawText = '';
+              const savedOk = saveState();
+              renderSync();
+              renderNav();
+              if (!savedOk) {
+                showToast('⚠️ 本機儲存空間已滿，分類標籤更新無法寫入本機！');
+              } else if (!snapRes || !snapRes.ok) {
+                showToast(`⚠️ 已更新 ${appliedCount} 個單字分類標籤，但因空間不足「未能建立安全快照」`);
+              } else if (snapRes.trimmed) {
+                showToast(`🏷️ 已更新 ${appliedCount} 個單字分類標籤（空間吃緊已自動清理最舊快照，SRS 進度完全保留）！`);
+              } else {
+                showToast(`🏷️ 已更新 ${appliedCount} 個單字分類標籤（已存安全快照，SRS 進度與白板完全保留）！`);
+              }
+              return;
+            }
             if (importPreview.mode === 'mnemonic_patch') {
               const snapRes = saveSnapshot(`補入 ${importPreview.patchCount} 筆諧音記憶 (mnemonic_patch)`);
               let appliedCount = 0;
@@ -7640,7 +9244,9 @@
               const idx = targetSp.items.findIndex(ex => ex.id === it.id);
               if (idx >= 0) {
                 targetSp.items[idx] = { ...targetSp.items[idx], ...it };
+                if (targetSp.items[idx].type === 'vocab') ensureVocabClassificationOnItem(targetSp.items[idx], targetSp);
               } else {
+                if (it && it.type === 'vocab') ensureVocabClassificationOnItem(it, targetSp);
                 targetSp.items.push(it);
               }
             });
@@ -7683,7 +9289,7 @@
         document.getElementById('daily-limit-input').addEventListener('change', (e) => {
           state.dailyLimit = Math.max(5, Math.min(200, Number(e.target.value) || 20));
           saveState();
-          showToast(`每日複習上限已設為 ${state.dailyLimit} 題`);
+          showToast(`每日目標提醒題數已設為 ${state.dailyLimit} 題`);
         });
         document.getElementById('accent-select').addEventListener('change', (e) => {
           state.speechAccent = e.target.value;
@@ -7789,7 +9395,7 @@
       }
 
       // ============================================================
-      // 13. Copy AI Report & Add Language Space (v4.4)
+      // 13. Copy AI Report & Add Language Space (v4.6)
       // ============================================================
       function buildReportString() {
         const sp = getSpace();
@@ -7812,11 +9418,11 @@
             return it ? `${it.category || it.type}(${it.cefr || scoreToCefr(it.level_score)}${cause})` : id;
           })
           .join(', ');
-        return `v4.4 學習回報 [空間: ${sp.name}(${sp.id}) | 目標: ${formatTargetBadge(sp)} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 錯題死因: ${causeSummary} | 待補強錯題: ${wrongSample || '無'}] 請依照指令 ⑤ 幫我做 3 種死因排錯與費曼驗收，再產出 v4.4 相容補洞 JSON（schema_version: "4.0"）。`;
+        return `v4.6 學習回報 [空間: ${sp.name}(${sp.id}) | 目標: ${formatTargetBadge(sp)} | 累計作答: ${sp.stats.totalCorrect}/${sp.stats.totalAnswered} | 分類表現: ${catLines || '尚無'} | 錯題死因: ${causeSummary} | 待補強錯題: ${wrongSample || '無'}] 請依照指令 ⑤ 幫我做 3 種死因排錯與費曼驗收，再產出 v4.6 相容補洞 JSON（schema_version: "4.0"）。`;
       }
 
       function copyReport() {
-        copyText(buildReportString(), '已複製 v4.4 學習回報（含 3 種死因），直接貼給指令 ⑤ 即可排錯！');
+        copyText(buildReportString(), '已複製 v4.6 學習回報（含 3 種死因），直接貼給指令 ⑤ 即可排錯！');
       }
 
       function openAddLanguageModal() {
@@ -7893,7 +9499,7 @@
             items: [],
             formulas: [],
             progress: {},
-            stats: { todayCount: 0, todayDate: getLocalTodayStr(), totalAnswered: 0, totalCorrect: 0, byCategory: {} },
+            stats: { todayCount: 0, todayReviewDone: 0, todayNewDone: 0, todayExtraQuota: 0, todayDate: getLocalTodayStr(), totalAnswered: 0, totalCorrect: 0, byCategory: {} },
             wrongQueue: [],
             wrongDates: {},
             mistakeReasons: {},
@@ -7949,6 +9555,13 @@
         vocabUI.currentId = null;
         vocabUI.flipped = false;
         vocabUI.whiteboardOpen = false;
+        vocabUI.domainFilter = 'all';
+        vocabUI.cefrFilter = 'all';
+        vocabUI.majorTopicFilter = 'all';
+        vocabUI.subTopicFilter = 'all';
+        vocabUI.dueTrackFilter = 'all';
+        vocabUI.trackFilter = 'all';
+        vocabUI.quotaSettingsOpen = false;
         vocabUI.blindItem = null;
         vocabUI.blindOptions = [];
         vocabUI.blindSelected = null;
@@ -7959,6 +9572,7 @@
         vocabUI.dictationHintChars = 0;
         vocabUI.dictationLastWrong = '';
         vocabUI.search = '';
+        homeUI.quotaSettingsOpen = false;
         pumpUI.stage = 'setup';
         quizUI.stage = 'setup';
         quizUI.selected = null;
@@ -7974,6 +9588,8 @@
         listeningUI.idx = 0;
         listeningUI.orderIds = [];
         listeningUI.orderKey = '';
+        listeningUI.domainFilter = 'all';
+        listeningUI.cefrFilter = 'all';
         listeningUI.hintLevel = 0;
         listeningUI.selected = null;
         listeningUI.search = '';
@@ -8100,7 +9716,7 @@
                   if (hasLegacySnaps) rawSnaps = verifySnaps;
                   try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
                   try { localStorage.removeItem(SNAPSHOT_KEY); } catch (_) {}
-                  bootUpgradeNotice = '🚀 已無痛升級至 v4.5 IndexedDB 大倉庫！原有進度與快照已安全搬家';
+                  bootUpgradeNotice = '🚀 已無痛升級至 v4.6 IndexedDB 大倉庫！原有進度與快照已安全搬家';
                 } else {
                   throw new Error('IDB read-back length mismatch');
                 }
